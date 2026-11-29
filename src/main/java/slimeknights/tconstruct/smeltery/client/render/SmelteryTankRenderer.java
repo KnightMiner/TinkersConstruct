@@ -2,17 +2,17 @@ package slimeknights.tconstruct.smeltery.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import slimeknights.mantle.client.render.FluidRenderer;
-import slimeknights.tconstruct.library.client.TinkerRenderTypes;
 import slimeknights.tconstruct.smeltery.block.entity.tank.SmelteryTank;
 import slimeknights.tconstruct.smeltery.client.screen.module.GuiSmelteryTank;
 
@@ -80,11 +80,16 @@ public class SmelteryTankRenderer {
       int[] heights = GuiSmelteryTank.calcLiquidHeights(fluids, tank.getCapacity(), yd * 1000 - HEIGHT_OFFSET, 100);
 
       // rendering time
-      VertexConsumer builder = buffer.getBuffer(TinkerRenderTypes.SMELTERY_FLUID);
+      VertexConsumer transparent = buffer.getBuffer(FluidRenderer.getRenderType(true, false));
+      VertexConsumer opaque = buffer.getBuffer(FluidRenderer.getRenderType(false, false));
       float curY = FLUID_OFFSET;
       for (int i = 0; i < fluids.size(); i++) {
         float h = (float) heights[i] / 1000f;
-        renderLargeFluidCuboid(matrices, builder, fluids.get(i), brightness, xd, xBounds, zd, zBounds, curY, curY + h);
+        FluidStack fluid = fluids.get(i);
+        // use transparent render type only for transparent fluids
+        // TODO: validate this renders right
+        VertexConsumer consumer = ItemBlockRenderTypes.getRenderLayer(fluid.getFluid().defaultFluidState()) == RenderType.translucent() ? transparent : opaque;
+        renderLargeFluidCuboid(matrices, consumer, fluids.get(i), brightness, xd, xBounds, zd, zBounds, curY, curY + h);
         curY += h;
       }
     }
@@ -126,7 +131,7 @@ public class SmelteryTankRenderer {
     float[] yBounds = getBlockBounds(yd, yMin, yMax);
 
     // render each side
-    Matrix4f matrix = matrices.last().pose();
+    PoseStack.Pose pose = matrices.last();
     Vector3f from = new Vector3f();
     Vector3f to = new Vector3f();
     int rotation = upsideDown ? 180 : 0;
@@ -135,15 +140,15 @@ public class SmelteryTankRenderer {
         for(int x = 0; x <= xd; x++) {
           from.set(xBounds[x], yBounds[y], zBounds[z]);
           to.set(xBounds[x + 1], yBounds[y + 1], zBounds[z + 1]);
-          if (x == 0)  FluidRenderer.putTexturedQuad(builder, matrix, still, from, to, Direction.WEST,  color, brightness, rotation, false);
-          if (x == xd) FluidRenderer.putTexturedQuad(builder, matrix, still, from, to, Direction.EAST,  color, brightness, rotation, false);
-          if (z == 0)  FluidRenderer.putTexturedQuad(builder, matrix, still, from, to, Direction.NORTH, color, brightness, rotation, false);
-          if (z == zd) FluidRenderer.putTexturedQuad(builder, matrix, still, from, to, Direction.SOUTH, color, brightness, rotation, false);
-          if (y == yd) FluidRenderer.putTexturedQuad(builder, matrix, still, from, to, Direction.UP,    color, brightness, rotation, false);
+          if (x == 0)  FluidRenderer.putTexturedQuad(builder, pose, still, from, to, Direction.WEST,  color, brightness, rotation, false);
+          if (x == xd) FluidRenderer.putTexturedQuad(builder, pose, still, from, to, Direction.EAST,  color, brightness, rotation, false);
+          if (z == 0)  FluidRenderer.putTexturedQuad(builder, pose, still, from, to, Direction.NORTH, color, brightness, rotation, false);
+          if (z == zd) FluidRenderer.putTexturedQuad(builder, pose, still, from, to, Direction.SOUTH, color, brightness, rotation, false);
+          if (y == yd) FluidRenderer.putTexturedQuad(builder, pose, still, from, to, Direction.UP,    color, brightness, rotation, false);
           if (y == 0) {
             // increase Y position slightly to prevent z fighting on neighboring fluids
             from.y = from.y() + 0.001f;
-            FluidRenderer.putTexturedQuad(builder, matrix, still,   from, to, Direction.DOWN,  color, brightness, rotation, false);
+            FluidRenderer.putTexturedQuad(builder, pose, still,   from, to, Direction.DOWN,  color, brightness, rotation, false);
           }
         }
       }

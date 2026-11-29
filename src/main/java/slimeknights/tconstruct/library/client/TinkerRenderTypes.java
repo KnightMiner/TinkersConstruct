@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import net.minecraft.client.renderer.RenderType;
-import slimeknights.mantle.client.render.MantleRenderTypes;
 import slimeknights.tconstruct.TConstruct;
 
 import java.util.OptionalDouble;
@@ -27,15 +26,4 @@ public class TinkerRenderTypes extends RenderType {
                              .setCullState(NO_CULL)
                              .setDepthTestState(NO_DEPTH_TEST)
                              .createCompositeState(false));
-
-  /** Render type for fluids, like {@link slimeknights.mantle.client.render.MantleRenderTypes#FLUID}, but disables cull so both sides show */
-  public static final RenderType SMELTERY_FLUID = RenderType.create(
-    TConstruct.resourceString("smeltery_fluid"), DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true,
-    CompositeState.builder()
-                  .setLightmapState(LIGHTMAP)
-                  .setShaderState(MantleRenderTypes.FLUID_SHADER)
-                  .setTextureState(BLOCK_SHEET_MIPPED)
-                  .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                  .setCullState(NO_CULL)
-                  .createCompositeState(false));
 }
