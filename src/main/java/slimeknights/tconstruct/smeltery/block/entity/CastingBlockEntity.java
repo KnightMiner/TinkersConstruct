@@ -3,6 +3,7 @@ package slimeknights.tconstruct.smeltery.block.entity;
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -23,21 +25,17 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.common.capabilities.Capability;
-import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
-import net.neoforged.neoforge.common.util.LazyOptional;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 import slimeknights.mantle.fluid.FluidTransferHelper;
-import slimeknights.mantle.recipe.helper.RecipeHelper;
+import slimeknights.mantle.network.PacketHelper;
 import slimeknights.mantle.util.BlockEntityHelper;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.common.TinkerTags;
-import slimeknights.tconstruct.common.network.TinkerNetwork;
 import slimeknights.tconstruct.library.recipe.TinkerRecipes;
 import slimeknights.tconstruct.library.recipe.casting.ICastingRecipe;
 import slimeknights.tconstruct.library.recipe.molding.MoldingRecipe;
@@ -72,7 +70,6 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
   /** Special casting fluid tank */
   @Getter
   private final CastingFluidHandler tank = new CastingFluidHandler(this);
-  private final LazyOptional<CastingFluidHandler> holder = LazyOptional.of(() -> tank);
 
   /* Casting recipes */
   /** Recipe type for casting recipes, may be basin or table */
@@ -86,11 +83,11 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
   @Getter
   private int coolingTime = -1;
   /** Current in progress recipe */
-  private ICastingRecipe currentRecipe;
+  private RecipeHolder<ICastingRecipe> currentRecipe;
   /** Name of the current recipe, fetched from Tag. Used since Tag is read before recipe manager access */
   private ResourceLocation recipeName;
   /** Cache recipe to reduce time during recipe lookups. Not saved to Tag */
-  private ICastingRecipe lastCastingRecipe;
+  private RecipeHolder<ICastingRecipe> lastCastingRecipe;
   /** Last recipe output for client side display */
   private ItemStack lastOutput = null;
   /** If true, this block is allowed to cast without a cast */
@@ -122,26 +119,20 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
     this.moldingInventory = new MoldingRecipeInputWrapper(itemHandler, INPUT);
   }
 
-  @Override
-  @Nonnull
-  public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> capability, @Nullable Direction facing) {
-    if (capability == ForgeCapabilities.FLUID_HANDLER)
-      return holder.cast();
-    return super.getCapability(capability, facing);
-  }
-
   /**
-   * Called from {@link slimeknights.tconstruct.smeltery.block.AbstractCastingBlock#use(BlockState, Level, BlockPos, Player, InteractionHand, BlockHitResult)}
+   * Called from {@link slimeknights.tconstruct.smeltery.block.AbstractCastingBlock#useItemOn(ItemStack, BlockState, Level, BlockPos, Player, InteractionHand, BlockHitResult)}
+   *
+   * @param held   Currently held stack
    * @param player Player activating the block.
+   * @param hand   Hand containing the stack
    */
-  public void interact(Player player, InteractionHand hand) {
+  public void interact(ItemStack held, Player player, InteractionHand hand) {
     // skip client side, and skip if the recipe already started
     if (level == null || level.isClientSide || (coolingTime >= 0 && timer > 0)) {
       return;
     }
     // first try interacting with the table as a tank. If that fails, run normal item swap logic
     // normal item swap logic should only run if we lack a fluid though
-    ItemStack held = player.getItemInHand(hand);
     if (FluidTransferHelper.interactWithContainer(level, worldPosition, tank, player, hand).didTransfer() || !tank.isEmpty()) {
       return;
     }
@@ -165,7 +156,7 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
           // if the recipe has a mold, hand item goes on table (if not consumed in crafting)
           setItem(INPUT, result);
           if (!recipe.isPatternConsumed()) {
-            setItem(OUTPUT, ItemHandlerHelper.copyStackWithSize(held, 1));
+            setItem(OUTPUT, held.copyWithCount(1));
             // send a block update for the comparator, needs to be done after the stack is removed
             level.updateNeighborsAt(this.worldPosition, this.getBlockState().getBlock());
           }
@@ -287,12 +278,12 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
     if (coolingTime >= 0) {
       timer++;
       if (timer >= coolingTime) {
-        if (!currentRecipe.matches(castingInventory, level)) {
+        if (!currentRecipe.value().matches(castingInventory, level)) {
           // if lost our recipe or the recipe needs more fluid then we have, we are done
           // will come around later for the proper fluid amount
           currentRecipe = findCastingRecipe();
           recipeName = null;
-          if (currentRecipe == null || currentRecipe.getFluidAmount(castingInventory) > currentFluid.getAmount()) {
+          if (currentRecipe == null || currentRecipe.value().getFluidAmount(castingInventory) > currentFluid.getAmount()) {
             timer = 0;
             updateAnalogSignal();
             // TODO: client does not get updated if this happens
@@ -301,9 +292,10 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
         }
 
         // actual recipe result
-        boolean consumed = currentRecipe.isConsumed(castingInventory);
-        ItemStack output = currentRecipe.assemble(castingInventory, level.registryAccess());
-        if (currentRecipe.switchSlots() != lastRedstone) {
+        ICastingRecipe recipe = currentRecipe.value();
+        boolean consumed = recipe.isConsumed(castingInventory);
+        ItemStack output = recipe.assemble(castingInventory, level.registryAccess());
+        if (recipe.switchSlots() != lastRedstone) {
           if (!consumed) {
             setItem(OUTPUT, getItem(INPUT));
           }
@@ -342,12 +334,12 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
   }
 
   @Nullable
-  private ICastingRecipe findCastingRecipe() {
+  private RecipeHolder<ICastingRecipe> findCastingRecipe() {
     if (level == null) return null;
-    if (this.lastCastingRecipe != null && this.lastCastingRecipe.matches(castingInventory, level)) {
+    if (this.lastCastingRecipe != null && this.lastCastingRecipe.value().matches(castingInventory, level)) {
       return this.lastCastingRecipe;
     }
-    ICastingRecipe castingRecipe = level.getRecipeManager().getRecipeFor(this.castingType, castingInventory, level).orElse(null);
+    RecipeHolder<ICastingRecipe> castingRecipe = level.getRecipeManager().getRecipeFor(this.castingType, castingInventory, level).orElse(null);
     if (castingRecipe != null) {
       this.lastCastingRecipe = castingRecipe;
     }
@@ -365,9 +357,9 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
     if (lastMoldingRecipe != null && lastMoldingRecipe.matches(moldingInventory, level)) {
       return lastMoldingRecipe;
     }
-    Optional<MoldingRecipe> newRecipe = level.getRecipeManager().getRecipeFor(moldingType, moldingInventory, level);
+    Optional<RecipeHolder<MoldingRecipe>> newRecipe = level.getRecipeManager().getRecipeFor(moldingType, moldingInventory, level);
     if (newRecipe.isPresent()) {
-      lastMoldingRecipe = newRecipe.get();
+      lastMoldingRecipe = newRecipe.get().value();
       return lastMoldingRecipe;
     }
     return null;
@@ -401,19 +393,19 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
         return 0;
       }
       castingInventory.useInput();
-      ICastingRecipe castingRecipe = findCastingRecipe();
+      RecipeHolder<ICastingRecipe> castingRecipe = findCastingRecipe();
       if (castingRecipe != null) {
         if (action == FluidAction.EXECUTE) {
           this.currentRecipe = castingRecipe;
           this.recipeName = null;
           this.lastOutput = null;
         }
-        return castingRecipe.getFluidAmount(castingInventory);
+        return castingRecipe.value().getFluidAmount(castingInventory);
       }
     } else {
       // if we have an output and no input, try using that as the input
       castingInventory.useOutput();
-      ICastingRecipe castingRecipe = findCastingRecipe();
+      RecipeHolder<ICastingRecipe> castingRecipe = findCastingRecipe();
       if (castingRecipe != null) {
         if (action == FluidAction.EXECUTE) {
           this.currentRecipe = castingRecipe;
@@ -424,7 +416,7 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
           setItem(OUTPUT, ItemStack.EMPTY);
           castingInventory.useInput();
         }
-        return castingRecipe.getFluidAmount(castingInventory);
+        return castingRecipe.value().getFluidAmount(castingInventory);
       }
     }
     return 0;
@@ -449,7 +441,7 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
     FluidStack fluidStack = tank.getFluid();
     if (fluidStack.getAmount() >= tank.getCapacity() && currentRecipe != null) {
       castingInventory.setFluid(fluidStack);
-      coolingTime = Math.max(0, currentRecipe.getCoolingTime(castingInventory));
+      coolingTime = Math.max(0, currentRecipe.value().getCoolingTime(castingInventory));
     } else {
       coolingTime = -1;
     }
@@ -460,7 +452,7 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
     Level world = getLevel();
     if (world != null && !world.isClientSide) {
       BlockPos pos = getBlockPos();
-      TinkerNetwork.getInstance().sendToClientsAround(new FluidUpdatePacket(pos, fluidStack), world, pos);
+      PacketHelper.sendToPlayersTrackingPosition(world, pos, new FluidUpdatePacket(pos, fluidStack));
     }
   }
 
@@ -498,7 +490,7 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
         return ItemStack.EMPTY;
       }
       castingInventory.setFluid(tank.getFluid());
-      lastOutput = currentRecipe.assemble(castingInventory, level.registryAccess());
+      lastOutput = currentRecipe.value().assemble(castingInventory, level.registryAccess());
     }
     return lastOutput;
   }
@@ -551,14 +543,16 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
     FluidStack fluid = tank.getFluid();
     if(!fluid.isEmpty()) {
       // fetch recipe by name
-      RecipeHelper.getRecipe(level.getRecipeManager(), name, ICastingRecipe.class).ifPresent(recipe -> {
-        this.currentRecipe = recipe;
+      RecipeHolder<ICastingRecipe> holder = level.getRecipeManager().byKeyTyped(castingType, name);
+      if (holder != null) {
+        ICastingRecipe recipe = holder.value();
+        this.currentRecipe = holder;
         castingInventory.setFluid(fluid);
         tank.setCapacity(recipe.getFluidAmount(castingInventory));
         if (fluid.getAmount() >= tank.getCapacity()) {
           coolingTime = recipe.getCoolingTime(castingInventory);
         }
-      });
+      }
     }
   }
 
@@ -573,39 +567,44 @@ public abstract class CastingBlockEntity extends TableBlockEntity implements Wor
   }
 
   @Override
-  public void saveAdditional(CompoundTag tags) {
-    super.saveAdditional(tags);
+  public void saveAdditional(CompoundTag tags, HolderLookup.Provider registries) {
+    super.saveAdditional(tags, registries);
     tags.putBoolean(TAG_REDSTONE, lastRedstone);
   }
 
   @Override
-  public void saveSynced(CompoundTag tags) {
-    super.saveSynced(tags);
-    tags.put(TAG_TANK, tank.writeToTag(new CompoundTag()));
+  public void saveSynced(CompoundTag tags, HolderLookup.Provider registries) {
+    super.saveSynced(tags, registries);
+    tags.put(TAG_TANK, tank.writeToTag(new CompoundTag(), registries));
     if (currentRecipe != null || recipeName != null) {
       tags.putInt(TAG_TIMER, timer);
     }
     if (currentRecipe != null) {
-      tags.putString(TAG_RECIPE, currentRecipe.getId().toString());
+      tags.putString(TAG_RECIPE, currentRecipe.id().toString());
     } else if (recipeName != null) {
       tags.putString(TAG_RECIPE, recipeName.toString());
     }
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public void load(CompoundTag tags) {
-    super.load(tags);
-    tank.readFromTag(tags.getCompound(TAG_TANK));
+  public void loadAdditional(CompoundTag tags, HolderLookup.Provider registries) {
+    super.loadAdditional(tags, registries);
+    tank.readFromTag(tags.getCompound(TAG_TANK), registries);
     timer = tags.getInt(TAG_TIMER);
     if (tags.contains(TAG_RECIPE, CompoundTag.TAG_STRING)) {
-      ResourceLocation name = new ResourceLocation(tags.getString(TAG_RECIPE));
-      // if we have a level, fetch the recipe
-      if (level != null) {
-        loadRecipe(level, name);
+      ResourceLocation name = ResourceLocation.tryParse(tags.getString(TAG_RECIPE));
+      if (name != null) {
+        // if we have a level, fetch the recipe
+        if (level != null) {
+          loadRecipe(level, name);
+        } else {
+          // otherwise fetch the recipe when the level is set
+          currentRecipe = null;
+          recipeName = name;
+        }
       } else {
-        // otherwise fetch the recipe when the level is set
-        recipeName = name;
+        currentRecipe = null;
+        recipeName = null;
       }
     }
     lastRedstone = tags.getBoolean(TAG_REDSTONE);

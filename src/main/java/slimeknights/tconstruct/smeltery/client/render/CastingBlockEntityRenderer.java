@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Con
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
-import slimeknights.mantle.client.render.FluidCuboid;
+import slimeknights.mantle.client.render.FluidModel;
 import slimeknights.mantle.client.render.FluidRenderer;
 import slimeknights.mantle.client.render.RenderItem;
 import slimeknights.mantle.client.render.RenderingHelper;
@@ -19,13 +19,14 @@ import slimeknights.tconstruct.smeltery.client.util.CastingItemRenderTypeBuffer;
 import java.util.List;
 
 public class CastingBlockEntityRenderer implements BlockEntityRenderer<CastingBlockEntity> {
+  @SuppressWarnings("unused")
   public CastingBlockEntityRenderer(Context context) {}
 
   @Override
   public void render(CastingBlockEntity casting, float partialTicks, PoseStack matrices, MultiBufferSource buffer, int light, int combinedOverlayIn) {
     BlockState state = casting.getBlockState();
-    List<FluidCuboid> fluids = FluidCuboid.REGISTRY.get(state, List.of());
-    List<RenderItem> renderItems = RenderItem.STATE_REGISTRY.get(state, List.of());
+    FluidModel fluids = FluidModel.getModel(state);
+    List<RenderItem> renderItems = RenderItem.REGISTRY.get(state, List.of());
 
     // rotate the matrix
     if (!fluids.isEmpty() || !renderItems.isEmpty()) {
@@ -54,14 +55,9 @@ public class CastingBlockEntityRenderer implements BlockEntityRenderer<CastingBl
         int capacity = tank.getCapacity();
         // if full, start rendering with opacity for progress
         if (fluidStack.getAmount() == capacity) {
-          for (FluidCuboid fluid : fluids) {
-            RenderUtils.renderTransparentCuboid(matrices, buffer, fluid, fluidStack, fluidOpacity, light);
-          }
+          RenderUtils.renderTransparentFluid(matrices, buffer, fluids, fluidStack, fluidOpacity, light);
         } else {
-          // not strictly useful to scale the fluids down, but who knows what the modeler does
-          for (FluidCuboid fluid : fluids) {
-            FluidRenderer.renderScaledCuboid(matrices, buffer, fluid, fluidStack, 0, capacity, light, false);
-          }
+          FluidRenderer.renderScaledModel(matrices, buffer, true, fluids, fluidStack, 0, capacity, light, false);
         }
       }
 

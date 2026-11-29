@@ -31,9 +31,8 @@ public class CastingBasinBlock extends AbstractCastingBlock {
     super(builder, requireCast);
   }
 
-  @Deprecated
   @Override
-  public VoxelShape getShape(BlockState state, BlockGetter worldIn, BlockPos pos, CollisionContext context) {
+  protected VoxelShape getShape(BlockState state, BlockGetter worldIn, BlockPos pos, CollisionContext context) {
     return SHAPE;
   }
 

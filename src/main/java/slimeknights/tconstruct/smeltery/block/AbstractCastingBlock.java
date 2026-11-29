@@ -6,11 +6,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -39,56 +40,49 @@ public abstract class AbstractCastingBlock extends TableBlock {
   }
 
   @Override
-  @Deprecated
   @Nullable
   public MenuProvider getMenuProvider(BlockState pState, Level pLevel, BlockPos pPos) {
     return null;
   }
 
-  @Deprecated
   @Override
-  public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult rayTraceResult) {
+  protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
     if (player.isShiftKeyDown()) {
-      return InteractionResult.PASS;
+      return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
-    BlockEntity te = world.getBlockEntity(pos);
-    if (te instanceof CastingBlockEntity) {
-      ((CastingBlockEntity) te).interact(player, hand);
-      return InteractionResult.SUCCESS;
+    if (level.getBlockEntity(pos) instanceof CastingBlockEntity casting) {
+      casting.interact(stack, player, hand);
+      return ItemInteractionResult.SUCCESS;
     }
-    return super.use(state, world, pos, player, hand, rayTraceResult);
+    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
   }
 
-  @SuppressWarnings("deprecation")
-  @Deprecated
   @Override
-  public void neighborChanged(BlockState state, Level world, BlockPos pos, Block blockIn, BlockPos fromPos, boolean isMoving) {
+  protected void neighborChanged(BlockState state, Level world, BlockPos pos, Block blockIn, BlockPos fromPos, boolean isMoving) {
     if (!world.isClientSide && world.getBlockEntity(pos) instanceof CastingBlockEntity casting) {
       casting.handleRedstone(world.hasNeighborSignal(pos));
     }
   }
 
-  @SuppressWarnings("deprecation")
-  @Deprecated
   @Override
-  public void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource rand) {
+  protected void tick(BlockState state, ServerLevel world, BlockPos pos, RandomSource rand) {
     if (world.getBlockEntity(pos) instanceof CastingBlockEntity casting) {
       casting.swap();
     }
   }
 
   @Override
-  protected boolean openGui(Player playerEntity, Level world, BlockPos blockPos) {
-    return false;
+  protected InteractionResult openGui(BlockState state, Level world, BlockPos pos, Player player) {
+    return InteractionResult.PASS;
   }
 
   @Override
-  public boolean hasAnalogOutputSignal(BlockState state) {
+  protected boolean hasAnalogOutputSignal(BlockState state) {
     return true;
   }
 
   @Override
-  public int getAnalogOutputSignal(BlockState blockState, Level world, BlockPos pos) {
+  protected int getAnalogOutputSignal(BlockState blockState, Level world, BlockPos pos) {
     if (world.getBlockEntity(pos) instanceof CastingBlockEntity casting) {
       return casting.getAnalogSignal();
     }

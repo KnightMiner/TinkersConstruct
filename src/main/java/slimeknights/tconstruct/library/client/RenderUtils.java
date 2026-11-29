@@ -55,9 +55,9 @@ public final class RenderUtils {
    * @param fluid     Fluid to render
    * @param opacity   Fluid opacity to blend in
    * @param light     Quad lighting
-   * @param cube      Fluid cuboid instance
+   * @param model     Fluid model instance
    */
-  public static void renderTransparentCuboid(PoseStack matrices, MultiBufferSource buffer, FluidCuboid cube, FluidStack fluid, int opacity, int light) {
+  public static void renderTransparentFluid(PoseStack matrices, MultiBufferSource buffer, FluidModel model, FluidStack fluid, int opacity, int light) {
     // nothing to render? skip
     if (opacity < 0 || fluid.isEmpty()) {
       return;
@@ -77,7 +77,9 @@ public final class RenderUtils {
       // clear bits in color and or in the new alpha
       color = (color & 0xFFFFFF) | (alpha << 24);
     }
-    FluidRenderer.renderCuboid(matrices, buffer.getBuffer(FluidRenderer.getRenderType(fluid.getFluid())), cube, still, flowing, cube.getFromScaled(), cube.getToScaled(), color, light);
+    for (FluidCuboid cube : model.getFluids()) {
+      FluidRenderer.renderCuboid(matrices, buffer.getBuffer(FluidRenderer.getRenderType(fluid.getFluid())), cube, still, flowing, color, light);
+    }
   }
 
   /**

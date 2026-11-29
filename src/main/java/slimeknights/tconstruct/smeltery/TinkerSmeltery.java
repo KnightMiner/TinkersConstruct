@@ -426,6 +426,13 @@ public final class TinkerSmeltery extends TinkerModule {
     // proxy tank uses its own getter
     event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, proxyTank.get(), (be, side) -> be.getItemTank());
     event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, proxyTank.get(), (be, side) -> be.getItemTank());
+    // casting table has two getters
+    ICapabilityProvider<CastingBlockEntity, Direction, IItemHandler> castingInventory = (be, side) -> be.getItemHandler();
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, table.get(), castingInventory);
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, basin.get(), castingInventory);
+    ICapabilityProvider<CastingBlockEntity, Direction, IFluidHandler> castingTank = (be, side) -> be.getTank();
+    event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, table.get(), castingTank);
+    event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, basin.get(), castingTank);
 
     // tank items
     event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FixedItemFluidHandler(stack, FluidValues.INGOT), copperCan.get());
