@@ -3,6 +3,7 @@ package slimeknights.tconstruct.smeltery.block.controller;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.PathType;
 import slimeknights.mantle.block.InventoryBlock;
 import slimeknights.tconstruct.smeltery.block.component.SearedBlock;
 
@@ -45,8 +46,8 @@ public abstract class ControllerBlock extends InventoryBlock {
 
   @Nullable
   @Override
-  public BlockPathTypes getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
-    return state.getValue(IN_STRUCTURE) ? BlockPathTypes.DAMAGE_FIRE : BlockPathTypes.OPEN;
+  public PathType getBlockPathType(BlockState state, BlockGetter level, BlockPos pos, @Nullable Mob mob) {
+    return state.getValue(IN_STRUCTURE) ? PathType.DAMAGE_FIRE : PathType.OPEN;
   }
 
 
@@ -55,15 +56,13 @@ public abstract class ControllerBlock extends InventoryBlock {
     return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
   }
 
-  @Deprecated
   @Override
-  public BlockState rotate(BlockState state, Rotation rotation) {
+  protected BlockState rotate(BlockState state, Rotation rotation) {
     return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
   }
 
-  @Deprecated
   @Override
-  public BlockState mirror(BlockState state, Mirror mirror) {
+  protected BlockState mirror(BlockState state, Mirror mirror) {
     return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
   }
 
@@ -78,21 +77,20 @@ public abstract class ControllerBlock extends InventoryBlock {
   }
 
   /** Displays the multiblock's status, typically an error that it cannot form */
-  protected boolean displayStatus(Player player, Level world, BlockPos pos, BlockState state) {
+  protected boolean displayStatus(BlockState state, Level world, BlockPos pos, Player player) {
     return false;
   }
 
   @Override
-  protected boolean openGui(Player player, Level world, BlockPos pos) {
-    BlockState state = world.getBlockState(pos);
+  protected InteractionResult openGui(BlockState state, Level world, BlockPos pos, Player player) {
     if (state.getBlock() == this) {
       if (canOpenGui(state)) {
-        return super.openGui(player, world, pos);
-      } else {
-        return displayStatus(player, world, pos, state);
+        return super.openGui(state, world, pos, player);
+      } else if (displayStatus(state, world, pos, player)) {
+        return InteractionResult.sidedSuccess(world.isClientSide);
       }
     }
-    return false;
+    return InteractionResult.PASS;
   }
 
 

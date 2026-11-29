@@ -103,6 +103,7 @@ import slimeknights.tconstruct.smeltery.block.entity.component.SmelteryInputOutp
 import slimeknights.tconstruct.smeltery.block.entity.component.TankBlockEntity;
 import slimeknights.tconstruct.smeltery.block.entity.controller.AlloyerBlockEntity;
 import slimeknights.tconstruct.smeltery.block.entity.controller.FoundryBlockEntity;
+import slimeknights.tconstruct.smeltery.block.entity.controller.HeatingStructureBlockEntity;
 import slimeknights.tconstruct.smeltery.block.entity.controller.MelterBlockEntity;
 import slimeknights.tconstruct.smeltery.block.entity.controller.SmelteryBlockEntity;
 import slimeknights.tconstruct.smeltery.data.SmelteryRecipeProvider;
@@ -435,6 +436,10 @@ public final class TinkerSmeltery extends TinkerModule {
     event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, basin.get(), castingTank);
     // heater is just items
     event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, heater.get(), (be, side) -> be.getItemHandler());
+    // smeltery and foundry only expose their item handlers
+    ICapabilityProvider<HeatingStructureBlockEntity, Direction, IItemHandler> smelteryInventory = (be, side) -> be.getMeltingInventory();
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, smeltery.get(), smelteryInventory);
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, foundry.get(), smelteryInventory);
 
     // tank items
     event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FixedItemFluidHandler(stack, FluidValues.INGOT), copperCan.get());
