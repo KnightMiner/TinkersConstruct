@@ -53,7 +53,7 @@ public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<Total
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<GoldenAttributeModule>defaultHooks(ModifierHooks.EQUIPMENT_CHANGE, ModifierHooks.TOOLTIP);
   public static final RecordLoadable<GoldenAttributeModule> LOADER = RecordLoadable.create(
     new AttributeUniqueField<>(GoldenAttributeModule::unique),
-    ContextKey.ID.mappedField((id, error) -> TinkerDataKey.<TotalGold>of(id.withSuffix("_key"))),
+    ContextKey.ID.mappedField((id, error) -> TinkerDataKey.of(id.withSuffix("_key"))),
     Loadables.ATTRIBUTE.requiredField("attribute", GoldenAttributeModule::attribute),
     TinkerLoadables.OPERATION.requiredField("operation", GoldenAttributeModule::operation),
     LevelingValue.LOADABLE.directField(GoldenAttributeModule::amount),
@@ -110,7 +110,7 @@ public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<Total
           gold.initialize(context);
           data.put(dataKey, gold);
           updateAttribute(context.getEntity(), gold.getTotalGold());
-        } else if (gold.setGold(slot, tool.getVolatileData().getBoolean(VolatileFlags.PIGLIN_NEUTRAL))) {
+        } else if (gold.setGold(slot, VolatileFlags.hasFlag(tool, VolatileFlags.PIGLIN_NEUTRAL))) {
           updateAttribute(context.getEntity(), gold.getTotalGold());
         }
       }
@@ -154,7 +154,7 @@ public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<Total
 
   @Override
   public void addTooltip(ToolStackView tool, ModifierEntry entry, @Nullable Player player, List<Component> tooltip, TooltipKey tooltipKey, TooltipFlag tooltipFlag) {
-    double amount = this.amount.compute(tool.getVolatileData().getBoolean(VolatileFlags.PIGLIN_NEUTRAL) ? 1 : 0);
+    double amount = this.amount.compute(VolatileFlags.hasFlag(tool, VolatileFlags.PIGLIN_NEUTRAL) ? 1 : 0);
     if (player != null && tooltipKey == TooltipKey.SHIFT) {
       AttributeInstance instance = player.getAttribute(attribute);
       if (instance != null) {
@@ -176,7 +176,7 @@ public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<Total
   public static boolean hasGold(EquipmentChangeContext context, EquipmentSlot slotType) {
     ToolStackView tool = context.getToolInSlot(slotType);
     if (tool != null) {
-      return tool.getVolatileData().getBoolean(VolatileFlags.PIGLIN_NEUTRAL);
+      return VolatileFlags.hasFlag(tool, VolatileFlags.PIGLIN_NEUTRAL);
     } else {
       LivingEntity living = context.getEntity();
       return living.getItemBySlot(slotType).makesPiglinsNeutral(living);

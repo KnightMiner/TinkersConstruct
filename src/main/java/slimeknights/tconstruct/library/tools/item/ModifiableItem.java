@@ -61,7 +61,6 @@ import slimeknights.tconstruct.library.tools.helper.ToolBuildHandler;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolHarvestLogic;
 import slimeknights.tconstruct.library.tools.helper.TooltipUtil;
-import slimeknights.tconstruct.library.tools.nbt.IModDataView;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.tools.TinkerItemAbilities;
@@ -329,9 +328,8 @@ public class ModifiableItem extends TieredItem implements IModifiableDisplay {
   /* Right click hooks */
 
   /** If true, this interaction hook should defer to the offhand */
-  protected static boolean shouldInteract(@Nullable LivingEntity player, ToolStack toolStack, InteractionHand hand) {
-    IModDataView volatileData = toolStack.getVolatileData();
-    if (volatileData.getBoolean(VolatileFlags.NO_INTERACTION)) {
+  protected static boolean shouldInteract(@Nullable LivingEntity player, ToolStack tool, InteractionHand hand) {
+    if (VolatileFlags.hasFlag(tool, VolatileFlags.NO_INTERACTION)) {
       return false;
     }
     // off hand always can interact
@@ -339,7 +337,7 @@ public class ModifiableItem extends TieredItem implements IModifiableDisplay {
       return true;
     }
     // main hand may wish to defer to the offhand if it has a tool
-    return player == null || !volatileData.getBoolean(VolatileFlags.DEFER_OFFHAND) || player.getOffhandItem().isEmpty();
+    return player == null || !VolatileFlags.hasFlag(tool, VolatileFlags.DEFER_OFFHAND) || player.getOffhandItem().isEmpty();
   }
   
   @Override

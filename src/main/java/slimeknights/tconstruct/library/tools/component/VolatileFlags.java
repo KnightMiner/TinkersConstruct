@@ -43,7 +43,7 @@ public interface VolatileFlags {
 
   // ranged
   /** Volatile flag activating the ballista functionality on {@link slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem}, and persistent int for bow actively firing a ballista */
-  ResourceLocation KEY_BALLISTA = getResource("ballista");
+  ResourceLocation BALLISTA = getResource("ballista");
   /** If set, the bow will not use ammo from the inventory. */
   ResourceLocation SKIP_INVENTORY_AMMO = getResource("skip_inventory_ammo");
 

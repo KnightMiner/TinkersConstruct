@@ -2,7 +2,6 @@ package slimeknights.tconstruct.library.tools.capability.fluid;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.capabilities.Capability;
 import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
@@ -31,9 +30,6 @@ import java.util.function.Supplier;
  */
 @RequiredArgsConstructor
 public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry> implements IFluidHandlerItem {
-  /** Boolean key to set in volatile mod data to enable the fluid capability */
-  public static final ResourceLocation TOTAL_TANKS = TConstruct.getResource("total_tanks");
-
   /** Modifier hook instance to make an inventory modifier */
   public static final ModuleHook<FluidModifierHook> HOOK = ModifierHooks.register(TConstruct.getResource("fluid"), FluidModifierHook.class, FluidModifierHookMerger::new, new FluidModifierHook() {
     @Override
@@ -70,7 +66,7 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
 
   @Override
   public int getTanks() {
-    return tool.get().getVolatileData().getInt(TOTAL_TANKS);
+    return VolatileIntegers.get(tool.get(), VolatileIntegers.TOTAL_TANKS);
   }
 
   @Override
@@ -328,7 +324,7 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
 
     @Override
     public <T> LazyOptional<T> getCapability(ToolStackView tool, Capability<T> cap) {
-      if (cap == ForgeCapabilities.FLUID_HANDLER_ITEM && tool.getVolatileData().getInt(TOTAL_TANKS) > 0) {
+      if (cap == ForgeCapabilities.FLUID_HANDLER_ITEM && VolatileIntegers.get(tool, VolatileIntegers.TOTAL_TANKS) > 0) {
         return fluidCap.cast();
       }
       return LazyOptional.empty();

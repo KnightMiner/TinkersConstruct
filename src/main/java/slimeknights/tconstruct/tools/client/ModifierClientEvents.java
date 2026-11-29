@@ -87,7 +87,7 @@ public class ModifierClientEvents {
     InteractionHand hand = event.getHand();
     ItemStack held = player.getItemInHand(hand);
     ItemStack opposite = player.getItemInHand(Util.getOpposite(hand));
-    if (!held.isEmpty() && !opposite.isEmpty() && opposite.is(TinkerTags.Items.BALLISTAS) && ModifierUtil.getPersistentInt(opposite, VolatileFlags.KEY_BALLISTA, 0) == ModifiableBowItem.FLAG_BALLISTA_HELD) {
+    if (!held.isEmpty() && !opposite.isEmpty() && opposite.is(TinkerTags.Items.BALLISTAS) && ModifierUtil.getPersistentInt(opposite, VolatileFlags.BALLISTA, 0) == ModifiableBowItem.FLAG_BALLISTA_HELD) {
       event.setCanceled(true);
       return;
     }

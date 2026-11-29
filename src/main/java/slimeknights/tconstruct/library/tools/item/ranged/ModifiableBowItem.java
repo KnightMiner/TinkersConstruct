@@ -47,11 +47,11 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
   /** Predicate for checking for ballisa ammo in the bow */
   private static final Predicate<ItemStack> ARROWS_OR_BALLISTA = stack -> stack.is(ItemTags.ARROWS) || stack.is(TinkerTags.Items.BALLISTA_AMMO);
 
-  /** Value for {@link VolatileFlags#KEY_BALLISTA} when the ballista was found in the mainhand or offhand. Used to ensure inventory minimally messes with firing stack */
+  /** Value for {@link VolatileFlags#BALLISTA} when the ballista was found in the mainhand or offhand. Used to ensure inventory minimally messes with firing stack */
   public static final int FLAG_BALLISTA_HELD = 1;
-  /** Value for {@link VolatileFlags#KEY_BALLISTA} when the ballista was found in a modifier hook, such as quiver. Important this value is larger than {@link #FLAG_BALLISTA_HELD}. */
+  /** Value for {@link VolatileFlags#BALLISTA} when the ballista was found in a modifier hook, such as quiver. Important this value is larger than {@link #FLAG_BALLISTA_HELD}. */
   public static final int FLAG_BALLISTA_QUIVER = 2;
-  /** Value for {@link VolatileFlags#KEY_BALLISTA} when we support ballistas, but are not actively firing one.  Important this value is larger than {@link #FLAG_BALLISTA_HELD}. */
+  /** Value for {@link VolatileFlags#BALLISTA} when we support ballistas, but are not actively firing one.  Important this value is larger than {@link #FLAG_BALLISTA_HELD}. */
   public static final int FLAG_NO_BALLISTA = 3;
 
   /** If true, adds the item data to the drawback model. It's a bit less efficient but produces better models. False will just set a boolean. */
@@ -94,7 +94,7 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
 
   /** Checks if the given tool is a ballista */
   public static boolean isBallista(ToolStackView tool) {
-    return tool.hasTag(TinkerTags.Items.BALLISTAS) && tool.getVolatileData().getBoolean(VolatileFlags.KEY_BALLISTA);
+    return tool.hasTag(TinkerTags.Items.BALLISTAS) && VolatileFlags.hasFlag(tool, VolatileFlags.BALLISTA);
   }
 
   @Override
@@ -142,7 +142,7 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
         } else {
           flag = FLAG_NO_BALLISTA;
         }
-        tool.getPersistentData().putInt(VolatileFlags.KEY_BALLISTA, flag);
+        tool.getPersistentData().putInt(VolatileFlags.BALLISTA, flag);
       }
     }
     player.startUsingItem(hand);
@@ -171,14 +171,14 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
     boolean creative = player != null && player.getAbilities().instabuild;
     // its a little redundant to search for ammo twice, but otherwise we risk shrinking the stack before we know if we can fire
     // also helps blocking, as you can block without ammo
-    Predicate<ItemStack> ammoPredicate = switch (tool.getPersistentData().getInt(VolatileFlags.KEY_BALLISTA)) {
+    Predicate<ItemStack> ammoPredicate = switch (tool.getPersistentData().getInt(VolatileFlags.BALLISTA)) {
       case FLAG_BALLISTA_HELD -> null; // main hand comes via an event, we just call the hook for merging
       case FLAG_BALLISTA_QUIVER -> BALLISTA_ONLY;
       case FLAG_NO_BALLISTA -> getSupportedHeldProjectiles();
       default -> isBallista(tool) ? getSupportedBallistaAmmo() : getSupportedHeldProjectiles();
     };
     ItemStack foundAmmo = BowAmmoModifierHook.getAmmo(tool, bow, living, ammoPredicate);
-    boolean hasAmmo = !foundAmmo.isEmpty() || creative && !tool.getVolatileData().getBoolean(VolatileFlags.SKIP_INVENTORY_AMMO);
+    boolean hasAmmo = !foundAmmo.isEmpty() || creative && !VolatileFlags.hasFlag(tool, VolatileFlags.SKIP_INVENTORY_AMMO);
 
     // ask forge its thoughts on shooting
     int chargeTime = duration - timeLeft;
@@ -312,6 +312,6 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
   @Override
   protected void onStopUsing(ToolStackView tool, LivingEntity entity, int timeLeft) {
     super.onStopUsing(tool, entity, timeLeft);
-    tool.getPersistentData().remove(VolatileFlags.KEY_BALLISTA);
+    tool.getPersistentData().remove(VolatileFlags.BALLISTA);
   }
 }

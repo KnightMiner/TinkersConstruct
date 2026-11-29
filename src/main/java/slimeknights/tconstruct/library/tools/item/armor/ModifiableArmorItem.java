@@ -328,7 +328,7 @@ public class ModifiableArmorItem extends ArmorItem implements IModifiableDisplay
   public boolean elytraFlightTick(ItemStack stack, LivingEntity entity, int flightTicks) {
     if (type == Type.CHESTPLATE) {
       ToolStack tool = ToolStack.from(stack);
-      if (!tool.isBroken() && tool.getVolatileData().getBoolean(VolatileFlags.ELYTRA)) {
+      if (!tool.isBroken() && VolatileFlags.hasFlag(tool, VolatileFlags.ELYTRA)) {
         // if any modifier says stop flying, stop flying
         for (ModifierEntry entry : tool.getModifierList()) {
           if (entry.getHook(ModifierHooks.ELYTRA_FLIGHT).elytraFlightTick(tool, entry, entity, flightTicks)) {

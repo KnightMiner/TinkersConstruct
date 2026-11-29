@@ -340,9 +340,9 @@ public class ModifierEvents {
     ItemStack ammo = event.getProjectileItemStack();
     // if the bow supports it, and we currently have arrows or nothing, we have a chance to swap the ammo
     // skip if the b
-    if (bow.is(TinkerTags.Items.BALLISTAS) && VolatileFlags.hasFlag(bow, VolatileFlags.KEY_BALLISTA) && (ammo.isEmpty() || ammo.is(ItemTags.ARROWS))) {
+    if (bow.is(TinkerTags.Items.BALLISTAS) && VolatileFlags.hasFlag(bow, VolatileFlags.BALLISTA) && (ammo.isEmpty() || ammo.is(ItemTags.ARROWS))) {
       // check active flag
-      int flag = ModifierUtil.getPersistentInt(bow, VolatileFlags.KEY_BALLISTA, 0);
+      int flag = ModifierUtil.getPersistentInt(bow, VolatileFlags.BALLISTA, 0);
 
       // if requesting a held ballista or haven't decided, find it in either hand
       if (flag <= ModifiableBowItem.FLAG_BALLISTA_HELD) {
