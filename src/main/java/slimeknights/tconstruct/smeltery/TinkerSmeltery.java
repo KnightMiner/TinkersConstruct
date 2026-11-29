@@ -433,6 +433,8 @@ public final class TinkerSmeltery extends TinkerModule {
     ICapabilityProvider<CastingBlockEntity, Direction, IFluidHandler> castingTank = (be, side) -> be.getTank();
     event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, table.get(), castingTank);
     event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, basin.get(), castingTank);
+    // heater is just items
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, heater.get(), (be, side) -> be.getItemHandler());
 
     // tank items
     event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FixedItemFluidHandler(stack, FluidValues.INGOT), copperCan.get());

@@ -2,19 +2,22 @@ package slimeknights.tconstruct.smeltery.block.entity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
-import net.neoforged.neoforge.common.util.LazyOptional;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.EmptyFluidHandler;
+import org.jetbrains.annotations.Nullable;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 
 /** This class exists simply to allow us to have a block entity renderer for obsidian gauges. Though it is useful as a cache for the capability to render. */
 public class GaugeBlockEntity extends BlockEntity {
-  private LazyOptional<IFluidHandler> neighbor;
+  /** Fluid handler of the neighboring block */
+  private BlockCapabilityCache<IFluidHandler, @Nullable Direction> neighbor;
   public GaugeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
     super(type, pos, state);
   }
@@ -23,22 +26,24 @@ public class GaugeBlockEntity extends BlockEntity {
     this(TinkerSmeltery.gauge.get(), pos, state);
   }
 
+  @Override
+  public void onLoad() {
+    super.onLoad();
+    if (level instanceof ServerLevel server) {
+      Direction side = getBlockState().getValue(BlockStateProperties.FACING);
+      this.neighbor = BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, server, worldPosition.relative(side.getOpposite()), side);
+    }
+  }
+
   /** Gets the neighbor fluid handler. Used mainly for rendering client side */
   public IFluidHandler getTank() {
-    if (level == null) {
-      return EmptyFluidHandler.INSTANCE;
-    }
-    // if we have not fetched the neighbor, fetch it
-    if (neighbor == null) {
-      Direction side = getBlockState().getValue(BlockStateProperties.FACING);
-      BlockEntity te = level.getBlockEntity(getBlockPos().relative(side.getOpposite()));
-      if (te != null) {
-        neighbor = te.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
-      } else {
-        neighbor = LazyOptional.empty();
+    // must have a handler and it resolve to something
+    if (neighbor != null) {
+      IFluidHandler handler = neighbor.getCapability();
+      if (handler != null) {
+        return handler;
       }
     }
-    // return tank or empty tank
-    return neighbor.orElse(EmptyFluidHandler.INSTANCE);
+    return EmptyFluidHandler.INSTANCE;
   }
 }

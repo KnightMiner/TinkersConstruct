@@ -7,25 +7,26 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Con
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import slimeknights.mantle.client.render.FluidCuboid;
+import slimeknights.mantle.client.render.FluidModel;
 import slimeknights.mantle.client.render.FluidRenderer;
-import slimeknights.mantle.client.render.MantleRenderTypes;
 import slimeknights.tconstruct.smeltery.block.entity.GaugeBlockEntity;
 
 import java.util.List;
 
-/** Renderer for the obisidian gauge block */
+/** Renderer for the obsidian gauge block */
 public class GaugeBlockEntityRenderer implements BlockEntityRenderer<GaugeBlockEntity> {
+  @SuppressWarnings("unused")  // lambda parameter
   public GaugeBlockEntityRenderer(Context context) {}
 
   @Override
   public void render(GaugeBlockEntity tile, float pPartialTick, PoseStack matrices, MultiBufferSource buffer, int light, int pPackedOverlay) {
-    List<FluidCuboid> fluids = FluidCuboid.REGISTRY.get(tile.getBlockState(), List.of());
+    List<FluidCuboid> fluids = FluidModel.getFluids(tile.getBlockState());
     if (!fluids.isEmpty()) {
       IFluidHandler tank = tile.getTank();
       if (tank.getTanks() > 0) {
         FluidStack fluid = tank.getFluidInTank(0);
         if (!fluids.isEmpty()) {
-          FluidRenderer.renderCuboids(matrices, buffer.getBuffer(MantleRenderTypes.FLUID), fluids, fluid, light);
+          FluidRenderer.renderCuboids(matrices, buffer.getBuffer(FluidRenderer.getRenderType(fluid.getFluid())), fluids, fluid, light);
         }
       }
     }
