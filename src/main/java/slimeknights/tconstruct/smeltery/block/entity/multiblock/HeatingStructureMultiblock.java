@@ -7,7 +7,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import slimeknights.mantle.block.entity.MantleBlockEntity;
@@ -123,16 +122,16 @@ public abstract class HeatingStructureMultiblock<T extends MantleBlockEntity & I
   /* Block checks */
 
   /** Return true for blocks valid at any location in the structure */
-  protected abstract boolean isValidBlock(Block block);
+  protected abstract boolean isValidBlock(BlockState block);
 
   /** Return true for blocks valid in the structure floor */
-  protected abstract boolean isValidFloor(Block block);
+  protected abstract boolean isValidFloor(BlockState block);
 
   /** Return true for blocks that serve as tanks */
-  protected abstract boolean isValidTank(Block block);
+  protected abstract boolean isValidTank(BlockState block);
 
   /** Return true for blocks valid in the structure walls */
-  protected abstract boolean isValidWall(Block block);
+  protected abstract boolean isValidWall(BlockState block);
 
   @Override
   protected boolean isValidBlock(Level world, BlockPos pos, CuboidSide side, boolean isFrame) {
@@ -154,15 +153,15 @@ public abstract class HeatingStructureMultiblock<T extends MantleBlockEntity & I
     // floor has a smaller list
     // treat frame blocks as walls, its more natural
     if (side == CuboidSide.FLOOR && !isFrame) {
-      return isValidFloor(state.getBlock());
+      return isValidFloor(state);
     }
 
     // add tanks to the internal lists
-    if (isValidTank(state.getBlock())) {
+    if (isValidTank(state)) {
       tanks.add(pos.immutable());
       return true;
     }
-    return isValidWall(state.getBlock());
+    return isValidWall(state);
   }
 
   @Override
@@ -170,7 +169,7 @@ public abstract class HeatingStructureMultiblock<T extends MantleBlockEntity & I
     if (structure.withinBounds(pos)) {
       // if its a part of the structure, need to update if its not a valid smeltery block
       if (structure.contains(pos)) {
-        return !isValidBlock(state.getBlock());
+        return !isValidBlock(state);
       }
       // if not part of the actual structure, we only care if its a block that's not air in the inner section
       // in other words, ignore blocks added into the frame
@@ -179,7 +178,7 @@ public abstract class HeatingStructureMultiblock<T extends MantleBlockEntity & I
     }
 
     // if its one block above, might be trying to expand upwards
-    return structure.isDirectlyAbove(pos) && isValidWall(state.getBlock());
+    return structure.isDirectlyAbove(pos) && isValidWall(state);
   }
 
   /** Extension of structure data to contain tanks list and the inside check */

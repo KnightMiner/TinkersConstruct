@@ -1,6 +1,6 @@
 package slimeknights.tconstruct.smeltery.block.entity.multiblock;
 
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.smeltery.block.entity.controller.SmelteryBlockEntity;
 
@@ -10,22 +10,22 @@ public class SmelteryMultiblock extends HeatingStructureMultiblock<SmelteryBlock
   }
 
   @Override
-  protected boolean isValidBlock(Block block) {
-    return block.builtInRegistryHolder().is(TinkerTags.Blocks.SMELTERY);
+  protected boolean isValidBlock(BlockState block) {
+    return block.is(TinkerTags.Blocks.SMELTERY);
   }
 
   @Override
-  protected boolean isValidFloor(Block block) {
-    return block.builtInRegistryHolder().is(TinkerTags.Blocks.SMELTERY_FLOOR);
+  protected boolean isValidFloor(BlockState block) {
+    return block.is(TinkerTags.Blocks.SMELTERY_FLOOR);
   }
 
   @Override
-  protected boolean isValidTank(Block block) {
-    return block.builtInRegistryHolder().is(TinkerTags.Blocks.SMELTERY_TANKS);
+  protected boolean isValidTank(BlockState block) {
+    return block.is(TinkerTags.Blocks.SMELTERY_TANKS);
   }
 
   @Override
-  protected boolean isValidWall(Block block) {
-    return block.builtInRegistryHolder().is(TinkerTags.Blocks.SMELTERY_WALL);
+  protected boolean isValidWall(BlockState block) {
+    return block.is(TinkerTags.Blocks.SMELTERY_WALL);
   }
 }

@@ -74,7 +74,10 @@ public class MultiblockStructureData {
     innerX = maxInside.getX() - minInside.getX() + 1;
     innerY = maxInside.getY() - minInside.getY() + 1;
     innerZ = maxInside.getZ() - minInside.getZ() + 1;
-    bounds = new AABB(minInside, maxInside.offset(1, 1, 1));
+    bounds = new AABB(
+      minInside.getX(), minInside.getY(), minInside.getZ(),
+      maxInside.getX() + 1, maxInside.getY() + 1, maxInside.getZ() + 1
+    );
   }
 
   /**
