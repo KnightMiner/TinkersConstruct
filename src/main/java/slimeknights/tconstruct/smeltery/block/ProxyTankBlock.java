@@ -3,8 +3,9 @@ package slimeknights.tconstruct.smeltery.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -47,12 +48,12 @@ public class ProxyTankBlock extends Block implements EntityBlock {
   }
 
   @Override
-  public BlockState rotate(BlockState pState, Rotation pRotation) {
+  protected BlockState rotate(BlockState pState, Rotation pRotation) {
     return pState.setValue(HORIZONTAL_FACING, pRotation.rotate(pState.getValue(HORIZONTAL_FACING)));
   }
 
   @Override
-  public BlockState mirror(BlockState pState, Mirror pMirror) {
+  protected BlockState mirror(BlockState pState, Mirror pMirror) {
     return pState.rotate(pMirror.getRotation(pState.getValue(HORIZONTAL_FACING)));
   }
 
@@ -66,8 +67,7 @@ public class ProxyTankBlock extends Block implements EntityBlock {
   }
 
   @Override
-  @Deprecated
-  public boolean triggerEvent(BlockState state, Level worldIn, BlockPos pos, int id, int param) {
+  protected boolean triggerEvent(BlockState state, Level worldIn, BlockPos pos, int id, int param) {
     BlockEntity be = worldIn.getBlockEntity(pos);
     return be != null && be.triggerEvent(id, param);
   }
@@ -75,10 +75,9 @@ public class ProxyTankBlock extends Block implements EntityBlock {
 
   /* Inventory */
 
-  @Deprecated
   @Override
-  public InteractionResult use(BlockState state, Level world, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-    if (world.getBlockEntity(pos) instanceof ProxyTankBlockEntity tank) {
+  protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    if (level.getBlockEntity(pos) instanceof ProxyTankBlockEntity tank) {
       boolean clickedTank;
       Direction direction = hit.getDirection();
       if (direction == Direction.DOWN) {
@@ -96,14 +95,14 @@ public class ProxyTankBlock extends Block implements EntityBlock {
           clickedTank = y > 0.25f;
         }
       }
-      tank.interact(player, hand, clickedTank);
+      tank.interact(player, stack, hand, clickedTank);
     }
-    return InteractionResult.SUCCESS;
+    return ItemInteractionResult.SUCCESS;
   }
 
   @Deprecated
   @Override
-  public void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean isMoving) {
+  protected void onRemove(BlockState state, Level world, BlockPos pos, BlockState newState, boolean isMoving) {
     if (state.getBlock() != newState.getBlock() && world.getBlockEntity(pos) instanceof ProxyTankBlockEntity tank) {
       InventoryBlock.dropInventoryItems(world, pos, tank.getItemTank());
     }
@@ -113,21 +112,18 @@ public class ProxyTankBlock extends Block implements EntityBlock {
 
   /* Tank */
 
-  @Deprecated
   @Override
-  public float getShadeBrightness(BlockState state, BlockGetter worldIn, BlockPos pos) {
+  protected float getShadeBrightness(BlockState state, BlockGetter worldIn, BlockPos pos) {
     return 1.0F;
   }
 
-  @Deprecated
   @Override
-  public boolean hasAnalogOutputSignal(BlockState state) {
+  protected boolean hasAnalogOutputSignal(BlockState state) {
     return true;
   }
 
-  @Deprecated
   @Override
-  public int getAnalogOutputSignal(BlockState blockState, Level world, BlockPos pos) {
+  protected int getAnalogOutputSignal(BlockState blockState, Level world, BlockPos pos) {
     if (world.getBlockEntity(pos) instanceof ProxyTankBlockEntity tank) {
       return tank.getComparatorStrength();
     }
