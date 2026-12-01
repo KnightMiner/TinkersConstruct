@@ -12,7 +12,6 @@ import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.common.data.SpriteSourceProvider;
 import slimeknights.tconstruct.TConstruct;
-import slimeknights.tconstruct.library.client.modifiers.model.specialized.TrimModifierModel;
 import slimeknights.tconstruct.library.client.modifiers.model.specialized.TrimModifierModel.Armor;
 import slimeknights.tconstruct.tools.client.ShieldBannerModifierSpriteSource;
 import slimeknights.tconstruct.tools.data.material.MaterialIds;
@@ -46,7 +45,7 @@ public class TinkerSpriteSourceProvider extends SpriteSourceProvider {
   protected void gather() {
     ResourceLocation trimPalette = ResourceLocation.withDefaultNamespace(PALETTE_FOLDER + "trim_palette");
     // map of material suffix to material paeltte for trims
-    Map<String,ResourceLocation> tinkerMaterials = Arrays.stream(MaterialIds.TRIM_MATERIALS).collect(Collectors.toMap(id -> id.getNamespace() + "_" + id.getPath(), id -> id.withPrefix(PALETTE_FOLDER)));
+    Map<String,ResourceLocation> tinkerMaterials = Arrays.stream(MaterialIds.TRIM_MATERIALS).collect(Collectors.toMap(id -> id.getNamespace() + "_" + id.getPath(), id -> id.id().withPrefix(PALETTE_FOLDER)));
     Map<String,ResourceLocation> vanillaMaterials = new HashMap<>();
     addVanilla(vanillaMaterials, TrimMaterials.QUARTZ);
     addVanilla(vanillaMaterials, TrimMaterials.IRON);
@@ -75,8 +74,8 @@ public class TinkerSpriteSourceProvider extends SpriteSourceProvider {
       // banner modifier icons
       .addSource(new ShieldBannerModifierSpriteSource(2, 2, 10, 20, TConstruct.getResource("item/tool/armor/plate/shield/banner_large/"), 11, 8, 32));
     // add untinted trim textures, we use them as fallbacks
-    for (Armor armor : TrimModifierModel.Armor.values()) {
-      blocks.addSource(new SingleFile(armor.getRoot(), Optional.empty()));
+    for (Armor trim : Armor.values()) {
+      blocks.addSource(new SingleFile(trim.getRoot(), Optional.empty()));
     }
     // add armor trims in our materials
     atlas(ResourceLocation.withDefaultNamespace("armor_trims"))

@@ -38,6 +38,8 @@ import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.SkullBlock.Type;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import slimeknights.tconstruct.library.modifiers.ModifierHooks;
+import slimeknights.tconstruct.tools.TinkerModifiers;
 
 import java.util.Map;
 
@@ -99,7 +101,7 @@ public class SlimeArmorLayer<T extends Slime, M extends HierarchicalModel<T>, A 
         }
 
         // render trim
-        ArmorTrim trim = helmet.get(DataComponents.TRIM);
+        ArmorTrim trim = helmet.get(TinkerModifiers.trim.getHook(ModifierHooks.TRIM_COMPONENT).getTrimComponent());
         if (trim != null) {
           TextureAtlasSprite sprite = this.armorTrimAtlas.getSprite(trim.outerTexture(materialHolder));
           VertexConsumer vertexconsumer = sprite.wrap(buffer.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal())));

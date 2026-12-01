@@ -174,7 +174,7 @@ public class ModifierEntry implements Comparable<ModifierEntry> {
 
   /** Gets the given hook from the modifier, returning default instance if not present */
   public final <T> T getHook(ModuleHook<T> hook) {
-    return holder.get().getHook(hook);
+    return holder.getHook(hook);
   }
 
 

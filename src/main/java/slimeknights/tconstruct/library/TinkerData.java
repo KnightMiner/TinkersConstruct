@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -151,6 +152,10 @@ public class TinkerData {
   public static final DeferredDataComponent<Unit> SLING_KNOCKBACK = DATA_COMPONENTS.registerTransient("sling_knockback", MantleStreamCodecs.UNIT);
   /** Last fluid level for {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule} to prevent fluid dupes. */
   public static final DeferredDataComponent<Float> SMASHING_VALIDATION = DATA_COMPONENTS.registerPersistent("smashing_validation", ExtraCodecs.POSITIVE_FLOAT, ByteBufCodecs.FLOAT);
+  /** Same as {@link DataComponents#TRIM}, but not used by the vanilla armor model. Allows us more control over trim rendering including fallbacks. */
+  public static final DeferredDataComponent<ArmorTrim> TRIM = DATA_COMPONENTS.registerPersistent("trim", ArmorTrim.CODEC, ArmorTrim.STREAM_CODEC);
+  /** Internal component used to hide the trim pattern from tooltips in {@link slimeknights.tconstruct.tools.recipe.ArmorTrimRecipe}. */
+  public static final DeferredDataComponent<Unit> HIDE_TRIM_PATTERN = DATA_COMPONENTS.registerTransient("hide_trim_pattern", MantleStreamCodecs.UNIT);
 
 
   /** Handle any extra setup with data */

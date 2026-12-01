@@ -1688,7 +1688,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
     // trim
     buildModifier(TinkerModifiers.trim.id())
       .showInTooltips(ModifierTooltip.TINKER_STATION).levelDisplay(ModifierLevelDisplay.NO_LEVELS)
-      .addModule(new TrimModule())
+      .addModule(new TrimModule(TinkerData.TRIM.get()))
       .addModule(ModifierSlotModule.slot(SlotType.DEFENSE).toolContext(new HasToolHookPredicate(ToolHooks.TRIM_TRAIT).inverted()).eachLevel(1))
       .addModule(new SwappableToolTraitsModule(null, ToolHooks.TRIM_TRAIT));
   }

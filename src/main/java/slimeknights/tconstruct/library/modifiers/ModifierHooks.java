@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import slimeknights.mantle.data.registry.IdAwareComponentRegistry;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.materials.MaterialId;
 import slimeknights.tconstruct.library.modifiers.hook.armor.ArmorWalkModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.armor.DamageBlockModifierHook;
@@ -79,6 +80,7 @@ import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.utils.Schedule.Scheduler;
+import slimeknights.tconstruct.tools.modules.cosmetic.TrimComponentHook;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
@@ -411,6 +413,8 @@ public class ModifierHooks {
   /** Hook called when an edible tool is eaten to perform effects other than restoring hunger and saturation. See {@link EdibleModule} */
   public static final ModuleHook<EdibleEffectHook> EDIBLE_EFFECT = register("edible_effect", EdibleEffectHook.class, EdibleEffectHook.AllMerger::new, ((tool, modifier, player, eatenSlot, hunger, saturation, representativeItems) -> {}));
 
+  /** Helper to fetch the trim component for {@link slimeknights.tconstruct.tools.recipe.ArmorTrimRecipe}. */
+  public static final ModuleHook<TrimComponentHook> TRIM_COMPONENT = register("trim_component", TrimComponentHook.class, TinkerData.TRIM::get);
 
   /* Registration */
 

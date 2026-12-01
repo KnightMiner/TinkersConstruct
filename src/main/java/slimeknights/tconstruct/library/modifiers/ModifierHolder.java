@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
 import slimeknights.mantle.data.loadable.Loadable;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.module.ModuleHook;
 
 import java.util.function.Function;
 
@@ -67,6 +68,11 @@ public class ModifierHolder {
       modifier = ModifierManager.INSTANCE.get(id);
     }
     return modifier;
+  }
+
+  /** Gets the given hook from the modifier, returning default instance if not present */
+  public final <T> T getHook(ModuleHook<T> hook) {
+    return get().getHook(hook);
   }
 
   /** Clears the cached modifier instance */

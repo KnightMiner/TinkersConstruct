@@ -3,12 +3,15 @@ package slimeknights.tconstruct.tools.recipe;
 import lombok.Getter;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimMaterials;
 import net.minecraft.world.item.armortrim.TrimPattern;
@@ -20,8 +23,10 @@ import slimeknights.mantle.recipe.NamedRecipe;
 import slimeknights.mantle.util.RegistryHelper;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.IntRange;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
+import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.recipe.RecipeResult;
 import slimeknights.tconstruct.library.recipe.TinkerRecipes;
@@ -29,16 +34,16 @@ import slimeknights.tconstruct.library.recipe.modifiers.ModifierRecipeLookup;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.IDisplayModifierRecipe;
 import slimeknights.tconstruct.library.recipe.tinkerstation.ITinkerStationRecipe;
 import slimeknights.tconstruct.library.recipe.tinkerstation.TinkerStationRecipeInput;
+import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.LazyToolStack;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.tools.TinkerModifiers;
-import slimeknights.tconstruct.tools.modules.cosmetic.TrimModule;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Recipe handling armor trims on tinkers armor.
@@ -95,6 +100,11 @@ public class ArmorTrimRecipe implements ITinkerStationRecipe, MultiNamedRecipe<I
     return findInputs(inv) != null;
   }
 
+  /** Gets the component set in the trim module. */
+  private static DataComponentType<ArmorTrim> getComponentType() {
+    return TinkerModifiers.trim.getHook(ModifierHooks.TRIM_COMPONENT).getTrimComponent();
+  }
+
   @Override
   public RecipeResult<LazyToolStack> getValidatedResult(TinkerStationRecipeInput inv, HolderLookup.Provider registries) {
     // first need to find our trim and material instances
@@ -108,25 +118,17 @@ public class ArmorTrimRecipe implements ITinkerStationRecipe, MultiNamedRecipe<I
     if (material == null) {
       return RecipeResult.failure(KEY_INVALID_MATERIAL, trimItems.material.getDisplayName());
     }
-    ToolStack original = inv.getTinkerable();
-    Reference<TrimPattern> pattern = null;
-    if (!original.hasTag(TinkerTags.Items.TRIM_NO_PATTERN)) {
-      pattern = TrimPatterns.getFromTemplate(registries, trimItems.template).orElse(null);
-      if (pattern == null) {
-        return RecipeResult.failure(KEY_INVALID_PATTERN, trimItems.template.getDisplayName());
-      }
+    Reference<TrimPattern> pattern = TrimPatterns.getFromTemplate(registries, trimItems.template).orElse(null);
+    if (pattern == null) {
+      return RecipeResult.failure(KEY_INVALID_PATTERN, trimItems.template.getDisplayName());
     }
 
     // store into tool NBT
     ToolStack tool = inv.getTinkerable().copyMaxCount(shrinkToolSlotBy());
-    ModDataNBT persistentData = tool.getPersistentData();
-    ModifierId modifier = TinkerModifiers.trim.id();
-    persistentData.putString(TrimModule.materialKey(modifier), material.key().location().toString());
-    if (pattern != null) {
-      persistentData.putString(TrimModule.patternKey(modifier), pattern.key().location().toString());
-    }
+    tool.set(getComponentType(), new ArmorTrim(material, pattern, false));
 
     // add the modifier if missing
+    ModifierId modifier = TinkerModifiers.trim.id();
     if (tool.getModifierLevel(modifier) == 0) {
       tool.addModifier(modifier, 1);
     }
@@ -150,17 +152,20 @@ public class ArmorTrimRecipe implements ITinkerStationRecipe, MultiNamedRecipe<I
                                             .map(ItemStack::new).toList();
       List<ItemStack> toolInputs = RegistryHelper.getTagValueStream(BuiltInRegistries.ITEM, TinkerTags.Items.TRIM)
                                                  .map(IModifiableDisplay::getDisplayStack).toList();
+      displayRecipes = List.of();
       if (!trims.isEmpty() && !toolInputs.isEmpty()) {
         // one recipe per material
         // TODO: worth using just a single material? focus link material to output tool?
         List<ResourceLocation> parent = List.of(id);
-        displayRecipes = registries.lookupOrThrow(Registries.TRIM_MATERIAL).listElements()
-          .map(material -> NamedRecipe.<IDisplayModifierRecipe>of(
-            id.withSuffix('/' + material.key().location().toDebugFileName()), parent,
-            new DisplayRecipe(toolInputs, trims, material)))
-          .toList();
-      } else {
-        displayRecipes = List.of();
+        // just find any pattern, item looks the same (and tooltip will be simplified)
+        Optional<Reference<TrimPattern>> pattern = registries.lookupOrThrow(Registries.TRIM_PATTERN).listElements().findAny();
+        if (pattern.isPresent()) {
+          displayRecipes = registries.lookupOrThrow(Registries.TRIM_MATERIAL).listElements()
+            .map(material -> NamedRecipe.<IDisplayModifierRecipe>of(
+              id.withSuffix('/' + material.key().location().toDebugFileName()), parent,
+              new DisplayRecipe(toolInputs, trims, new ArmorTrim(material, pattern.get()))))
+            .toList();
+        }
       }
     }
     return displayRecipes;
@@ -174,24 +179,26 @@ public class ArmorTrimRecipe implements ITinkerStationRecipe, MultiNamedRecipe<I
     private final List<ItemStack> toolWithoutModifier;
     @Getter
     private final List<ItemStack> toolWithModifier;
-    private final List<ItemStack> trim;
-    private final Reference<TrimMaterial> material;
+    private final List<ItemStack> trimItems;
+    private final ArmorTrim trim;
     private final List<ItemStack> materialItem;
     @Getter
     private final Component variant;
 
-    public DisplayRecipe(List<ItemStack> tools, List<ItemStack> trim, Reference<TrimMaterial> holder) {
-      this.material = holder;
-      toolWithoutModifier = tools;
+    public DisplayRecipe(List<ItemStack> tools, List<ItemStack> trimItems, ArmorTrim trim) {
       this.trim = trim;
-      TrimMaterial material = holder.value();
+      toolWithoutModifier = tools;
+      this.trimItems = trimItems;
+      TrimMaterial material = trim.material().value();
       this.materialItem = List.of(new ItemStack(material.ingredient().value()));
       this.variant = material.description().plainCopy();
 
-      String materialName = holder.key().location().toString();
-      List<ModifierEntry> results = List.of(RESULT);
-      ResourceLocation key = TrimModule.materialKey(TinkerModifiers.trim.id());
-      toolWithModifier = tools.stream().map(stack -> IDisplayModifierRecipe.withModifiers(stack, results, data -> data.putString(key, materialName))).toList();
+      ModifierEntries results = ModifierEntries.create(RESULT);
+      DataComponentType<ArmorTrim> componentType = getComponentType();
+      toolWithModifier = tools.stream().map(stack -> IDisplayModifierRecipe.withModifiers(stack, results, data -> {
+        data.set(componentType, trim);
+        data.set(TinkerData.HIDE_TRIM_PATTERN, Unit.INSTANCE);
+      })).toList();
 
     }
 
@@ -203,7 +210,7 @@ public class ArmorTrimRecipe implements ITinkerStationRecipe, MultiNamedRecipe<I
     @Override
     public List<ItemStack> getDisplayItems(int slot) {
       return switch (slot) {
-        case 0 -> trim;
+        case 0 -> trimItems;
         case 1 -> materialItem;
         default -> List.of();
       };
@@ -237,12 +244,12 @@ public class ArmorTrimRecipe implements ITinkerStationRecipe, MultiNamedRecipe<I
     @Override
     public void applyModifier(ToolStack tool) {
       // store into tool NBT
-      ModDataNBT persistentData = tool.getPersistentData();
-      ModifierId modifier = TinkerModifiers.trim.id();
-      persistentData.putString(TrimModule.materialKey(modifier), material.key().location().toString());
-      // skip pattern, it doesn't show on the item, and it saves us a lookup
+      tool.set(getComponentType(), trim);
+      // hide pattern, it doesn't show on the item model and saves us a recipe variant per pattern
+      tool.set(TinkerData.HIDE_TRIM_PATTERN, Unit.INSTANCE);
 
       // add the modifier if missing
+      ModifierId modifier = TinkerModifiers.trim.id();
       if (tool.getModifierLevel(modifier) == 0) {
         tool.addModifier(modifier, 1);
       }

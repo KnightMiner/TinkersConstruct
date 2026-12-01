@@ -63,9 +63,8 @@ public abstract class AbstractModifierModelMapProvider extends GenericDataProvid
   }
 
   /** Creates a new material for the given texture */
-  @SuppressWarnings("removal")
   protected Material material(String texture) {
-    return ModifierModel.blockAtlas(new ResourceLocation(modId, texture));
+    return ModifierModel.blockAtlas(ResourceLocation.fromNamespaceAndPath(modId, texture));
   }
 
   /** Creates a tool texture path from the given path */
@@ -75,10 +74,9 @@ public abstract class AbstractModifierModelMapProvider extends GenericDataProvid
   }
 
   /** Creates a tool texture path from the given path */
-  @SuppressWarnings("removal")
   @Nullable
   protected ResourceLocation toolPath(String path) {
-    return new ResourceLocation(modId, "item/tool/" + path);
+    return ResourceLocation.fromNamespaceAndPath(modId, "item/tool/" + path);
   }
 
   /** Creates a tool material from the given path */
@@ -125,9 +123,8 @@ public abstract class AbstractModifierModelMapProvider extends GenericDataProvid
   }
 
   /** Gets the builder for the given tool */
-  @SuppressWarnings("removal")
   protected Builder tool(String tool) {
-    return tool(new ResourceLocation(modId, tool));
+    return tool(ResourceLocation.fromNamespaceAndPath(modId, tool));
   }
 
   /** Adds the given model to the tool variant */
@@ -137,12 +134,12 @@ public abstract class AbstractModifierModelMapProvider extends GenericDataProvid
 
   /** Adds the given model to the tool */
   protected Builder tool(IdAwareObject tool) {
-    return tool(tool.getId());
+    return tool(tool.id());
   }
 
   /** Adds the given model to the tool variant */
   protected Builder tool(IdAwareObject tool, String variant) {
-    return tool(tool.getId(), variant);
+    return tool(tool.id(), variant);
   }
 
   /** Adds the given model to the tool */
@@ -594,7 +591,7 @@ public abstract class AbstractModifierModelMapProvider extends GenericDataProvid
 
     /** Adds the trim model to the tool */
     public Builder trim(ArmorItem.Type type) {
-      return first(TinkerModifiers.trim.id(), TrimModifierModel.Armor.values()[type.ordinal()]);
+      return first(TinkerModifiers.trim.id(), TrimModifierModel.Armor.fromSlot(type));
     }
 
     /** Creates a custom trim in the given folder, using the given name for the large variant. */

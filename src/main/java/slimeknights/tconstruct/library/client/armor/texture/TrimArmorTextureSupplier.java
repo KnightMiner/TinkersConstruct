@@ -10,34 +10,36 @@ import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.item.armortrim.TrimMaterial;
 import net.minecraft.world.item.armortrim.TrimPattern;
-import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.mantle.data.loadable.common.ColorLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.modifiers.ModifierHolder;
+import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
-import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.tools.TinkerModifiers;
-import slimeknights.tconstruct.tools.modules.cosmetic.TrimModule;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /** Handles fetching textures for armor trims */
-public record TrimArmorTextureSupplier(ModifierId modifier, ResourceLocation patternKey, ResourceLocation materialKey) implements ArmorTextureSupplier {
-  /** Default instant using the tinkers modifier */
-  public static TrimArmorTextureSupplier INSTANCE = new TrimArmorTextureSupplier(TinkerModifiers.trim.id());
-  public static final RecordLoadable<TrimArmorTextureSupplier> LOADER = RecordLoadable.create(ModifierId.LOADABLE.defaultField("modifier", TinkerModifiers.trim.id(), TrimArmorTextureSupplier::modifier), TrimArmorTextureSupplier::new);
+public record TrimArmorTextureSupplier(ModifierHolder modifier) implements ArmorTextureSupplier {
+  public static TrimArmorTextureSupplier INSTANCE = new TrimArmorTextureSupplier(TinkerModifiers.trim);
+  public static final RecordLoadable<TrimArmorTextureSupplier> LOADER = RecordLoadable.create(ModifierHolder.LOADABLE.defaultField("modifier", TinkerModifiers.trim, TrimArmorTextureSupplier::modifier), TrimArmorTextureSupplier::new);
+
+  public TrimArmorTextureSupplier(ModifierId modifier) {
+    this(ModifierHolder.create(modifier));
+  }
 
   /* Caches */
-  private static final Map<String,ArmorTexture> ARMOR_CACHE = new HashMap<>();
-  private static final Map<String,ArmorTexture> LEGGING_CACHE = new HashMap<>();
+  private static final Map<ArmorTrim,ArmorTexture> ARMOR_CACHE = new HashMap<>();
+  private static final Map<ArmorTrim,ArmorTexture> LEGGING_CACHE = new HashMap<>();
   /** Listener to clear caches associated with trim textures */
   public static final ResourceManagerReloadListener CACHE_INVALIDATOR = manager -> {
     ARMOR_CACHE.clear();
@@ -45,34 +47,20 @@ public record TrimArmorTextureSupplier(ModifierId modifier, ResourceLocation pat
     TrimArmorTexture.armorTrimAtlas = null;
   };
 
-  /** @apiNote use {@link #TrimArmorTextureSupplier(ModifierId)} */
-  @Internal
-  public TrimArmorTextureSupplier {}
-
-  public TrimArmorTextureSupplier(ModifierId modifier) {
-    this(modifier, TrimModule.patternKey(modifier), TrimModule.materialKey(modifier));
-  }
-
   @Override
   public ArmorTexture getArmorTexture(ItemStack stack, TextureType textureType, RegistryAccess access) {
     if (textureType != TextureType.WINGS) {
-      String patternId = ModifierUtil.getPersistentString(stack, patternKey);
-      String materialId = ModifierUtil.getPersistentString(stack, materialKey);
-      if (!patternId.isEmpty() && !materialId.isEmpty()) {
-        String key = patternId + '#' + materialId;
-        Map<String,ArmorTexture> cache = textureType == TextureType.LEGGINGS ? LEGGING_CACHE : ARMOR_CACHE;
-        ArmorTexture texture = cache.get(key);
+      ArmorTrim trim = stack.get(modifier.getHook(ModifierHooks.TRIM_COMPONENT).getTrimComponent());
+      if (trim != null) {
+        Map<ArmorTrim,ArmorTexture> cache = textureType == TextureType.LEGGINGS ? LEGGING_CACHE : ARMOR_CACHE;
+        ArmorTexture texture = cache.get(trim);
         if (texture != null) {
           return texture;
         }
-        TrimPattern pattern = access.registryOrThrow(Registries.TRIM_PATTERN).get(ResourceLocation.tryParse(patternId));
-        TrimMaterial material = access.registryOrThrow(Registries.TRIM_MATERIAL).get(ResourceLocation.tryParse(materialId));
-        texture = ArmorTexture.EMPTY;
-        if (pattern != null && material != null) {
-          ResourceLocation patternAsset = pattern.assetId();
-          texture = TrimArmorTexture.create(patternAsset.withPath("trims/models/armor/" + patternAsset.getPath() + (textureType == TextureType.LEGGINGS ? "_leggings" : "")), material, pattern.decal());
-        }
-        cache.put(key, texture);
+        TrimPattern pattern = trim.pattern().value();
+        ResourceLocation patternAsset = pattern.assetId();
+        texture = TrimArmorTexture.create(patternAsset.withPath("trims/models/armor/" + patternAsset.getPath() + (textureType == TextureType.LEGGINGS ? "_leggings" : "")), trim.material().value(), pattern.decal());
+        cache.put(trim, texture);
         return texture;
       }
     }
