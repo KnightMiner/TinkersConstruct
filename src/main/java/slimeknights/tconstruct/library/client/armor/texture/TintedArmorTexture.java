@@ -26,12 +26,12 @@ public class TintedArmorTexture implements ArmorTexture {
 
   private final ResourceLocation texture;
   @Getter
-  private int color = -1;
+  private int tint = -1;
   @Getter
   private int luminosity = 0;
 
-  public TintedArmorTexture(ResourceLocation texture, int color) {
-    this(texture, color, 0);
+  public TintedArmorTexture(ResourceLocation texture, int tint) {
+    this(texture, tint, 0);
   }
 
   /** Applies luminosity to the given lightmap color. Assumes that {@code luminosity} is between 1 and 15. */
@@ -46,11 +46,11 @@ public class TintedArmorTexture implements ArmorTexture {
   }
 
   @Override
-  public void renderTexture(Model model, PoseStack matrices, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float red, float green, float blue, float alpha, boolean hasGlint) {
-    VertexConsumer buffer = ItemRenderer.getArmorFoilBuffer(bufferSource, RenderType.armorCutoutNoCull(texture), false, hasGlint);
+  public void renderTexture(Model model, PoseStack matrices, MultiBufferSource bufferSource, int packedLight, int packedOverlay, int color, boolean hasGlint) {
+    VertexConsumer buffer = ItemRenderer.getArmorFoilBuffer(bufferSource, RenderType.armorCutoutNoCull(texture), hasGlint);
     if (luminosity > 0) {
       packedLight = applyLuminosity(packedLight, luminosity);
     }
-    AbstractArmorModel.renderColored(model, matrices, buffer, packedLight, packedOverlay, color, red, green, blue, alpha);
+    AbstractArmorModel.renderTinted(model, matrices, buffer, packedLight, packedOverlay, tint, color);
   }
 }

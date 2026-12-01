@@ -13,9 +13,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
-import net.neoforged.neoforge.common.MinecraftForge;
-import net.neoforged.neoforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
 import slimeknights.tconstruct.library.client.armor.texture.ArmorTextureSupplier.ArmorTexture;
 import slimeknights.tconstruct.library.client.armor.texture.ArmorTextureSupplier.TextureType;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
@@ -56,22 +56,23 @@ public abstract class AbstractArmorModel extends Model {
   }
 
   /** Renders a colored model */
-  public static void renderColored(Model model, PoseStack matrices, VertexConsumer buffer, int packedLightIn, int packedOverlayIn, int color, float red, float green, float blue, float alpha) {
-    if (color != -1) {
-      alpha *= (float)(color >> 24 & 255) / 255.0F;
-      red *= (float)(color >> 16 & 255) / 255.0F;
-      green *= (float)(color >> 8 & 255) / 255.0F;
-      blue *= (float)(color & 255) / 255.0F;
+  public static void renderTinted(Model model, PoseStack matrices, VertexConsumer buffer, int packedLightIn, int packedOverlayIn, int tint, int color) {
+    if (tint != -1) {
+      int alpha = (tint >> 24 & 255) * (color >> 24 & 255);
+      int red   = (tint >> 16 & 255) * (color >> 16 & 255);
+      int green = (tint >>  8 & 255) * (color >>  8 & 255);
+      int blue  = (tint       & 255) * (color       & 255);
+      color = (alpha << 24) | (red << 16) | (green << 8) | blue;
     }
-    model.renderToBuffer(matrices, buffer, packedLightIn, packedOverlayIn, red, green, blue, alpha);
+    model.renderToBuffer(matrices, buffer, packedLightIn, packedOverlayIn, color);
   }
 
   /** Renders the wings layer */
-  protected void renderWings(PoseStack matrices, int packedLightIn, int packedOverlayIn, ArmorTexture texture, float red, float green, float blue, float alpha, boolean hasGlint) {
+  protected void renderWings(PoseStack matrices, int packedLightIn, int packedOverlayIn, ArmorTexture texture, int color, boolean hasGlint) {
     matrices.pushPose();
     matrices.translate(0.0D, 0.0D, 0.125D);
     assert buffer != null;
-    texture.renderTexture(getWings(), matrices, buffer, packedLightIn, packedOverlayIn, red, green, blue, alpha, hasGlint);
+    texture.renderTexture(getWings(), matrices, buffer, packedLightIn, packedOverlayIn, color, hasGlint);
     matrices.popPose();
   }
 
@@ -85,8 +86,8 @@ public abstract class AbstractArmorModel extends Model {
   /** Initializes the wrapper */
   public static void init() {
     // register listeners to set and clear the buffer
-    MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, RenderLivingEvent.Pre.class, event -> buffer = event.getMultiBufferSource());
-    MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, RenderLivingEvent.Post.class, event -> buffer = null);
+    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, RenderLivingEvent.Pre.class, event -> buffer = event.getMultiBufferSource());
+    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, RenderLivingEvent.Post.class, event -> buffer = null);
   }
 
   /** Wings model to render */

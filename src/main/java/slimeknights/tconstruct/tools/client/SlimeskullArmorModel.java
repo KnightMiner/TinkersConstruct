@@ -111,35 +111,35 @@ public class SlimeskullArmorModel extends MultilayerArmorModel {
   }
 
   @Override
-  public void renderToBuffer(PoseStack matrixStackIn, VertexConsumer vertexBuilder, int packedLightIn, int packedOverlayIn, float red, float green, float blue, float alpha) {
+  public void renderToBuffer(PoseStack matrices, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
     if (base != null && buffer != null) {
       if (headModel != null && headTexture != null) {
-        VertexConsumer heaadBuffer = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.entityCutoutNoCullZOffset(headTexture), false, hasGlint);
-        matrixStackIn.pushPose();
+        VertexConsumer heaadBuffer = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.entityCutoutNoCullZOffset(headTexture), hasGlint);
+        matrices.pushPose();
         if (base.crouching) {
-          matrixStackIn.translate(0, base.head.y / 16.0F, 0);
+          matrices.translate(0, base.head.y / 16.0F, 0);
         }
         if (base.young) {
-          matrixStackIn.scale(0.85F, 0.85F, 0.85F);
-          matrixStackIn.translate(0.0D, 0.9D, 0.0D);
+          matrices.scale(0.85F, 0.85F, 0.85F);
+          matrices.translate(0.0D, 0.9D, 0.0D);
         } else {
-          matrixStackIn.scale(1.115f, 1.115f, 1.115f);
+          matrices.scale(1.115f, 1.115f, 1.115f);
         }
         // handle head rotation directly as it fixes issues with dragon heads
         // could fix it directly, but saves us some math to handle here
-        matrixStackIn.mulPose((new Quaternionf()).rotationZYX(0, base.head.yRot, base.head.xRot));
+        matrices.mulPose((new Quaternionf()).rotationZYX(0, base.head.yRot, base.head.xRot));
         headModel.setupAnim(walkAnimation, 0, 0);
-        renderColored(headModel, matrixStackIn, heaadBuffer, packedLightIn, packedOverlayIn, headColor, red, green, blue, alpha);
-        matrixStackIn.popPose();
+        renderTinted(headModel, matrices, heaadBuffer, packedLight, packedOverlay, headColor, color);
+        matrices.popPose();
       }
       if (model != ArmorModel.EMPTY) {
-        matrixStackIn.pushPose();
+        matrices.pushPose();
         // apply rotation before translation
         // offset and resize helmet to be around head
-        matrixStackIn.translate(0.0D, base.young ? -0.09D : -0.025D, 0.0D);
-        matrixStackIn.scale(1.1f, 1.1f, 1.1f);
-        super.renderToBuffer(matrixStackIn, vertexBuilder, packedLightIn, packedOverlayIn, red, green, blue, alpha);
-        matrixStackIn.popPose();
+        matrices.translate(0.0D, base.young ? -0.09D : -0.025D, 0.0D);
+        matrices.scale(1.1f, 1.1f, 1.1f);
+        super.renderToBuffer(matrices, consumer, packedLight, packedOverlay, color);
+        matrices.popPose();
       }
     }
   }

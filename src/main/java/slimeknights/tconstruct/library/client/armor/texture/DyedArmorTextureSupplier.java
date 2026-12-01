@@ -8,9 +8,10 @@ import slimeknights.mantle.data.loadable.common.ColorLoadable;
 import slimeknights.mantle.data.loadable.primitive.IntLoadable;
 import slimeknights.mantle.data.loadable.primitive.StringLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
-import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
+import slimeknights.tconstruct.library.tools.component.ResourceMap;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 
 import javax.annotation.Nullable;
@@ -69,8 +70,8 @@ public class DyedArmorTextureSupplier implements ArmorTextureSupplier {
   public ArmorTexture getArmorTexture(ItemStack stack, TextureType textureType, RegistryAccess access) {
     TintedArmorTexture texture = textures[textureType.ordinal()];
     if (texture != null && (alwaysRender || ModifierEntries.getLevel(stack, modifier) > 0)) {
-      int color = ModifierUtil.getPersistentInt(stack, modifier, defaultColor);
-      return texture.color(0xFF000000 | color);
+      int color = ResourceMap.get(stack, TinkerData.MODIFIER_INTEGER).getOrDefault(modifier, defaultColor);
+      return texture.tint(0xFF000000 | color);
     }
     return ArmorTexture.EMPTY;
   }
