@@ -37,7 +37,6 @@ public class TrimMaterialPaletteGenerator extends GenericTextureGenerator {
     return Objects.requireNonNull(materialProvider.getMaterialInfo(material), "Missing material provider " + material).getTransformer();
   }
 
-  @SuppressWarnings("removal")
   @Override
   public CompletableFuture<?> run(CachedOutput cache) {
     assert existingFileHelper != null;
@@ -47,15 +46,15 @@ public class TrimMaterialPaletteGenerator extends GenericTextureGenerator {
       JsonObject trimmedJson = new JsonObject();
       JsonObject values = new JsonObject();
       for (MaterialId material : materials) {
-        values.addProperty(material.withPrefix(PALETTE_FOLDER + '/').toString(), material.getSuffix());
+        values.addProperty(material.id().withPrefix(PALETTE_FOLDER + '/').toString(), material.getSuffix());
       }
       trimmedJson.add("pairs", values);
 
-      NativeImage original = spriteReader.read(new ResourceLocation("trim_palette"));
+      NativeImage original = spriteReader.read(ResourceLocation.withDefaultNamespace("trim_palette"));
       return allOf(Stream.concat(
-        Stream.of(saveJson(cache, new ResourceLocation("trimmed", "maps/unchecked/custom_trim_material_permutations"), trimmedJson)),
+        Stream.of(saveJson(cache, ResourceLocation.fromNamespaceAndPath("trimmed", "maps/unchecked/custom_trim_material_permutations"), trimmedJson)),
         Arrays.stream(materials).map(
-        material -> saveImage(cache, material.withPrefix(PALETTE_TEXTURES + '/'), getTransformer(material).transformCopy(original, false)))))
+        material -> saveImage(cache, material.id().withPrefix(PALETTE_TEXTURES + '/'), getTransformer(material).transformCopy(original, false)))))
         .thenRunAsync(spriteReader::closeAll);
     } catch (IOException ex) {
       return CompletableFuture.failedFuture(ex);

@@ -13,8 +13,8 @@ import slimeknights.tconstruct.library.client.data.spritetransformer.IColorMappi
 import slimeknights.tconstruct.library.client.data.spritetransformer.ISpriteTransformer;
 import slimeknights.tconstruct.library.client.data.spritetransformer.RecolorSpriteTransformer;
 import slimeknights.tconstruct.library.client.materials.MaterialGeneratorInfo;
-import slimeknights.tconstruct.library.materials.MaterialRegistry;
 import slimeknights.tconstruct.library.materials.MaterialId;
+import slimeknights.tconstruct.library.materials.MaterialRegistry;
 import slimeknights.tconstruct.library.materials.MaterialVariantId;
 import slimeknights.tconstruct.library.materials.stats.IMaterialStats;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatType;
@@ -62,10 +62,16 @@ public abstract class AbstractMaterialSpriteProvider {
     return builtMaterials;
   }
 
+  /** Gets the info for the given texture */
+  @Nullable
+  public MaterialSpriteInfo getMaterialInfo(ResourceLocation texture) {
+    return getMaterials().get(texture);
+  }
+
   /** Gets the info for the given material */
   @Nullable
-  public MaterialSpriteInfo getMaterialInfo(ResourceLocation name) {
-    return getMaterials().get(name);
+  public MaterialSpriteInfo getMaterialInfo(MaterialId material) {
+    return getMaterialInfo(material.id());
   }
 
   /** Adds a new texture to the data generator */
@@ -78,7 +84,7 @@ public abstract class AbstractMaterialSpriteProvider {
 
   /** Adds a new material to the data generator */
   protected MaterialSpriteInfoBuilder buildMaterial(MaterialId name) {
-    return buildMaterial((ResourceLocation)name);
+    return buildMaterial(name.id());
   }
 
   /** Adds a new material variant to the data generator */
