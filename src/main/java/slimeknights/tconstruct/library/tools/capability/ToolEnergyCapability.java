@@ -1,12 +1,12 @@
 package slimeknights.tconstruct.library.tools.capability;
 
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.common.capabilities.Capability;
 import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
 import net.neoforged.neoforge.common.util.LazyOptional;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierTraitModule;
 import slimeknights.tconstruct.library.tools.capability.ToolCapabilityProvider.IToolCapabilityProvider;
@@ -22,8 +22,6 @@ public record ToolEnergyCapability(Supplier<? extends ToolStackView> tool) imple
   public static final String ENERGY_FORMAT = TConstruct.makeDescriptionId("tool_stat", "energy");
   /** Stat marking the max capacity */
   public static final CapacityStat MAX_STAT = new CapacityStat(TConstruct.resourceId("max_energy"), 0xa00000, ENERGY_FORMAT);
-  /** Persistent data key for fetching the current energy */
-  public static final ResourceLocation ENERGY_KEY = TConstruct.getResource("energy");
   /** Include this module in a modifier adding energy capacity or functionality to ensure capacity changes are properly cleaned up */
   public static final ModifierModule ENERGY_HANDLER = new ModifierTraitModule(TinkerModifiers.energyHandler.id(), 1, true);
 
@@ -34,15 +32,15 @@ public record ToolEnergyCapability(Supplier<? extends ToolStackView> tool) imple
 
   /** Gets the current energy on a tool */
   public static int getEnergy(ToolStackView tool) {
-    return tool.getPersistentData().getInt(ENERGY_KEY);
+    return tool.getOrDefault(TinkerData.ENERGY, 0);
   }
 
   /** Internal method to set energy, skips a capacity check */
   private static void setEnergyRaw(ToolStackView tool, int energy) {
     if (energy == 0) {
-      tool.getPersistentData().remove(ENERGY_KEY);
+      tool.remove(TinkerData.ENERGY);
     } else {
-      tool.getPersistentData().putInt(ENERGY_KEY, energy);
+      tool.set(TinkerData.ENERGY, energy);
     }
   }
 

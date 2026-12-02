@@ -1,7 +1,6 @@
-package slimeknights.tconstruct.tools.modules.ranged;
+package slimeknights.tconstruct.tools.modules.ranged.bow;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -10,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.data.loadable.record.SingletonLoader;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
@@ -28,16 +28,11 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.function.Predicate;
 
-/**
- * Module implementing trick quiver, with a selectable arrow slot.
- * TODO 1.21: move to {@link slimeknights.tconstruct.tools.modules.ranged.bow}
- */
+/** Module implementing trick quiver, with a selectable arrow slot. */
 public enum TrickQuiverModule implements ModifierModule, BowAmmoModifierHook, GeneralInteractionModifierHook, ModifierRemovalHook, InventorySelectionModule {
   INSTANCE;
   public static final SingletonLoader<TrickQuiverModule> LOADER = new SingletonLoader<>(INSTANCE);
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<TrickQuiverModule>defaultHooks(ModifierHooks.BOW_AMMO, ModifierHooks.GENERAL_INTERACT, ModifierHooks.REMOVE);
-  /** Key for the currently selected arrow */
-  private static final ResourceLocation SELECTED_SLOT = TConstruct.getResource("trick_quiver_selected");
   /** Message when disabling the trick quiver */
   private static final String DISABLED = TConstruct.makeTranslationKey("modifier", "trick_quiver.disabled");
   /** Message to display selected slot */
@@ -55,15 +50,15 @@ public enum TrickQuiverModule implements ModifierModule, BowAmmoModifierHook, Ge
 
   @Override
   public ItemStack findAmmo(ToolStackView tool, ModifierEntry modifier, LivingEntity shooter, ItemStack standardAmmo, Predicate<ItemStack> ammoPredicate) {
-    // if selected is too big (disabled), will automatially return nothing
-    return modifier.getHook(ToolInventoryCapability.HOOK).getStack(tool, modifier, tool.getPersistentData().getInt(SELECTED_SLOT));
+    // if selected is too big (disabled), will automatically return nothing
+    return modifier.getHook(ToolInventoryCapability.HOOK).getStack(tool, modifier, tool.getOrDefault(TinkerData.TRICK_QUIVER_SLOT, 0));
   }
 
   @Override
   public void shrinkAmmo(ToolStackView tool, ModifierEntry modifier, LivingEntity shooter, ItemStack ammo, int needed) {
     // assume no one else touched our selected slot, good assumption
     ammo.shrink(needed);
-    modifier.getHook(ToolInventoryCapability.HOOK).setStack(tool, modifier, tool.getPersistentData().getInt(SELECTED_SLOT), ammo);
+    modifier.getHook(ToolInventoryCapability.HOOK).setStack(tool, modifier, tool.getOrDefault(TinkerData.TRICK_QUIVER_SLOT, 0), ammo);
   }
 
   @Override
@@ -79,7 +74,7 @@ public enum TrickQuiverModule implements ModifierModule, BowAmmoModifierHook, Ge
   @Override
   public InteractionResult onToolUse(ToolStackView tool, ModifierEntry modifier, Player player, InteractionHand hand, InteractionSource source) {
     if (!player.isCrouching()) {
-      return selectNext(tool, modifier, player, SELECTED_SLOT) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+      return selectNext(tool, modifier, player, TinkerData.TRICK_QUIVER_SLOT.get()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
     return InteractionResult.PASS;
   }
@@ -87,7 +82,7 @@ public enum TrickQuiverModule implements ModifierModule, BowAmmoModifierHook, Ge
   @Nullable
   @Override
   public Component onRemoved(ToolStackView tool, ModifierHolder modifier) {
-    tool.getPersistentData().remove(SELECTED_SLOT);
+    tool.remove(TinkerData.TRICK_QUIVER_SLOT);
     return null;
   }
 }

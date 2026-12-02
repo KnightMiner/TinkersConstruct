@@ -7,6 +7,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Unit;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.neoforged.bus.api.IEventBus;
@@ -41,6 +42,9 @@ import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem.BallistaFilter;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.tools.modules.durability.OverburnModule;
+import slimeknights.tconstruct.tools.modules.ranged.bow.BulkQuiverModule;
+import slimeknights.tconstruct.tools.modules.ranged.bow.TrickQuiverModule;
 
 /** Handles registration of data components and data attachments added by Tinkers. */
 public class TinkerData {
@@ -64,14 +68,18 @@ public class TinkerData {
   public static final DeferredAttachment<PotionContents> PROJECTILE_POTION = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(() -> PotionContents.EMPTY).serialize(PotionContents.CODEC).sync(PotionContents.STREAM_CODEC));
   /** Stores the current fluid on a projectile as added by modifiers, used in {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule}. Note {@link slimeknights.tconstruct.fluids.entity.FluidEffectProjectile} uses its own internal field instead */
   public static final DeferredAttachment<FluidStack> PROJECTILE_FLUID = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(() -> FluidStack.EMPTY).serialize(FluidStack.OPTIONAL_CODEC).sync(FluidStack.OPTIONAL_STREAM_CODEC));
+  /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */
+  public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(() -> ItemStack.EMPTY));
 
 
-  /* Tank */
+  /* Storage */
 
   /** Stores a fluid and its components without amount. Used in {@link slimeknights.tconstruct.smeltery.item.CopperCanItem} */
   public static final DeferredDataComponent<FluidComponents> FLUID = DATA_COMPONENTS.registerPersistent("fluid", FluidComponents.CODEC, FluidComponents.STREAM_CODEC);
   /** Data component for standard fluid on an item with amount. Stored directly as a fluid stack. See {@link slimeknights.tconstruct.library.tools.capability.fluid.ToolTankHelper} for some utilities. */
   public static final DeferredDataComponent<SimpleFluidContent> TANK = DATA_COMPONENTS.registerPersistent("tank", SimpleFluidContent.CODEC, SimpleFluidContent.STREAM_CODEC);
+  /** Data component for energy amount on a tool for the {@link net.neoforged.neoforge.energy.IEnergyStorage} capability. Not used unless an addon uses those modules. */
+  public static final DeferredDataComponent<Integer> ENERGY = DATA_COMPONENTS.registerPersistent("energy", ExtraCodecs.POSITIVE_INT, ByteBufCodecs.VAR_INT);
 
 
   /* Parts and modifiers */
@@ -131,6 +139,8 @@ public class TinkerData {
   public static final DeferredDataComponent<SetComponent<ResourceLocation>> VOLATILE_FLAGS = DATA_COMPONENTS.registerPersistent("volatile_flags", SetComponent.codec(ResourceLocation.CODEC), SetComponent.streamCodec(ResourceLocation.STREAM_CODEC));
   /** Map of resource location to volatile integer. Used in place of modifier levels for some hardcoded interactions. See {@link slimeknights.tconstruct.library.tools.component.VolatileIntegers} */
   public static final DeferredDataComponent<ResourceMap<Integer>> VOLATILE_INTEGER = DATA_COMPONENTS.registerPersistent("volatile_integer", ResourceMap.codec(Codec.INT), ResourceMap.streamCodec(ByteBufCodecs.VAR_INT));
+  /** Marker used by {@link slimeknights.tconstruct.library.modifiers.hook.mining.BlockHarvestModifierHook} to mark that we are actively harvesting blocks for the sake of hooks such as enchanting. */
+  public static final DeferredDataComponent<Unit> TOOL_HARVESTING = DATA_COMPONENTS.registerTransient("tool_harvesting", MantleStreamCodecs.UNIT);
 
   // persistent data
   /** Map of modifier ID to variant string. Used for crystalshot variants. */
@@ -165,6 +175,20 @@ public class TinkerData {
   public static final DeferredDataComponent<Unit> HIDE_TRIM_PATTERN = DATA_COMPONENTS.registerTransient("hide_trim_pattern", MantleStreamCodecs.UNIT);
   /** Keeps track of the source of ammo for ballista. */
   public static final DeferredDataComponent<BallistaFilter> BALLISTA_FILTER = DATA_COMPONENTS.registerPersistent("ballista_filter", BallistaFilter.CODEC, BallistaFilter.STREAM_CODEC);
+  /** Index of the selected slot in {@link slimeknights.tconstruct.tools.modules.armor.SleevesModule}. If unset, represents 0. If set to the max slot count, means disabled. */
+  public static final DeferredDataComponent<Integer> SLEEVES_SLOT = DATA_COMPONENTS.registerPersistent("sleeves_slot", ExtraCodecs.POSITIVE_INT, ByteBufCodecs.VAR_INT);
+  /** Index of the selected slot in {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule}. If unset, represents 0. If set to the max slot count, means disabled. */
+  public static final DeferredDataComponent<Integer> MINIMAP_SLOT = DATA_COMPONENTS.registerPersistent("sleeves_slot", ExtraCodecs.POSITIVE_INT, ByteBufCodecs.VAR_INT);
+  /** Index of the selected slot in {@link TrickQuiverModule}. If unset, represents 0. If set to the max slot count, means disabled. */
+  public static final DeferredDataComponent<Integer> TRICK_QUIVER_SLOT = DATA_COMPONENTS.registerPersistent("trick_quiver_slot", ExtraCodecs.POSITIVE_INT, ByteBufCodecs.VAR_INT);
+  /** Index of the last used slot in {@link BulkQuiverModule}. If unset, 0 will be used. */
+  public static final DeferredDataComponent<Integer> BULK_QUIVER_SLOT = DATA_COMPONENTS.registerTransient("bulk_quiver_slot", ByteBufCodecs.VAR_INT);
+  /** Current fuel in {@link OverburnModule} */
+  public static final DeferredDataComponent<OverburnModule.FuelInfo> OVERBURN_FUEL = DATA_COMPONENTS.registerPersistent("overburn_fuel", OverburnModule.FuelInfo.CODEC, OverburnModule.FuelInfo.STREAM_CODEC);
+  /** Time when {@link slimeknights.tconstruct.tools.modules.interaction.SpittingModule} is fully charged. */
+  public static final DeferredDataComponent<Integer> SPITTING_TIME = DATA_COMPONENTS.registerTransient("spitting_time", ByteBufCodecs.VAR_INT);
+  /** Used by {@link slimeknights.tconstruct.tools.modules.interaction.SlurpingModule} to track charging time. On armor, keeps track of the time when the module is fully charged. On held tools, presence determines whether slurping is valid when not the main modifier. */
+  public static final DeferredDataComponent<Integer> SLURPING_TIME = DATA_COMPONENTS.registerTransient("spitting_time", ByteBufCodecs.VAR_INT);
 
 
   /** Handle any extra setup with data */

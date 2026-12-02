@@ -1,7 +1,6 @@
 package slimeknights.tconstruct.tools.modules.armor;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -10,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.data.loadable.record.SingletonLoader;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
@@ -31,8 +31,6 @@ public enum SleevesModule implements ModifierModule, GeneralInteractionModifierH
 
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<SleevesModule>defaultHooks(ModifierHooks.GENERAL_INTERACT);
   public static final RecordLoadable<SleevesModule> LOADER = new SingletonLoader<>(INSTANCE);
-  /** Key for the currently selected item */
-  public static final ResourceLocation SELECTED_SLOT = TConstruct.getResource("sleeves_selected");
   /** Message when disabling the trick quiver */
   private static final Component DISABLED = TConstruct.makeTranslation("modifier", "sleeves.disabled");
   /** Message to display selected slot */
@@ -63,7 +61,7 @@ public enum SleevesModule implements ModifierModule, GeneralInteractionModifierH
     if (tool.getHook(ToolHooks.INTERACTION).canInteract(tool, modifier.id(), source)) {
       if (!player.isCrouching()) {
         InventoryModifierHook inventory = modifier.getHook(ToolInventoryCapability.HOOK);
-        int selected = tool.getPersistentData().getInt(SELECTED_SLOT);
+        int selected = tool.getOrDefault(TinkerData.SLEEVES_SLOT, 0);
         ItemStack ammo = inventory.getStack(tool, modifier, selected);
         // if we have nothing, fallback to the slot toggle
         if (!ammo.isEmpty()) {
@@ -91,7 +89,7 @@ public enum SleevesModule implements ModifierModule, GeneralInteractionModifierH
           return InteractionResult.PASS;
         }
       }
-      return selectNext(tool, modifier, player, SELECTED_SLOT) ? InteractionResult.SUCCESS : InteractionResult.PASS;
+      return selectNext(tool, modifier, player, TinkerData.SLEEVES_SLOT.get()) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
     return InteractionResult.PASS;
   }

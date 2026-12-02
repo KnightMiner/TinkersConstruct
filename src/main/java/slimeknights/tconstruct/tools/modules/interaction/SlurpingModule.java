@@ -17,6 +17,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import slimeknights.mantle.client.TooltipKey;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.LevelingInt;
 import slimeknights.tconstruct.library.json.LevelingValue;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
@@ -35,7 +36,6 @@ import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.shared.TinkerCommons;
 import slimeknights.tconstruct.shared.particle.FluidParticleData;
 
@@ -150,7 +150,8 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
     if (notActive && useTime == 0) {
       FluidStack fluid = TANK_HELPER.getFluid(tool);
       if (!fluid.isEmpty() && slurp(fluid, modifier, entity, asPlayer(entity), FluidAction.SIMULATE) > 0) {
-        tool.getPersistentData().putBoolean(modifier.id(), true);
+        // doesn't matter what time we set, just using it as a flag
+        tool.set(TinkerData.SLURPING_TIME, 1);
       }
     }
 
@@ -158,10 +159,10 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
     int duration = getUseDuration(tool, modifier);
     if (notActive && useTime == duration) {
       finishDrinking(tool, modifier, entity, true);
-      tool.getPersistentData().remove(modifier.id());
+      tool.remove(TinkerData.SLURPING_TIME);
     }
     // if we have not finished drinking, and we can drink, play effects
-    else if (useTime < duration && useTime % 4 == 0 && (!notActive || tool.getPersistentData().getBoolean(modifier.id()))) {
+    else if (useTime < duration && useTime % 4 == 0 && (!notActive || tool.has(TinkerData.SLURPING_TIME))) {
       FluidStack fluid = TANK_HELPER.getFluid(tool);
       if (!fluid.isEmpty()) {
         addFluidParticles(entity, fluid, 5);
@@ -178,7 +179,7 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
     if (useDuration - timeLeft == getUseDuration(tool, modifier)) {
       finishDrinking(tool, modifier, entity, modifier != activeModifier);
     }
-    tool.getPersistentData().remove(modifier.id());
+    tool.remove(TinkerData.SLURPING_TIME);
   }
 
 
@@ -188,7 +189,7 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
   public boolean startInteract(ToolStackView tool, ModifierEntry modifier, Player player, EquipmentSlot slot, TooltipKey keyModifier) {
     if (keyModifier == TooltipKey.NORMAL) {
       if (slurp(TANK_HELPER.getFluid(tool), modifier, player, player, FluidAction.SIMULATE) > 0) {
-        tool.getPersistentData().putInt(modifier.id(), player.tickCount + duration.compute(modifier.getEffectiveLevel()));
+        tool.set(TinkerData.SLURPING_TIME, player.tickCount + duration.compute(modifier.getEffectiveLevel()));
         return true;
       }
     }
@@ -197,7 +198,7 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
 
   @Override
   public void stopInteract(ToolStackView tool, ModifierEntry modifier, Player player, EquipmentSlot slot, int chargeTime, ModifierEntry activeModifier) {
-    tool.getPersistentData().remove(modifier.id());
+    tool.remove(TinkerData.SLURPING_TIME);
   }
 
   @Override
@@ -206,15 +207,14 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
     // modifier list changing is a good heuristic for tool changing, avoids deleting during the slurp
     Level level = context.getLevel();
     if (!level.isClientSide && (replacement == null || replacement.getItem() != tool.getItem() || !replacement.getModifiers().equals(tool.getModifiers()))) {
-      tool.getPersistentData().remove(modifier.id());
+      tool.remove(TinkerData.SLURPING_TIME);
     }
   }
 
   @Override
   public void onInventoryTick(ToolStackView tool, ModifierEntry modifier, Level world, LivingEntity holder, int itemSlot, boolean isSelected, boolean isCorrectSlot, ItemStack stack) {
     if (isCorrectSlot && tool.hasTag(TinkerTags.Items.WORN_ARMOR)) {
-      ModDataNBT persistentData = tool.getPersistentData();
-      int finishTime = persistentData.getInt(modifier.id());
+      int finishTime = tool.getOrDefault(TinkerData.SLURPING_TIME, 0);
       if (finishTime > 0) {
         // how long we have left?
         int timeLeft = finishTime - holder.tickCount;
@@ -223,7 +223,7 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
           finishDrinking(tool, modifier, holder, true);
 
           // stop drinking
-          persistentData.remove(modifier.id());
+          tool.remove(TinkerData.SLURPING_TIME);
         }
         // sound is only every 4 ticks
         else if (timeLeft % 4 == 0) {

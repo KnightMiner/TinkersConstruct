@@ -51,8 +51,6 @@ import slimeknights.tconstruct.library.utils.Orientation2D;
 import slimeknights.tconstruct.library.utils.Orientation2D.Orientation1D;
 import slimeknights.tconstruct.library.utils.Util;
 import slimeknights.tconstruct.tools.TinkerModifiers;
-import slimeknights.tconstruct.tools.modules.armor.MinimapModule;
-import slimeknights.tconstruct.tools.modules.armor.SleevesModule;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -201,7 +199,7 @@ public class ModifierClientEvents {
         if (tool != null) {
           ModifierEntry entry = tool.getModifiers().getEntry(TinkerModifiers.sleeves.id());
           if (entry != ModifierEntry.EMPTY) {
-            currentSleeve = entry.getHook(ToolInventoryCapability.HOOK).getStack(tool, entry, tool.getPersistentData().getInt(SleevesModule.SELECTED_SLOT));
+            currentSleeve = entry.getHook(ToolInventoryCapability.HOOK).getStack(tool, entry, tool.getOrDefault(TinkerData.SLEEVES_SLOT, 0));
             return;
           }
         }
@@ -255,10 +253,7 @@ public class ModifierClientEvents {
     float mapScale = Config.CLIENT.mapScale.get().floatValue();
     ItemStack map = ItemStack.EMPTY;
     if (mapScale > 0) {
-      TinkerDataCapability.Holder data = TinkerDataCapability.getData(player);
-      if (data != null) {
-        map = data.get(MinimapModule.MAP, ItemStack.EMPTY);
-      }
+      map = player.getData(TinkerData.CURRENT_MINIMAP);
     }
     if (!renderItemFrame && !renderShield && !renderSleeves && map.isEmpty()) {
       return;

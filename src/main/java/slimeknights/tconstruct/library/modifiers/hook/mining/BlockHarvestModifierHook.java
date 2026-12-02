@@ -1,7 +1,7 @@
 package slimeknights.tconstruct.library.modifiers.hook.mining;
 
-import net.minecraft.resources.ResourceLocation;
-import slimeknights.tconstruct.TConstruct;
+import net.minecraft.util.Unit;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.tools.context.ToolHarvestContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
@@ -58,22 +58,19 @@ public interface BlockHarvestModifierHook {
    * @see slimeknights.tconstruct.library.modifiers.modules.technical.MarkHarvestingModule
    */
   interface MarkHarvesting extends BlockHarvestModifierHook {
-    /** Flag marking we are currently harvesting. Will be shared by all usages of this hook as its not a problem if its set/removed multiple times. */
-    ResourceLocation HARVESTING_FLAG = TConstruct.getResource("is_harvesting");
-
     @Override
     default void startHarvest(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context) {
-      tool.getPersistentData().putBoolean(HARVESTING_FLAG, true);
+      tool.set(TinkerData.TOOL_HARVESTING, Unit.INSTANCE);
     }
 
     @Override
     default void finishHarvest(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context, int harvested) {
-      tool.getPersistentData().remove(HARVESTING_FLAG);
+      tool.remove(TinkerData.TOOL_HARVESTING);
     }
 
     /** Checks if we are presently harvesting */
     static boolean isHarvesting(ToolStackView tool) {
-      return tool.getPersistentData().getBoolean(HARVESTING_FLAG);
+      return tool.has(TinkerData.TOOL_HARVESTING);
     }
   }
 }

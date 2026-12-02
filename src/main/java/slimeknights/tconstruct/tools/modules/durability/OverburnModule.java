@@ -1,15 +1,19 @@
-package slimeknights.tconstruct.tools.modules;
+package slimeknights.tconstruct.tools.modules.durability;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
 import lombok.Getter;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import slimeknights.mantle.data.loadable.record.SingletonLoader;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
@@ -23,16 +27,12 @@ import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.recipe.fuel.MeltingFuel;
 import slimeknights.tconstruct.library.recipe.fuel.MeltingFuelLookup;
 import slimeknights.tconstruct.library.tools.capability.fluid.ToolTankHelper;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 import java.util.List;
 
-/**
- * Module implementing the overburn modifier.
- * TODO 1.21: move to {@link slimeknights.tconstruct.tools.modules.durability}
- */
+/** Module implementing the overburn modifier. */
 public enum OverburnModule implements ModifierModule, InventoryTickModifierHook, ModifierRemovalHook {
   INSTANCE;
 
@@ -49,7 +49,7 @@ public enum OverburnModule implements ModifierModule, InventoryTickModifierHook,
   @Nullable
   @Override
   public Component onRemoved(ToolStackView tool, ModifierHolder modifier) {
-    tool.getPersistentData().remove(modifier.id());
+    tool.remove(TinkerData.OVERBURN_FUEL);
     return null;
   }
 
@@ -58,28 +58,15 @@ public enum OverburnModule implements ModifierModule, InventoryTickModifierHook,
    * @param expiration  Tick when this fuel info is discarded
    * @param rate        Fuel rate, gives more or less overslime
    */
-  private record FuelInfo(long expiration, int rate) {
-    private static final String EXPIRATION = "expiration";
-    private static final String RATE = "rate";
-
-    /** Reads the info from the tool */
-    @Nullable
-    public static FuelInfo read(ToolStackView tool, ResourceLocation location) {
-      ModDataNBT persistentData = tool.getPersistentData();
-      if (persistentData.contains(location, Tag.TAG_COMPOUND)) {
-        CompoundTag tag = persistentData.getCompound(location);
-        return new FuelInfo(tag.getLong(EXPIRATION), tag.getInt(RATE));
-      }
-      return null;
-    }
-
-    /** Writes the info to the tool */
-    public void write(ToolStackView tool, ResourceLocation location) {
-      CompoundTag tag = new CompoundTag();
-      tag.putLong(EXPIRATION, expiration);
-      tag.putInt(RATE, rate);
-      tool.getPersistentData().put(location, tag);
-    }
+  public record FuelInfo(long expiration, int rate) {
+    public static final Codec<FuelInfo> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+      Codec.LONG.fieldOf("expiration").forGetter(FuelInfo::expiration),
+      ExtraCodecs.POSITIVE_INT.fieldOf("rate").forGetter(FuelInfo::rate)
+    ).apply(instance, FuelInfo::new));
+    public static final StreamCodec<ByteBuf,FuelInfo> STREAM_CODEC = StreamCodec.composite(
+      ByteBufCodecs.VAR_LONG, FuelInfo::expiration,
+      ByteBufCodecs.VAR_INT, FuelInfo::rate,
+      FuelInfo::new);
   }
 
   @Override
@@ -96,8 +83,7 @@ public enum OverburnModule implements ModifierModule, InventoryTickModifierHook,
       // must have overslime and space to fill
       if (OverslimeModule.INSTANCE.getAmount(tool) < OverslimeModule.getCapacity(tool)) {
         // find current fuel info
-        ResourceLocation key = modifier.id();
-        FuelInfo info = FuelInfo.read(tool, key);
+        FuelInfo info = tool.get(TinkerData.OVERBURN_FUEL);
 
         // if we have no fuel, try and find some
         boolean neededFuel = info == null;
@@ -107,7 +93,7 @@ public enum OverburnModule implements ModifierModule, InventoryTickModifierHook,
           info = null;
           FluidStack fluid = ToolTankHelper.TANK_HELPER.getFluid(tool);
           if (!fluid.isEmpty()) {
-            MeltingFuel fuel = MeltingFuelLookup.findFuel(fluid);
+            MeltingFuel fuel = MeltingFuelLookup.findFuel(fluid.getFluid());
             if (fuel != null) {
               // scale amount consumed by level
               int amount = fuel.getAmount(fluid);
@@ -131,10 +117,10 @@ public enum OverburnModule implements ModifierModule, InventoryTickModifierHook,
           // store current fuel in NBT for next round if it will last
           // no need to store if it will expire before our next update tick though
           if (info != null && info.expiration >= time + updateInterval) {
-            info.write(tool, key);
+            tool.set(TinkerData.OVERBURN_FUEL, info);
           } else if (!neededFuel) {
             // no need to remove if we had nothing, saves some hash map modifications
-            tool.getPersistentData().remove(key);
+            tool.remove(TinkerData.OVERBURN_FUEL);
           }
         }
         // if we have fuel, increase overslime

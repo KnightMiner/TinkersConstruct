@@ -19,6 +19,7 @@ import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.fluids.entity.FluidEffectProjectile;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.LevelingInt;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
@@ -36,8 +37,8 @@ import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableLauncherItem;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.tools.logic.HelmetChargingEffect;
 
@@ -173,7 +174,7 @@ public record SpittingModule(LevelingInt shots) implements ModifierModule, Gener
       if (fluid.getAmount() >= modifier.getLevel() && FluidEffectManager.INSTANCE.find(fluid.getFluid()).hasEffects()) {
         int time = HelmetChargingEffect.startUsingHelmet(tool, player, 1.5f);
         // mark the stack with the end time so we know how long to run particles
-        tool.getPersistentData().putInt(modifier.id(), player.tickCount + time);
+        tool.set(TinkerData.SPITTING_TIME, player.tickCount + time);
         return true;
       }
     }
@@ -186,15 +187,14 @@ public record SpittingModule(LevelingInt shots) implements ModifierModule, Gener
       if (chargeTime > 0 && !player.level().isClientSide) {
         spit(tool, modifier, player, chargeTime);
       }
-      tool.getPersistentData().remove(modifier.id());
+      tool.remove(TinkerData.SPITTING_TIME);
     }
   }
 
   @Override
   public void onInventoryTick(ToolStackView tool, ModifierEntry modifier, Level world, LivingEntity holder, int itemSlot, boolean isSelected, boolean isCorrectSlot, ItemStack stack) {
     if (isCorrectSlot && tool.hasTag(TinkerTags.Items.WORN_ARMOR)) {
-      ModDataNBT persistentData = tool.getPersistentData();
-      int finishTime = persistentData.getInt(modifier.id());
+      int finishTime = tool.getOrDefault(TinkerData.SPITTING_TIME, 0);
       if (finishTime > 0) {
         // how long we have left?
         int timeLeft = finishTime - holder.tickCount;
@@ -203,7 +203,7 @@ public record SpittingModule(LevelingInt shots) implements ModifierModule, Gener
           holder.playSound(SoundEvents.PLAYER_BREATH, 0.5F, holder.getRandom().nextFloat() * 0.1f + 0.9f);
           SlurpingModule.addFluidParticles(holder, TANK_HELPER.getFluid(tool), 16);
           // stop animation
-          persistentData.remove(modifier.id());
+          tool.remove(TinkerData.SPITTING_TIME);
         }
         // sound is only every 4 ticks
         else if (timeLeft % 4 == 0) {
