@@ -21,8 +21,8 @@ import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 import slimeknights.tconstruct.library.tools.stat.IToolStat;
 import slimeknights.tconstruct.library.utils.TagUtil;
@@ -204,7 +204,7 @@ public class StatsCommand {
         if (error != null) {
           throw MODIFIER_ERROR.create(error);
         }
-        error = stats.getHook(ModifierHooks.REMOVE).onRemoved(tool, stats);
+        error = stats.getHook(ModifierHooks.REMOVE).onRemoved(tool, TinkerModifiers.statOverride);
         if (error != null) {
           throw MODIFIER_ERROR.create(error);
         }

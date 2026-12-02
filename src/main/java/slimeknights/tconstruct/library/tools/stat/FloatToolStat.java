@@ -58,6 +58,11 @@ public class FloatToolStat implements INumericToolStat<Float> {
   }
 
   @Override
+  public Float convert(Number number) {
+    return number.floatValue();
+  }
+
+  @Override
   public StreamCodec<ByteBuf, Float> streamCodec() {
     return ByteBufCodecs.FLOAT;
   }

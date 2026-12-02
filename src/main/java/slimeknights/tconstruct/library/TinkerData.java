@@ -161,8 +161,6 @@ public class TinkerData {
   public static final DeferredDataComponent<SetComponent<ModifierId>> ATTACK_MODIFIERS = DATA_COMPONENTS.registerPersistent("attack_modifiers", ModifierSetWorktableRecipe.MODIFIER_SET_CODEC, ModifierSetWorktableRecipe.MODIFIER_SET_STREAM_CODEC);
 
   // modifier specific data
-  /** Modifier slots added through the creative modifier. */
-  public static final DeferredDataComponent<ModifierSlots> CREATIVE_SLOTS = DATA_COMPONENTS.registerPersistent("creative_slots", ModifierSlots.CODEC, ModifierSlots.STREAM_CODEC);
   /** Marker used by {@link slimeknights.tconstruct.library.modifiers.modules.behavior.InfinityModule} to inform bows that the ammo stack is infinite. */
   public static final DeferredDataComponent<Unit> INFINITY = DATA_COMPONENTS.registerTransient("infinity", MantleStreamCodecs.UNIT);
   /** Marker used by {@link slimeknights.tconstruct.tools.modules.interaction.sling.SlingKnockbackModule} to mark that the melee attack is from the module */
@@ -189,6 +187,13 @@ public class TinkerData {
   public static final DeferredDataComponent<Integer> SPITTING_TIME = DATA_COMPONENTS.registerTransient("spitting_time", ByteBufCodecs.VAR_INT);
   /** Used by {@link slimeknights.tconstruct.tools.modules.interaction.SlurpingModule} to track charging time. On armor, keeps track of the time when the module is fully charged. On held tools, presence determines whether slurping is valid when not the main modifier. */
   public static final DeferredDataComponent<Integer> SLURPING_TIME = DATA_COMPONENTS.registerTransient("spitting_time", ByteBufCodecs.VAR_INT);
+  // creative
+  /** Modifier slots added through {@link slimeknights.tconstruct.tools.modifiers.creative.CreativeSlotModifier}. */
+  public static final DeferredDataComponent<ModifierSlots> CREATIVE_SLOTS = DATA_COMPONENTS.registerPersistent("creative_slots", ModifierSlots.CODEC, ModifierSlots.STREAM_CODEC);
+  /** Stat bonuses added through {@link slimeknights.tconstruct.tools.modifiers.creative.StatOverrideModifier}. */
+  public static final DeferredDataComponent<StatValues> CREATIVE_STATS = DATA_COMPONENTS.registerPersistent("creative_stats", StatValues.CODEC, StatValues.STREAM_CODEC);
+  /** Stat multipliers added through {@link slimeknights.tconstruct.tools.modifiers.creative.StatOverrideModifier}. */
+  public static final DeferredDataComponent<StatMultipliers> CREATIVE_MULTIPLIERS = DATA_COMPONENTS.registerPersistent("creative_multipliers", StatMultipliers.CODEC, StatMultipliers.STREAM_CODEC);
 
 
   /** Handle any extra setup with data */

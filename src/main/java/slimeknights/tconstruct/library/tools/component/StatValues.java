@@ -22,8 +22,10 @@ import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.library.utils.TagUtil;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -33,7 +35,7 @@ import java.util.function.Function;
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
 @EqualsAndHashCode
 @ToString
-public class StatValues {
+public class StatValues implements CollectionComponent {
   /** Set of all tool stat IDs that failed to parse, to reduce log spam as they get parsed many times in UIs when dumb mods don't call proper methods */
   static final Set<String> ERRORED_IDS = new HashSet<>();
   /** Empty stats */
@@ -68,6 +70,11 @@ public class StatValues {
     return stats.keySet();
   }
 
+  @Override
+  public boolean isEmpty() {
+    return stats.isEmpty();
+  }
+
   /**
    * Checks if the NBT contains the given stat
    * @param stat  Stat to check for
@@ -94,6 +101,33 @@ public class StatValues {
    */
   public int getInt(IToolStat<? extends Number> stat) {
     return get(stat).intValue();
+  }
+
+
+  /* Withers */
+
+  /** Creates a new instance with the given value */
+  public <T> StatValues with(IToolStat<T> stat, T value) {
+    // skip if that value is already set to save memory
+    if (Objects.equals(get(stat), value)) {
+      return this;
+    }
+    // update map
+    Map<IToolStat<?>, Object> map = new HashMap<>(this.stats);
+    map.put(stat, value);
+    return new StatValues(Map.copyOf(map));
+  }
+
+  /** Creates a new instance with the given value */
+  public StatValues without(IToolStat<?> stat) {
+    // skip if the stat is not present to save memory
+    if (!hasStat(stat)) {
+      return this;
+    }
+    // update map
+    Map<IToolStat<?>, Object> map = new HashMap<>(this.stats);
+    map.remove(stat);
+    return map.isEmpty() ? EMPTY : new StatValues(Map.copyOf(map));
   }
 
 

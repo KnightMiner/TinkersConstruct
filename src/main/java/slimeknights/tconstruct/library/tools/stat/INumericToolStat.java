@@ -5,6 +5,13 @@ import net.minecraft.network.chat.Component;
 /** Tool stat which contains a numeric value */
 public interface INumericToolStat<T extends Number> extends IToolStat<T> {
   /**
+   * Converts the given number to a value of this type
+   * @param number  Number value
+   * @return  Value of this type
+   */
+  T convert(Number number);
+
+  /**
    * Updates the base value to the passed value. If applied multiple times, consecutive update calls act identical to {@link #add(ModifierStatsBuilder, double)}
    * @param builder  Builder instance
    * @param value    Amount to add

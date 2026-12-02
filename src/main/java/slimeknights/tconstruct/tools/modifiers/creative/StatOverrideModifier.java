@@ -1,13 +1,9 @@
 package slimeknights.tconstruct.tools.modifiers.creative;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NumericTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import org.apache.commons.lang3.mutable.MutableObject;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
@@ -16,37 +12,27 @@ import slimeknights.tconstruct.library.modifiers.hook.build.ToolStatsModifierHoo
 import slimeknights.tconstruct.library.modifiers.impl.NoLevelsModifier;
 import slimeknights.tconstruct.library.modifiers.util.ModifierTooltip;
 import slimeknights.tconstruct.library.module.ModuleHookMap.Builder;
-import slimeknights.tconstruct.library.resource.ResourceId;
-import slimeknights.tconstruct.library.tools.nbt.IModDataView;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
+import slimeknights.tconstruct.library.tools.component.CollectionComponent;
+import slimeknights.tconstruct.library.tools.component.StatMultipliers;
+import slimeknights.tconstruct.library.tools.component.StatValues;
 import slimeknights.tconstruct.library.tools.stack.ToolContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 import slimeknights.tconstruct.library.tools.stat.IToolStat;
 import slimeknights.tconstruct.library.tools.stat.ModifierStatsBuilder;
-import slimeknights.tconstruct.library.tools.stat.ToolStats;
-import slimeknights.tconstruct.library.utils.TagUtil;
 import slimeknights.tconstruct.library.utils.Util;
 
 import javax.annotation.Nullable;
-import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
 
 /** Modifier to directly modify a tool's stats */
 public class StatOverrideModifier extends NoLevelsModifier implements ToolStatsModifierHook, ModifierRemovalHook {
-  /** Key of all stats added to the tool */
-  private static final ResourceLocation KEY_BONUS = TConstruct.getResource("override_bonus");
-  /** Key of all stats multiplied by the tool */
-  private static final ResourceLocation KEY_MULTIPLY = TConstruct.getResource("override_multiplier");
   /** Prefix for adding bonuses to the tooltip */
-  private static final Component LANG_BONUS = TConstruct.makeTranslation("modifier", "stat_override.bonuses").withStyle(ChatFormatting.UNDERLINE);
+  private static final Component BONUSES = TConstruct.makeTranslation("modifier", "stat_override.bonuses").withStyle(ChatFormatting.UNDERLINE);
   /** Prefix for adding multipliers to the tooltip */
-  private static final Component LANG_MULTIPLY = TConstruct.makeTranslation("modifier", "stat_override.multipliers").withStyle(ChatFormatting.UNDERLINE);
+  private static final Component MULTIPLIERS = TConstruct.makeTranslation("modifier", "stat_override.multipliers").withStyle(ChatFormatting.UNDERLINE);
 
   @Override
   protected void registerHooks(Builder hookBuilder) {
@@ -62,179 +48,79 @@ public class StatOverrideModifier extends NoLevelsModifier implements ToolStatsM
   @Nullable
   @Override
   public Component onRemoved(ToolStackView tool, ModifierHolder modifier) {
-    tool.getPersistentData().remove(KEY_BONUS);
-    tool.getPersistentData().remove(KEY_MULTIPLY);
+    tool.remove(TinkerData.CREATIVE_STATS);
+    tool.remove(TinkerData.CREATIVE_MULTIPLIERS);
     return null;
   }
 
-  /** Processes the stats from Tag into the consumer */
-  private static void processStats(IModDataView persistentData, ResourceLocation key, BiConsumer<IToolStat<?>,Tag> consumer) {
-    if (persistentData.contains(key, Tag.TAG_COMPOUND)) {
-      CompoundTag nbt = persistentData.getCompound(key);
-      for (String name : nbt.getAllKeys()) {
-        ResourceId<IToolStat<?>> id = ResourceId.tryParse(name);
-        if (id != null) {
-          IToolStat<?> stat = ToolStats.getToolStat(id);
-          if (stat != null) {
-            consumer.accept(stat, Objects.requireNonNull(nbt.get(name)));
-          }
-        }
-      }
-    }
-  }
-
   /** Generic friendly update method for stats */
-  private static <T> void update(ModifierStatsBuilder builder, IToolStat<T> stat, Tag tag) {
-    Optional<T> value = TagUtil.decode(stat.codec(), stat.getId().toString(), tag);
-    if (value.isPresent()) {
-      stat.update(builder, value.get());
-    }
+  private static <T> void update(ModifierStatsBuilder builder, IToolStat<T> stat, StatValues stats) {
+    stat.update(builder, stats.get(stat));
   }
 
   @Override
   public void addToolStats(ToolContext context, ModifierEntry modifier, ModifierStatsBuilder builder) {
-    IModDataView persistentData = context.getPersistentData();
-    processStats(persistentData, KEY_BONUS, (stat, tag) -> update(builder, stat, tag));
-    processStats(persistentData, KEY_MULTIPLY, (stat, tag) -> {
-      if (stat instanceof INumericToolStat<?> numeric && TagUtil.isNumeric(tag)) {
-        numeric.multiply(builder, ((NumericTag)tag).getAsFloat());
-      }
-    });
-  }
-
-  @Nullable
-  private static <T> Component format(IToolStat<T> stat, Tag tag) {
-    Optional<T> value = TagUtil.decode(stat.codec(), stat.getId().toString(), tag);
-    return value.isEmpty() ? null : stat.formatValue(value.get());
-  }
-
-  /** Helper to get descriptions for one of the groups */
-  private static void addToTooltip(IModDataView persistentData, ResourceLocation groupKey, Component listStart, DecimalFormat format, Consumer<Component> consumer) {
-    if (persistentData.contains(groupKey, Tag.TAG_COMPOUND)) {
-      CompoundTag stats = persistentData.getCompound(groupKey);
-
-      // first one found has special behavior
-      boolean first = true;
-      for (String key : stats.getAllKeys()) {
-        // ignore invalid stat names
-        ResourceId<IToolStat<?>> id = ResourceId.tryParse(key);
-        if (id != null) {
-          IToolStat<?> stat = ToolStats.getToolStat(id);
-          if (stat != null) {
-            // add prefix for the first of the type
-            if (first) {
-              consumer.accept(listStart);
-              first = false;
-            }
-            // add stat
-            if (stat instanceof INumericToolStat<?>) {
-              consumer.accept(Component.literal("* ").append(stat.getPrefix()).append(format.format(stats.getFloat(key))));
-            } else {
-              Component formatted = format(stat, Objects.requireNonNull(stats.get(key)));
-              if (formatted != null) {
-                consumer.accept(Component.literal("* ").append(formatted));
-              }
-            }
-          }
-        }
+    StatValues stats = context.get(TinkerData.CREATIVE_STATS);
+    if (stats != null) {
+      for (IToolStat<?> stat : stats.getContainedStats()) {
+        update(builder, stat, stats);
       }
     }
+    StatMultipliers multipliers = context.get(TinkerData.CREATIVE_MULTIPLIERS);
+    if (multipliers != null) {
+      for (INumericToolStat<?> stat : multipliers.getContainedStats()) {
+        stat.multiply(builder, multipliers.get(stat));
+      }
+    }
+  }
+
+  /** Adds the given stat to the tooltip */
+  private static <T> void addToTooltip(StatValues stats, IToolStat<T> stat, List<Component> tooltip) {
+    tooltip.add(Component.literal("* ").append(stat.formatValue(stats.get(stat))));
   }
 
   @Override
   public List<Component> getDescriptionList(ToolStackView tool, ModifierEntry entry) {
     List<Component> defaultList = getDescriptionList(entry.getLevel());
-
-    // create the list when we first try to add text
-    MutableObject<List<Component>> resultList = new MutableObject<>();
-    Consumer<Component> consumer = text -> {
-      List<Component> list = resultList.getValue();
-      if (list == null) {
-        list = new ArrayList<>(defaultList);
-        resultList.setValue(list);
-      }
-      list.add(text);
-    };
-
-    // run all groups
-    IModDataView persistentData = tool.getPersistentData();
-    addToTooltip(persistentData, KEY_BONUS,    LANG_BONUS,    Util.BONUS_FORMAT,      consumer);
-    addToTooltip(persistentData, KEY_MULTIPLY, LANG_MULTIPLY, Util.MULTIPLIER_FORMAT, consumer);
-
-    // if anything changed, return the new list
-    List<Component> computedList = resultList.getValue();
-    if (computedList != null) {
-      return computedList;
+    // skip if no data
+    StatValues stats = tool.get(TinkerData.CREATIVE_STATS);
+    StatMultipliers multipliers = tool.get(TinkerData.CREATIVE_MULTIPLIERS);
+    if (stats == null && multipliers == null) {
+      return defaultList;
     }
-    return defaultList;
+    // start forming the list
+    // save memory allocation computing the size ahead of time
+    int size = defaultList.size();
+    if (stats != null) {
+      size += stats.getContainedStats().size() + 1;
+    }
+    if (multipliers != null) {
+      size += multipliers.getContainedStats().size() + 1;
+    }
+    List<Component> computedList = new ArrayList<>(size);
+    computedList.addAll(defaultList);
+    if (stats != null) {
+      computedList.add(BONUSES);
+      for (IToolStat<?> stat : stats.getContainedStats()) {
+        // if numeric, want to display as +something or -something
+        if (stat instanceof INumericToolStat<?>) {
+          computedList.add(Component.literal("* ").append(stat.getPrefix()).append(Util.BONUS_FORMAT.format(stats.get(stat))));
+        } else {
+          // otherwise display the value directly
+          addToTooltip(stats, stat, computedList);
+        }
+      }
+    }
+    if (multipliers != null) {
+      computedList.add(MULTIPLIERS);
+      for (INumericToolStat<?> stat : multipliers.getContainedStats()) {
+        computedList.add(Component.literal("* ").append(stat.getPrefix()).append(Util.MULTIPLIER_FORMAT.format(multipliers.get(stat))));
+      }
+    }
+    return computedList;
   }
 
   /* Helpers */
-
-  /**
-   * Gets the tag for the given group key, creating if it needed
-   * @param tool       Tool instance
-   * @param groupKey   Group key
-   * @param createTag  If true, creates the tag if missing
-   * @return  Tag, or null if missing and {@code createTag} is false
-   */
-  @Nullable
-  private static CompoundTag getTag(ToolStackView tool, ResourceLocation groupKey, boolean createTag) {
-    // first, find the proper tag, create if missing
-    ModDataNBT data = tool.getPersistentData();
-    CompoundTag nbt;
-    if (data.contains(groupKey, Tag.TAG_COMPOUND)) {
-      return data.getCompound(groupKey);
-    } else if (createTag) {
-      nbt = new CompoundTag();
-      data.put(groupKey, nbt);
-      return nbt;
-    } else {
-      // if setting a value to 0 and no tag, nothing to do
-      return null;
-    }
-  }
-
-  /** Gets the given stat from Tag */
-  private static float getStat(ToolStackView tool, ResourceLocation groupKey, INumericToolStat<?> stat, float defaultValue) {
-    IModDataView data = tool.getPersistentData();
-    if (data.contains(groupKey, Tag.TAG_COMPOUND)) {
-      CompoundTag nbt = data.getCompound(groupKey);
-      String name = stat.getId().toString();
-      if (nbt.contains(name, Tag.TAG_FLOAT)) {
-        return nbt.getFloat(name);
-      }
-    }
-    return defaultValue;
-  }
-
-  /**
-   * Shared logic to set the given stat in Tag
-   * @param tool      Tool to set
-   * @param groupKey  Stat group key
-   * @param stat      Stat to set
-   * @param value     New stat value
-   * @return  True if the modifier is required to represent this change
-   */
-  private static boolean setStat(ToolStackView tool, ResourceLocation groupKey, INumericToolStat<?> stat, float value, float neutralValue) {
-    CompoundTag nbt = getTag(tool, groupKey, value != neutralValue);
-    if (nbt == null) {
-      return false;
-    }
-    // if setting to 0, remove the tag, otherwise set it
-    String name = stat.getId().toString();
-    if (value != neutralValue) {
-      nbt.putFloat(name, value);
-      return true;
-    }
-    // remove the value
-    nbt.remove(name);
-    if (nbt.getAllKeys().isEmpty()) {
-      tool.getPersistentData().remove(groupKey);
-      return false;
-    }
-    return true;
-  }
 
   /**
    * Sets the bonus for the stat to the given value
@@ -243,31 +129,11 @@ public class StatOverrideModifier extends NoLevelsModifier implements ToolStatsM
    * @param value  New value
    */
   public static <T> boolean set(ToolStackView tool, IToolStat<T> stat, T value) {
-    // first, find the proper tag, create if missing
-    ModDataNBT data = tool.getPersistentData();
-    boolean storeValue;
-    if (stat instanceof INumericToolStat) {
-      storeValue = ((Number)value).floatValue() != 0;
-    } else {
-      storeValue = value != stat.getDefaultValue();
-    }
-    // create tag if needed
-    CompoundTag nbt = getTag(tool, KEY_BONUS, storeValue);
-    if (nbt == null) {
+    StatValues stats = tool.getOrDefault(TinkerData.CREATIVE_STATS, StatValues.EMPTY);
+    if (Objects.equals(stats.get(stat), value)) {
       return false;
     }
-    // if we have something to store, do so
-    String name = stat.getId().toString();
-    if (storeValue) {
-      nbt.put(name, TagUtil.encode(stat.codec(), value));
-      return true;
-    }
-    // remove the value if nothing to store
-    nbt.remove(name);
-    if (nbt.getAllKeys().isEmpty()) {
-      data.remove(StatOverrideModifier.KEY_BONUS);
-      return false;
-    }
+    tool.set(TinkerData.CREATIVE_STATS, stats.with(stat, value));
     return true;
   }
 
@@ -277,9 +143,11 @@ public class StatOverrideModifier extends NoLevelsModifier implements ToolStatsM
    * @param stat   Stat to update
    * @param bonus  Value to add to current bonus
    */
-  public static boolean addBonus(ToolStackView tool, INumericToolStat<?> stat, float bonus) {
+  public static <T extends Number> boolean addBonus(ToolStackView tool, INumericToolStat<T> stat, float bonus) {
     if (bonus != 0) {
-      return setStat(tool, KEY_BONUS, stat, getStat(tool, KEY_BONUS, stat, 0) + bonus, 0);
+      StatValues stats = tool.getOrDefault(TinkerData.CREATIVE_STATS, StatValues.EMPTY);
+      tool.set(TinkerData.CREATIVE_STATS, stats.with(stat, stat.convert(stats.get(stat).floatValue() + bonus)));
+      return true;
     }
     return false;
   }
@@ -291,7 +159,12 @@ public class StatOverrideModifier extends NoLevelsModifier implements ToolStatsM
    * @param multiplier  New multiplier
    */
   public static boolean setMultiplier(ToolStackView tool, INumericToolStat<?> stat, float multiplier) {
-    return setStat(tool, KEY_MULTIPLY, stat, multiplier, 1);
+    StatMultipliers multipliers = tool.getOrDefault(TinkerData.CREATIVE_MULTIPLIERS, StatMultipliers.EMPTY);
+    if (multipliers.get(stat) != multiplier) {
+      CollectionComponent.set(tool, TinkerData.CREATIVE_MULTIPLIERS, multipliers.with(stat, multiplier));
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -302,23 +175,20 @@ public class StatOverrideModifier extends NoLevelsModifier implements ToolStatsM
    */
   public static boolean multiply(ToolStackView tool, INumericToolStat<?> stat, float value) {
     if (value != 1) {
-      return setMultiplier(tool, stat, getStat(tool, KEY_MULTIPLY, stat, 1) * value);
+      StatMultipliers multipliers = tool.getOrDefault(TinkerData.CREATIVE_MULTIPLIERS, StatMultipliers.EMPTY);
+      CollectionComponent.set(tool, TinkerData.CREATIVE_MULTIPLIERS, multipliers.with(stat, multipliers.get(stat) * value));
+      return true;
     }
     return false;
   }
 
   /** Removes the given stat from the bonuses */
-  public static <T> boolean remove(ToolStackView tool, IToolStat<T> stat) {
-    CompoundTag nbt = getTag(tool, KEY_BONUS, false);
-    if (nbt == null) {
+  public static boolean remove(ToolStackView tool, IToolStat<?> stat) {
+    StatValues stats = tool.get(TinkerData.CREATIVE_STATS);
+    if (stats == null || !stats.hasStat(stat)) {
       return false;
     }
-    // remove the value
-    nbt.remove(stat.getId().toString());
-    if (nbt.getAllKeys().isEmpty()) {
-      tool.getPersistentData().remove(StatOverrideModifier.KEY_BONUS);
-      return false;
-    }
+    CollectionComponent.set(tool, TinkerData.CREATIVE_STATS, stats.without(stat));
     return true;
   }
 }

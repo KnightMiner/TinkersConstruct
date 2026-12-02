@@ -18,6 +18,7 @@ import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -85,6 +86,28 @@ public class StatMultipliers implements CollectionComponent {
    */
   public float get(INumericToolStat<?> stat) {
     return stats.getOrDefault(stat, 1f);
+  }
+
+
+  /* Withers */
+
+  /** Creates a new instance with the given value */
+  public StatMultipliers with(INumericToolStat<?> stat, float value) {
+    // skip if that value is already set to save memory
+    if (get(stat) == value) {
+      return this;
+    }
+    // update map
+    Map<INumericToolStat<?>,Float> map = new HashMap<>(this.stats);
+    if (value == 1) {
+      map.remove(stat);
+      if (map.isEmpty()) {
+        return EMPTY;
+      }
+    } else {
+      map.put(stat, value);
+    }
+    return new StatMultipliers(Map.copyOf(map));
   }
 
 
