@@ -7,7 +7,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Tiers;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.fixture.MaterialFixture;
 import slimeknights.tconstruct.fixture.ToolDefinitionFixture;
 import slimeknights.tconstruct.library.TinkerData;
@@ -20,8 +19,6 @@ import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.item.ToolItemTest;
-import slimeknights.tconstruct.library.tools.nbt.IModDataView;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -88,10 +85,8 @@ class ToolStackTest extends ToolItemTest {
     assertThat(tool.isBroken()).isFalse();
     assertThat(tool.getMaterials()).isEqualTo(ToolMaterials.EMPTY);
     assertThat(tool.getCraftedModifiers()).isEqualTo(ModifierEntries.EMPTY);
-    assertThat(tool.getPersistentData()).isEqualTo(new ModDataNBT());
     assertThat(tool.getModifiers()).isEqualTo(ModifierEntries.EMPTY);
     assertThat(tool.getStats()).isEqualTo(StatValues.EMPTY);
-    assertThat(tool.getVolatileData()).isEqualTo(IModDataView.EMPTY);
   }
 
 
@@ -327,54 +322,6 @@ class ToolStackTest extends ToolItemTest {
   }
 
 
-  /* Mod data */
-
-  @Test
-  void persistentModData_serialize() {
-    ToolStack toolStack = ToolStack.create(Items.DIAMOND_PICKAXE, ToolDefinition.EMPTY);
-    assertThat(toolStack.getNbt().contains(ToolStack.TAG_PERSISTENT_MOD_DATA)).isFalse();
-
-    ModDataNBT modData = toolStack.getPersistentData();
-    modData.putString(TConstruct.getResource("test"), "test");
-
-    assertThat(toolStack.getNbt().contains(ToolStack.TAG_PERSISTENT_MOD_DATA)).isTrue();
-    assertThat(toolStack.getNbt().getCompound(ToolStack.TAG_PERSISTENT_MOD_DATA)).isEqualTo(modData.getData());
-  }
-
-  @Test
-  void persistentModData_deserialize() {
-    ItemStack stack = buildTestTool();
-    ModDataNBT modData = new ModDataNBT();
-    modData.putString(TConstruct.getResource("test"), "test");
-    stack.getOrCreateTag().put(ToolStack.TAG_PERSISTENT_MOD_DATA, modData.getData());
-
-    ToolStack toolStack = ToolStack.from(stack);
-    assertThat(toolStack.getPersistentData().getData()).isEqualTo(modData.getData());
-  }
-
-  @Test
-  void volatileModData_serialize() {
-    ToolStack toolStack = ToolStack.create(Items.DIAMOND_PICKAXE, ToolDefinition.EMPTY);
-    ModDataNBT modData = new ModDataNBT();
-    modData.putString(TConstruct.getResource("test"), "test");
-    toolStack.setVolatileModData(modData);
-
-    assertThat(toolStack.getNbt().contains(ToolStack.TAG_VOLATILE_MOD_DATA)).isTrue();
-    assertThat(toolStack.getNbt().getCompound(ToolStack.TAG_VOLATILE_MOD_DATA)).isEqualTo(modData.getData());
-  }
-
-  @Test
-  void volatileModData_deserialize() {
-    ItemStack stack = buildTestTool();
-    ModDataNBT modData = new ModDataNBT();
-    modData.putString(TConstruct.getResource("test"), "test");
-    stack.getOrCreateTag().put(ToolStack.TAG_VOLATILE_MOD_DATA, modData.getData());
-
-    ToolStack toolStack = ToolStack.from(stack);
-    assertThat(toolStack.getVolatileData()).isEqualTo(modData);
-  }
-
-
   /* Rebuild */
 
   @Test
@@ -394,7 +341,7 @@ class ToolStackTest extends ToolItemTest {
     toolStack.setMaterialsRaw(ToolMaterials.of(MaterialFixture.MATERIAL_WITH_HEAD, MaterialFixture.MATERIAL_WITH_HANDLE, MaterialFixture.MATERIAL_WITH_EXTRA));
     // set some data that will get cleared out
     ModifierSlots volatileSlots = ModifierSlots.builder().add(SlotType.UPGRADE, 4).build();
-    toolStack.setVolatileSlots(volatileSlots);
+    toolStack.set(TinkerData.VOLATILE_SLOTS, volatileSlots);
     assertThat(toolStack.getModifiers()).isEqualTo(ModifierEntries.EMPTY);
 
     toolStack.addModifier(ModifierFixture.TEST_1, 2);

@@ -1,10 +1,15 @@
 package slimeknights.tconstruct.library.tools.item.ranged;
 
+import io.netty.buffer.ByteBuf;
+import lombok.Getter;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.util.ByIdMap;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,6 +23,7 @@ import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.EventHooks;
+import slimeknights.mantle.network.codec.MantleStreamCodecs;
 import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.TinkerData;
@@ -39,6 +45,7 @@ import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.tools.entity.ThrownTool;
 
+import java.util.Locale;
 import java.util.function.Predicate;
 
 public class ModifiableBowItem extends ModifiableLauncherItem {
@@ -47,12 +54,6 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
   /** Predicate for checking for ballisa ammo in the bow */
   private static final Predicate<ItemStack> ARROWS_OR_BALLISTA = stack -> stack.is(ItemTags.ARROWS) || stack.is(TinkerTags.Items.BALLISTA_AMMO);
 
-  /** Value for {@link VolatileFlags#BALLISTA} when the ballista was found in the mainhand or offhand. Used to ensure inventory minimally messes with firing stack */
-  public static final int FLAG_BALLISTA_HELD = 1;
-  /** Value for {@link VolatileFlags#BALLISTA} when the ballista was found in a modifier hook, such as quiver. Important this value is larger than {@link #FLAG_BALLISTA_HELD}. */
-  public static final int FLAG_BALLISTA_QUIVER = 2;
-  /** Value for {@link VolatileFlags#BALLISTA} when we support ballistas, but are not actively firing one.  Important this value is larger than {@link #FLAG_BALLISTA_HELD}. */
-  public static final int FLAG_NO_BALLISTA = 3;
 
   /** If true, adds the item data to the drawback model. It's a bit less efficient but produces better models. False will just set a boolean. */
   private final boolean storeDrawingItem;
@@ -136,13 +137,13 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
       }
       // if its ballista ammo, mark that in NBT
       if (isBallista) {
-        int flag;
+        BallistaFilter flag;
         if (ammo.is(TinkerTags.Items.BALLISTA_AMMO)) {
-          flag = ammo == player.getMainHandItem() || ammo == player.getOffhandItem() ? FLAG_BALLISTA_HELD : FLAG_BALLISTA_QUIVER;
+          flag = ammo == player.getMainHandItem() || ammo == player.getOffhandItem() ? BallistaFilter.HELD : BallistaFilter.QUIVER;
         } else {
-          flag = FLAG_NO_BALLISTA;
+          flag = BallistaFilter.NO_BALLISTA;
         }
-        tool.getPersistentData().putInt(VolatileFlags.BALLISTA, flag);
+        tool.set(TinkerData.BALLISTA_FILTER, flag);
       }
     }
     player.startUsingItem(hand);
@@ -171,10 +172,10 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
     boolean creative = player != null && player.getAbilities().instabuild;
     // its a little redundant to search for ammo twice, but otherwise we risk shrinking the stack before we know if we can fire
     // also helps blocking, as you can block without ammo
-    Predicate<ItemStack> ammoPredicate = switch (tool.getPersistentData().getInt(VolatileFlags.BALLISTA)) {
-      case FLAG_BALLISTA_HELD -> null; // main hand comes via an event, we just call the hook for merging
-      case FLAG_BALLISTA_QUIVER -> BALLISTA_ONLY;
-      case FLAG_NO_BALLISTA -> getSupportedHeldProjectiles();
+    Predicate<ItemStack> ammoPredicate = switch (tool.getOrDefault(TinkerData.BALLISTA_FILTER, BallistaFilter.UNSET)) {
+      case HELD -> null; // main hand comes via an event, we just call the hook for merging
+      case QUIVER -> BALLISTA_ONLY;
+      case NO_BALLISTA -> getSupportedHeldProjectiles();
       default -> isBallista(tool) ? getSupportedBallistaAmmo() : getSupportedHeldProjectiles();
     };
     ItemStack foundAmmo = BowAmmoModifierHook.getAmmo(tool, bow, living, ammoPredicate);
@@ -312,6 +313,30 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
   @Override
   protected void onStopUsing(ToolStackView tool, LivingEntity entity, int timeLeft) {
     super.onStopUsing(tool, entity, timeLeft);
-    tool.getPersistentData().remove(VolatileFlags.BALLISTA);
+    tool.remove(TinkerData.BALLISTA_FILTER);
+  }
+
+  /** State of the ballista modifier on the tool. Used for {@link TinkerData#BALLISTA_FILTER} */
+  public enum BallistaFilter implements StringRepresentable {
+    /** Ballista ammo is not currently set to any state */
+    UNSET,
+    /** Ballista was found in the main hand or offhand. Used to ensure inventory minimally messes with firing stack. */
+    HELD,
+    /** Value for when the ballista was found in a modifier hook, such as quiver. */
+    QUIVER,
+    /** Value for when we support ballistas, but are not actively firing one. */
+    NO_BALLISTA;
+
+    @SuppressWarnings("deprecation")
+    public static final StringRepresentable.EnumCodec<BallistaFilter> CODEC = StringRepresentable.fromEnum(BallistaFilter::values);
+    public static final StreamCodec<ByteBuf, BallistaFilter> STREAM_CODEC = MantleStreamCodecs.enumCodec(BallistaFilter.class, ByIdMap.OutOfBoundsStrategy.CLAMP);
+
+    @Getter
+    private final String serializedName = name().toLowerCase(Locale.ROOT);
+
+    /** If true, this is either {@link #UNSET} or {@link #HELD} and we should check both player hands to find the ballista ammo. */
+    public boolean checkHand() {
+      return this.ordinal() <= 1;
+    }
   }
 }

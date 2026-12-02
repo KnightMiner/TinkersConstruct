@@ -65,6 +65,7 @@ import slimeknights.tconstruct.common.TinkerDamageTypes;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.network.TinkerNetwork;
 import slimeknights.tconstruct.library.TinkerAttributes;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.TinkerEffects;
 import slimeknights.tconstruct.library.json.predicate.TinkerPredicate;
 import slimeknights.tconstruct.library.modifiers.Modifier;
@@ -85,7 +86,7 @@ import slimeknights.tconstruct.library.tools.component.VolatileIntegers;
 import slimeknights.tconstruct.library.tools.helper.ModifierLootingHandler;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem;
+import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem.BallistaFilter;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
@@ -342,10 +343,10 @@ public class ModifierEvents {
     // skip if the b
     if (bow.is(TinkerTags.Items.BALLISTAS) && VolatileFlags.hasFlag(bow, VolatileFlags.BALLISTA) && (ammo.isEmpty() || ammo.is(ItemTags.ARROWS))) {
       // check active flag
-      int flag = ModifierUtil.getPersistentInt(bow, VolatileFlags.BALLISTA, 0);
+      BallistaFilter flag = bow.getOrDefault(TinkerData.BALLISTA_FILTER, BallistaFilter.UNSET);
 
       // if requesting a held ballista or haven't decided, find it in either hand
-      if (flag <= ModifiableBowItem.FLAG_BALLISTA_HELD) {
+      if (flag.checkHand()) {
         // try both hands, but don't return the bow itself
         LivingEntity entity = event.getEntity();
         ItemStack check = entity.getOffhandItem();
@@ -357,7 +358,7 @@ public class ModifierEvents {
           event.setProjectileItemStack(check);
         }
         // if requesting a ballista from the quiver, cancel whatever stack we got from inventory
-      } else if (flag == ModifiableBowItem.FLAG_BALLISTA_QUIVER) {
+      } else if (flag == BallistaFilter.QUIVER) {
         event.setProjectileItemStack(ItemStack.EMPTY);
       }
     }

@@ -108,13 +108,6 @@ public class ToolStack implements ToolStackView {
     return VOLATILE_COMPONENTS.contains(component) || RESTRICTED_COMPONENTS.contains(component);
   }
 
-  /** Tag for extra arbitrary modifier data */
-  @Deprecated(forRemoval = true)
-  public static final String TAG_PERSISTENT_MOD_DATA = "tic_persistent";
-  /** Tag for arbitrary modifier data rebuilt on stat rebuild */
-  @Deprecated(forRemoval = true)
-  public static final String TAG_VOLATILE_MOD_DATA = "tic_volatile_data";
-
 
   /** Internal item stack representation. Handles data components and the item form. */
   @Getter

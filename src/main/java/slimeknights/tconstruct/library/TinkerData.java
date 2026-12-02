@@ -38,6 +38,7 @@ import slimeknights.tconstruct.library.tools.component.SimpleItemContent;
 import slimeknights.tconstruct.library.tools.component.StatMultipliers;
 import slimeknights.tconstruct.library.tools.component.StatValues;
 import slimeknights.tconstruct.library.tools.component.ToolMaterials;
+import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem.BallistaFilter;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 
@@ -89,27 +90,30 @@ public class TinkerData {
   /* Tool */
   /** Marker used by {@link slimeknights.tconstruct.library.tools.stack.ToolStack} to indicate the tool is actively rebuilding. Suppresses some behaviors such as component verification. */
   public static final DeferredDataComponent<Unit> TOOL_REBUILDING = DATA_COMPONENTS.registerTransient("tool_rebuilding", MantleStreamCodecs.UNIT);
-
   /** If true, the tool is currently broken and should not perform any actions that require durability. */
   public static final DeferredDataComponent<Unit> BROKEN = DATA_COMPONENTS.registerUnit("broken");
   /** Holds a single material on an item. Used for tool parts and other material items */
   public static final DeferredDataComponent<ToolMaterials> MATERIALS = DATA_COMPONENTS.registerPersistent("materials", ToolMaterials.CODEC, ToolMaterials.STREAM_CODEC);
 
+  // modifier lists
   /** Holds the list of modifiers from recipes, such as upgrades or abilities */
   public static final DeferredDataComponent<ModifierEntries> CRAFTED_MODIFIERS = DATA_COMPONENTS.registerPersistent("crafted_modifiers", ModifierEntries.CODEC, ModifierEntries.STREAM_CODEC);
   /** Holds the combined list of modifiers, including {@link #CRAFTED_MODIFIERS} and traits, sorted by priority. */
   public static final DeferredDataComponent<ModifierEntries> ALL_MODIFIERS = DATA_COMPONENTS.registerPersistent("all_modifiers", ModifierEntries.CODEC, ModifierEntries.STREAM_CODEC);
 
+  // stats
   /** Holds a cache of the current stats for the tool */
   public static final DeferredDataComponent<StatValues> TOOL_STATS = DATA_COMPONENTS.registerPersistent("tool_stats", StatValues.CODEC, StatValues.STREAM_CODEC);
   /** Holds a cache of stat multipliers on the tool */
   public static final DeferredDataComponent<StatMultipliers> STAT_MULTIPLIERS = DATA_COMPONENTS.registerPersistent("stats_multipliers", StatMultipliers.CODEC, StatMultipliers.STREAM_CODEC);
 
+  // slots
   /** Modifier slots on a tool from the tool or modifier data. Will be refreshed whenever modifiers rebuild. Will typically be positive. */
   public static final DeferredDataComponent<ModifierSlots> VOLATILE_SLOTS = DATA_COMPONENTS.registerPersistent("volatile_slots", ModifierSlots.CODEC, ModifierSlots.STREAM_CODEC);
   /** Modifier slots on the tool due to recipes or cheats. Will typically be negative. */
   public static final DeferredDataComponent<ModifierSlots> PERSISTENT_SLOTS = DATA_COMPONENTS.registerPersistent("persistent_slots", ModifierSlots.CODEC, ModifierSlots.STREAM_CODEC);
 
+  // tool usage
   /** Modifier actively being used on the tool, as set in {@link GeneralInteractionModifierHook}. */
   public static final DeferredDataComponent<ModifierId> ACTIVE_MODIFIER = DATA_COMPONENTS.registerPersistent("active_modifier", ModifierId.CODEC, ModifierId.STREAM_CODEC);
   /** Cached draw time for an item actively being used in ticks. Used by {@link slimeknights.tconstruct.library.tools.item.ranged.ModifiableLauncherItem} and {@link GeneralInteractionModifierHook} */
@@ -121,12 +125,14 @@ public class TinkerData {
   /** Index on the tool that stores the material for the fishing hook. Used by {@link slimeknights.tconstruct.tools.modules.interaction.FishingModule} to set the material for the renderer. */
   public static final DeferredDataComponent<Integer> HOOK_MATERIAL = DATA_COMPONENTS.registerPersistent("hook_material", ExtraCodecs.NON_NEGATIVE_INT, ByteBufCodecs.VAR_INT);
 
-  /* Modifiers */
+  /* Modifier data */
+  // volatile data
   /** Set of resource locations used for various behavior flags. See {@link slimeknights.tconstruct.library.tools.component.VolatileFlags} */
   public static final DeferredDataComponent<SetComponent<ResourceLocation>> VOLATILE_FLAGS = DATA_COMPONENTS.registerPersistent("volatile_flags", SetComponent.codec(ResourceLocation.CODEC), SetComponent.streamCodec(ResourceLocation.STREAM_CODEC));
   /** Map of resource location to volatile integer. Used in place of modifier levels for some hardcoded interactions. See {@link slimeknights.tconstruct.library.tools.component.VolatileIntegers} */
   public static final DeferredDataComponent<ResourceMap<Integer>> VOLATILE_INTEGER = DATA_COMPONENTS.registerPersistent("volatile_integer", ResourceMap.codec(Codec.INT), ResourceMap.streamCodec(ByteBufCodecs.VAR_INT));
 
+  // persistent data
   /** Map of modifier ID to variant string. Used for crystalshot variants. */
   public static final DeferredDataComponent<ResourceMap<String>> MODIFIER_STRING = DATA_COMPONENTS.registerPersistent("modifier_string", ResourceMap.codec(SwappableString.VALID_CODEC), ResourceMap.streamCodec(ByteBufCodecs.STRING_UTF8));
   /** Map of modifier ID to {@link MaterialVariant}. Used for embellishments. */
@@ -144,6 +150,7 @@ public class TinkerData {
   /** Modifiers in this set will use left click for interactions instead of their default right click. */
   public static final DeferredDataComponent<SetComponent<ModifierId>> ATTACK_MODIFIERS = DATA_COMPONENTS.registerPersistent("attack_modifiers", ModifierSetWorktableRecipe.MODIFIER_SET_CODEC, ModifierSetWorktableRecipe.MODIFIER_SET_STREAM_CODEC);
 
+  // modifier specific data
   /** Modifier slots added through the creative modifier. */
   public static final DeferredDataComponent<ModifierSlots> CREATIVE_SLOTS = DATA_COMPONENTS.registerPersistent("creative_slots", ModifierSlots.CODEC, ModifierSlots.STREAM_CODEC);
   /** Marker used by {@link slimeknights.tconstruct.library.modifiers.modules.behavior.InfinityModule} to inform bows that the ammo stack is infinite. */
@@ -156,6 +163,8 @@ public class TinkerData {
   public static final DeferredDataComponent<ArmorTrim> TRIM = DATA_COMPONENTS.registerPersistent("trim", ArmorTrim.CODEC, ArmorTrim.STREAM_CODEC);
   /** Internal component used to hide the trim pattern from tooltips in {@link slimeknights.tconstruct.tools.recipe.ArmorTrimRecipe}. */
   public static final DeferredDataComponent<Unit> HIDE_TRIM_PATTERN = DATA_COMPONENTS.registerTransient("hide_trim_pattern", MantleStreamCodecs.UNIT);
+  /** Keeps track of the source of ammo for ballista. */
+  public static final DeferredDataComponent<BallistaFilter> BALLISTA_FILTER = DATA_COMPONENTS.registerPersistent("ballista_filter", BallistaFilter.CODEC, BallistaFilter.STREAM_CODEC);
 
 
   /** Handle any extra setup with data */

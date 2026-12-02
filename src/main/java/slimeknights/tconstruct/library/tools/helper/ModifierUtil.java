@@ -2,9 +2,6 @@ package slimeknights.tconstruct.library.tools.helper;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -112,30 +109,6 @@ public final class ModifierUtil {
   /** Checks if the given slot may contain armor */
   public static boolean validArmorSlot(ToolStackView tool, EquipmentSlot slot) {
     return slot.isArmor() || tool.hasTag(TinkerTags.Items.HELD);
-  }
-
-  /** Shortcut to get a volatile int value when the tool stack is not needed otherwise */
-  @Deprecated(forRemoval = true)
-  public static int getPersistentInt(ItemStack stack, ResourceLocation flag, int defealtValue) {
-    CompoundTag nbt = stack.getTag();
-    if (nbt != null && nbt.contains(ToolStack.TAG_PERSISTENT_MOD_DATA, Tag.TAG_COMPOUND)) {
-      CompoundTag persistent = nbt.getCompound(ToolStack.TAG_PERSISTENT_MOD_DATA);
-      String flagString = flag.toString();
-      if (persistent.contains(flagString, Tag.TAG_INT)) {
-        return persistent.getInt(flagString);
-      }
-    }
-    return defealtValue;
-  }
-
-  /** Shortcut to get a persistent string value when the tool stack is not needed otherwise */
-  @Deprecated(forRemoval = true)
-  public static String getPersistentString(ItemStack stack, ResourceLocation flag) {
-    CompoundTag nbt = stack.getTag();
-    if (nbt != null && nbt.contains(ToolStack.TAG_PERSISTENT_MOD_DATA, Tag.TAG_COMPOUND)) {
-      return nbt.getCompound(ToolStack.TAG_PERSISTENT_MOD_DATA).getString(flag.toString());
-    }
-    return "";
   }
 
   /** Checks if a tool can perform the given action */
