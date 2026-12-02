@@ -1,18 +1,16 @@
 package slimeknights.tconstruct.library.client.modifiers.model.specialized;
 
 import com.mojang.math.Transformation;
-import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.Material;
-import net.minecraft.core.Holder;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.entity.BannerPattern;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import slimeknights.mantle.client.model.util.MantleItemLayerModel;
+import slimeknights.mantle.data.listener.ResourceValidator;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.util.ItemLayerPixels;
@@ -20,8 +18,8 @@ import slimeknights.tconstruct.common.config.Config;
 import slimeknights.tconstruct.library.client.materials.MaterialRenderInfo;
 import slimeknights.tconstruct.library.client.modifiers.model.ModifierModel;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
-import slimeknights.tconstruct.library.tools.nbt.IModDataView;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
+import slimeknights.tconstruct.tools.client.ShieldBannerModifierSpriteSource;
 import slimeknights.tconstruct.tools.modules.cosmetic.BannerModule;
 
 import javax.annotation.Nullable;
@@ -33,6 +31,7 @@ import java.util.function.Function;
 
 /** Modifier model that renders all banner patterns on a tool */
 public record BannerModifierModel(@Nullable ResourceLocation smallPrefix, @Nullable ResourceLocation largePrefix) implements ModifierModel {
+  public static final ResourceValidator BANNER_TEXTURES = new ResourceValidator(ShieldBannerModifierSpriteSource.BANNER_TEXTURES);
   public static final RecordLoadable<BannerModifierModel> LOADER = RecordLoadable.create(
     Loadables.RESOURCE_LOCATION.nullableField("prefix", BannerModifierModel::smallPrefix),
     Loadables.RESOURCE_LOCATION.nullableField("prefix_large", BannerModifierModel::largePrefix),
@@ -47,8 +46,8 @@ public record BannerModifierModel(@Nullable ResourceLocation smallPrefix, @Nulla
   public void validate(Function<Material, TextureAtlasSprite> spriteGetter) {
     // since these are dynamically loaded, condition based on the config option
     if (Config.CLIENT.logMissingModifierTextures.get()) {
-      for (ResourceKey<BannerPattern> key : Sheets.SHIELD_MATERIALS.keySet()) {
-        String suffix = MaterialRenderInfo.getSuffix(key.location());
+      for (ResourceLocation name : BANNER_TEXTURES.getResources(Minecraft.getInstance().getResourceManager())) {
+        String suffix = MaterialRenderInfo.getSuffix(name);
         if (smallPrefix != null) {
           spriteGetter.apply(ModifierModel.blockAtlas(smallPrefix.withSuffix(suffix)));
         }
@@ -59,37 +58,24 @@ public record BannerModifierModel(@Nullable ResourceLocation smallPrefix, @Nulla
     }
   }
 
+  @Nullable
   @Override
   public Object getCacheKey(ToolStackView tool, ModifierEntry modifier) {
-    return tool.getPersistentData().getInt(BannerModule.cacheKey(modifier.id()));
+    return tool.get(DataComponents.BANNER_PATTERNS);
   }
 
   @Override
   public void addQuads(ToolStackView tool, ModifierEntry modifier, Function<Material, TextureAtlasSprite> spriteGetter, Transformation transforms, boolean isLarge, int startTintIndex, Consumer<Collection<BakedQuad>> quadConsumer, @Nullable ItemLayerPixels pixels) {
     ResourceLocation prefix = isLarge ? largePrefix : smallPrefix;
     if (prefix != null) {
-      IModDataView modData = tool.getPersistentData();
-      ResourceLocation key = BannerModule.patternKey(modifier.id());
-      if (modData.contains(key, CompoundTag.TAG_LIST)) {
-        ListTag list = modData.getList(key, ListTag.TAG_COMPOUND);
-        List<BakedQuad> quads = new ArrayList<>(list.size());
-        // iterate all patterns
-        for (int i = 0; i < list.size(); i++) {
-          // patterns are stored as short strings for some reason, for consistency we also store as hashes
-          // map that back to the pattern
-          CompoundTag tag = list.getCompound(i);
-          Holder<BannerPattern> pattern = BannerPattern.byHash(tag.getString(BannerModule.KEY_PATTERN));
-          int color = tag.getInt(BannerModule.KEY_COLOR);
-          if (pattern != null) {
-            // why must holders be such a pain?
-            // TODO 1.21: will need to switch from using the ID to using the asset root for the texture
-            pattern.unwrapKey().ifPresent(id -> {
-              TextureAtlasSprite sprite = spriteGetter.apply(ModifierModel.blockAtlas(prefix.withSuffix(MaterialRenderInfo.getSuffix(id.location()))));
-              // skip if sprite is missing - deals with modded patterns that we haven't made textures for
-              if (!MissingTextureAtlasSprite.getLocation().equals(sprite.contents().name())) {
-                quads.add(MantleItemLayerModel.getQuadForGui(color, -1, sprite, transforms, 0));
-              }
-            });
+      List<BannerPatternLayers.Layer> patterns = BannerModule.getPatterns(tool).layers();
+      if (!patterns.isEmpty()) {
+        List<BakedQuad> quads = new ArrayList<>(patterns.size());
+        for (BannerPatternLayers.Layer layer : patterns) {
+          TextureAtlasSprite sprite = spriteGetter.apply(ModifierModel.blockAtlas(prefix.withSuffix(MaterialRenderInfo.getSuffix(layer.pattern().value().assetId()))));
+          // skip if sprite is missing - deals with modded patterns that we haven't made textures for
+          if (!MissingTextureAtlasSprite.getLocation().equals(sprite.contents().name())) {
+            quads.add(MantleItemLayerModel.getQuadForGui(layer.color().getTextureDiffuseColor(), -1, sprite, transforms, 0));
           }
         }
         if (!quads.isEmpty()) {

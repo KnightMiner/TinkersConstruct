@@ -1,16 +1,14 @@
 package slimeknights.tconstruct.tools.recipe;
 
 import lombok.Getter;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.BannerItem;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -18,9 +16,8 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BannerPattern;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.entity.BannerPatterns;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.recipe.MultiNamedRecipe;
@@ -39,10 +36,11 @@ import slimeknights.tconstruct.library.recipe.modifiers.ModifierRecipeLookup;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.IDisplayModifierRecipe;
 import slimeknights.tconstruct.library.recipe.tinkerstation.ITinkerStationRecipe;
 import slimeknights.tconstruct.library.recipe.tinkerstation.TinkerStationRecipeInput;
+import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.LazyToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 import slimeknights.tconstruct.tools.modules.cosmetic.BannerModule;
 
@@ -98,17 +96,12 @@ public class BannerModifierRecipe implements ITinkerStationRecipe, MultiNamedRec
     return banner;
   }
 
-  /** Gets the list of patterns from the banner stack */
-  private static ListTag getBannerPatterns(ItemStack banner) {
-    // get the banner data
-    CompoundTag bannerData = BlockItem.getBlockEntityData(banner);
-    ListTag patterns;
-    if (bannerData != null) {
-      patterns = bannerData.getList("Patterns", Tag.TAG_COMPOUND);
-    } else {
-      patterns = new ListTag();
-    }
-    return patterns;
+  /** Adds the dye color base to the patterns component */
+  private static BannerPatternLayers prependLayer(Holder<BannerPattern> base, DyeColor baseColor, BannerPatternLayers patterns) {
+    return new BannerPatternLayers.Builder()
+      .add(new BannerPatternLayers.Layer(base, baseColor))
+      .addAll(patterns)
+      .build();
   }
 
   @Override
@@ -145,14 +138,22 @@ public class BannerModifierRecipe implements ITinkerStationRecipe, MultiNamedRec
     }
 
     // get the banner data
-    ListTag patterns = getBannerPatterns(banner);
+    BannerPatternLayers patterns = BannerModule.getPatterns(banner);
     // disallow no patterns when going clear
-    if (dye == null && patterns.isEmpty()) {
+    if (dye == null && patterns.layers().isEmpty()) {
       return NO_PATTERNS;
     }
 
-    // apply the pattern
-    BannerModule.copyPatterns(tool.getPersistentData(), key, dye, patterns);
+    // if the base color is set, add in a base pattern
+    // done this way over a separate component to simplfy the model and banner module
+    if (dye != null) {
+      Holder<BannerPattern> base = registries.holder(BannerPatterns.CROSS).orElse(null);
+      if (base != null) {
+        patterns = prependLayer(base, dye, patterns);
+      }
+    }
+    // set the patterns to the tool
+    tool.set(DataComponents.BANNER_PATTERNS, patterns);
 
     // add the modifier if missing
     if (tool.getModifierLevel(key) == 0) {
@@ -173,20 +174,8 @@ public class BannerModifierRecipe implements ITinkerStationRecipe, MultiNamedRec
   private List<NamedRecipe<IDisplayModifierRecipe>> displayRecipes;
 
   /** Creates the tag for a single pattern with the given color */
-  private static CompoundTag createDisplayPatternTag(BannerPattern pattern, DyeColor color) {
-    ListTag singlePattern = new ListTag();
-    CompoundTag patternTag = new CompoundTag();
-    patternTag.putString("Pattern", pattern.getHashname());
-    patternTag.putInt("Color", color.getId());
-    singlePattern.add(patternTag);
-
-    // create NBT for the banner stacks
-    CompoundTag blockEntityData = new CompoundTag();
-    blockEntityData.put("Patterns", singlePattern);
-    BlockEntity.addEntityType(blockEntityData, BlockEntityType.BANNER);
-    CompoundTag stackTag = new CompoundTag();
-    stackTag.put("BlockEntityTag", blockEntityData);
-    return stackTag;
+  private static BannerPatternLayers createSinglePattern(Holder<BannerPattern> pattern, DyeColor color) {
+    return new BannerPatternLayers(List.of(new BannerPatternLayers.Layer(pattern, color)));
   }
 
   @Override
@@ -214,27 +203,30 @@ public class BannerModifierRecipe implements ITinkerStationRecipe, MultiNamedRec
         List<NamedRecipe<IDisplayModifierRecipe>> recipes = new ArrayList<>(clearInput != Ingredient.EMPTY ? 2 : 1);
         List<ResourceLocation> parent = List.of(id);
         // create standard recipe
-        recipes.add(NamedRecipe.of(id, new DisplayRecipe(toolInputs, banners, List.of())));
+        recipes.add(NamedRecipe.of(id, new DisplayRecipe(toolInputs, banners, List.of(), registries)));
         // if we have an ingredient that makes it clear, add the clear recipe
         if (clearInput != Ingredient.EMPTY) {
           // we want a pattern on it to make it more clear what it does
           // but put a white pattern on the black banner for visibility
-          CompoundTag stackTag, stackTagBlack;
-          BannerPattern cross = BuiltInRegistries.BANNER_PATTERN.get(BannerPatterns.CROSS);
+          BannerPatternLayers patterns, patternsBlack;
+          Holder<BannerPattern> cross = registries.holder(BannerPatterns.CROSS).orElse(null);
           if (cross != null) {
-            stackTag = createDisplayPatternTag(cross, DyeColor.BLACK);
-            stackTagBlack = createDisplayPatternTag(cross, DyeColor.WHITE);
+            patterns = createSinglePattern(cross, DyeColor.BLACK);
+            patternsBlack = createSinglePattern(cross, DyeColor.WHITE);
           } else {
-            stackTag = null;
-            stackTagBlack = null;
+            patterns = null;
+            patternsBlack = null;
           }
           // add the recipe to the end of the stream
           List<ItemStack> bannersWithPattern = banners.stream().map(stack -> {
             stack = stack.copy();
-            stack.setTag(stack.getItem() == Items.BLACK_BANNER ? stackTagBlack : stackTag);
+            BannerPatternLayers applyPatterns = stack.getItem() == Items.BLACK_BANNER ? patternsBlack : patterns;
+            if (applyPatterns != null) {
+              stack.set(DataComponents.BANNER_PATTERNS, applyPatterns);
+            }
             return stack;
           }).toList();
-          recipes.add(NamedRecipe.of(id.withSuffix("/clear"), parent, new DisplayRecipe(toolInputs, bannersWithPattern, List.of(clearInput.getItems()))));
+          recipes.add(NamedRecipe.of(id.withSuffix("/clear"), parent, new DisplayRecipe(toolInputs, bannersWithPattern, List.of(clearInput.getItems()), registries)));
         }
         displayRecipes = List.copyOf(recipes);
       }
@@ -255,22 +247,29 @@ public class BannerModifierRecipe implements ITinkerStationRecipe, MultiNamedRec
     private final List<ItemStack> toolWithModifier;
     @Getter
     private final Component variant;
-    public DisplayRecipe(List<ItemStack> tools, List<ItemStack> banners, List<ItemStack> clearInput) {
+    @Nullable
+    private final Holder<BannerPattern> basePattern;
+    public DisplayRecipe(List<ItemStack> tools, List<ItemStack> banners, List<ItemStack> clearInput, HolderLookup.Provider registries) {
       this.toolWithoutModifier = tools;
       this.banners = banners;
       this.clearInput = clearInput;
+      BannerPatternLayers patterns = banners.get(0).getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY);
       if (!clearInput.isEmpty()) {
         this.variant = TConstruct.makeTranslation("recipe", "banner.clear");
+        // clear input means skip the base layer
+        this.basePattern = null;
       } else {
         this.variant = TConstruct.makeTranslation("recipe", "banner.solid");
+        this.basePattern = registries.holder(BannerPatterns.BASE).orElse(null);
+        if (basePattern != null) {
+          patterns = prependLayer(basePattern, DyeColor.WHITE, patterns);
+        }
       }
       // build tools with modifier
-      List<ModifierEntry> results = List.of(RESULT);
-      ModifierId key = RESULT.id();
+      ModifierEntries results = ModifierEntries.create(RESULT);
       // apply a default pattern to the result tools for the sake of offbrand JEI. You will never see it in real JEI
-      DyeColor defaultColor = clearInput.isEmpty() ? DyeColor.WHITE : null;
-      ListTag defaultPatterns = getBannerPatterns(banners.get(0));
-      toolWithModifier = tools.stream().map(stack -> IDisplayModifierRecipe.withModifiers(stack, DEFAULT_TOOL_STACK_SIZE, results, data -> BannerModule.copyPatterns(data, key, defaultColor, defaultPatterns))).toList();
+      BannerPatternLayers finalPatterns = patterns;
+      toolWithModifier = tools.stream().map(stack -> IDisplayModifierRecipe.withModifiers(stack, DEFAULT_TOOL_STACK_SIZE, results, data -> data.set(DataComponents.BANNER_PATTERNS, finalPatterns))).toList();
     }
 
     @Override
@@ -299,7 +298,7 @@ public class BannerModifierRecipe implements ITinkerStationRecipe, MultiNamedRec
       // if focus input is a banner with patterns, use that
       if (slot == 0 && !focusOutput && !focus.isEmpty() && focus.getItem() instanceof BannerItem
           // skip using it if the example pattern lacks patterns, as that won't give a useful result
-          && (clearInput.isEmpty() || !getBannerPatterns(focus).isEmpty())) {
+          && (clearInput.isEmpty() || !BannerModule.getPatterns(focus).layers().isEmpty())) {
         return List.of(focus.copyWithCount(1));
       }
       return getDisplayItems(slot);
@@ -324,10 +323,15 @@ public class BannerModifierRecipe implements ITinkerStationRecipe, MultiNamedRec
     @Override
     public void applyModifier(ToolStack tool) {
       // you aren't really going to see this tool, but offbrand recipe viewers may not call the other hook
-      ModifierId modifier = TinkerModifiers.banner.id();
-      BannerModule.copyPatterns(tool.getPersistentData(), modifier, clearInput.isEmpty() ? DyeColor.WHITE : null, getBannerPatterns(banners.get(0)));
+      BannerPatternLayers patterns = BannerModule.getPatterns(banners.get(0));
+      // if requested, add a white base layer
+      if (basePattern != null) {
+        patterns = prependLayer(basePattern, DyeColor.WHITE, patterns);
+      }
+      tool.set(DataComponents.BANNER_PATTERNS, patterns);
 
       // add the modifier if missing
+      ModifierId modifier = TinkerModifiers.banner.id();
       if (tool.getModifierLevel(modifier) == 0) {
         tool.addModifier(modifier, 1);
       }
@@ -345,14 +349,17 @@ public class BannerModifierRecipe implements ITinkerStationRecipe, MultiNamedRec
       // apply banner to display tool
       ItemStack toolStack = toolSlot.get();
       if (!toolStack.isEmpty() && bannerStack.getItem() instanceof BannerItem banner) {
-        ListTag patterns = getBannerPatterns(bannerStack);
+        BannerPatternLayers patterns = BannerModule.getPatterns(banners.get(0));
+        // if requested, add a base layer
+        if (basePattern != null) {
+          patterns = prependLayer(basePattern, banner.getColor(), patterns);
+        }
         // if clear, skip the color. Still better that we have a BannerItem though
-        DyeColor dye = clearInput.isEmpty() ? banner.getColor() : null;
         ToolStack tool = ToolStack.copyFrom(toolStack);
-        ModifierId modifier = RESULT.id();
-        BannerModule.copyPatterns(tool.getPersistentData(), modifier, dye, patterns);
+        tool.set(DataComponents.BANNER_PATTERNS, patterns);
 
         // add the modifier if missing
+        ModifierId modifier = RESULT.id();
         if (tool.getModifierLevel(modifier) == 0) {
           tool.addModifier(modifier, 1);
         }
