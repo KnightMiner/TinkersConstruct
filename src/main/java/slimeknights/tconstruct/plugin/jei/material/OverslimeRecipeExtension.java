@@ -15,11 +15,13 @@ import net.minecraft.world.item.crafting.Ingredient;
 import slimeknights.mantle.plugin.jei.MantleJEIConstants;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.modules.capacity.OverslimeModule;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.IDisplayModifierRecipe;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.OverslimeCraftingTableRecipe;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.OverslimeModifierRecipe;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
+import slimeknights.tconstruct.library.tools.component.ResourceMap;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 
@@ -53,8 +55,9 @@ public class OverslimeRecipeExtension implements ICraftingCategoryExtension<Over
       .toList();
     // result is the same but with overslime
     int restoreAmount = recipe.getRestoreAmount();
+    ResourceLocation overslime = TinkerModifiers.overslime.id().id();
     List<ItemStack> toolsWithOverslime = Arrays.stream(ingredient.getItems()).map(IDisplayModifierRecipe.MAP_TOOL_STACK_FOR_RENDERING)
-      .map(stack -> withModifiers(stack, 1, result.modifiers(), data -> OverslimeModule.INSTANCE.setAmountRaw(data, restoreAmount)))
+      .map(stack -> withModifiers(stack, 1, result, data -> ResourceMap.put(data, TinkerData.MODIFIER_CAPACITY, overslime, restoreAmount)))
       .toList();
     this.ingredient = List.of(recipe.getIngredient().getItems());
     this.inputs = List.of(toolsWithoutOverslime, this.ingredient);

@@ -48,9 +48,9 @@ import slimeknights.tconstruct.library.json.variable.protection.EntityProtection
 import slimeknights.tconstruct.library.json.variable.protection.ProtectionVariable;
 import slimeknights.tconstruct.library.json.variable.stat.ConditionalStatVariable;
 import slimeknights.tconstruct.library.json.variable.stat.EntityConditionalStatVariable;
+import slimeknights.tconstruct.library.json.variable.tool.CapacityVariable;
 import slimeknights.tconstruct.library.json.variable.tool.ConditionalToolVariable;
 import slimeknights.tconstruct.library.json.variable.tool.FluidAmountVariable;
-import slimeknights.tconstruct.library.json.variable.tool.ModDataVariable;
 import slimeknights.tconstruct.library.json.variable.tool.ModifierLevelVariable;
 import slimeknights.tconstruct.library.json.variable.tool.StatMultiplierVariable;
 import slimeknights.tconstruct.library.json.variable.tool.TankCapacityVariable;
@@ -683,7 +683,7 @@ public final class TinkerModifiers extends TinkerModule {
       ToolVariable.register(getResource("tool_lost_durability"), ToolVariable.CURRENT_DAMAGE.getLoader());
       ToolVariable.register(getResource("tool_stat"), ToolStatVariable.LOADER);
       ToolVariable.register(getResource("stat_multiplier"), StatMultiplierVariable.LOADER);
-      ToolVariable.register(getResource("mod_data"), ModDataVariable.LOADER);
+      ToolVariable.register(getResource("capacity"), CapacityVariable.LOADER);
       ToolVariable.register(getResource("modifier_level"), ModifierLevelVariable.LOADER);
       ToolVariable.register(getResource("fluid_amount"), FluidAmountVariable.LOADER);
       ToolVariable.register(getResource("tank_capacity"), TankCapacityVariable.LOADER);

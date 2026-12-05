@@ -95,10 +95,8 @@ public class OverslimeModifier extends DurabilityShieldModifier implements ToolS
     return amount;
   }
 
-  /** @deprecated use {@link OverslimeModule#getCapacity(ToolStackView)} */
-  @Deprecated
   @Override
-  public int getShieldCapacity(ToolStackView tool, ModifierEntry modifier) {
+  public int getCapacity(ToolStackView tool, ModifierEntry modifier) {
     return OverslimeModule.getCapacity(tool);
   }
 

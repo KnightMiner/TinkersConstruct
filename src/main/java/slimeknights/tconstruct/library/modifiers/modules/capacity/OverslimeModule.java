@@ -8,7 +8,6 @@ import slimeknights.tconstruct.library.modifiers.hook.special.CapacityBarHook;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stat.FloatToolStat;
 import slimeknights.tconstruct.library.tools.stat.ModifierStatsBuilder;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
@@ -21,7 +20,7 @@ import java.util.List;
  * Module implementing overslime and overslime helpers.
  * TODO 1.21: register as a singleton loader and migrate OverslimeModifier to JSON.
  */
-public class OverslimeModule extends CapacityBarHook.PersistentDataCapacityBar {
+public class OverslimeModule extends CapacityBarHook.ModifierKey {
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<OverslimeModule>defaultHooks(ModifierHooks.CAPACITY_BAR);
   /** Singleton instance */
   public static final OverslimeModule INSTANCE = new OverslimeModule();
@@ -41,19 +40,6 @@ public class OverslimeModule extends CapacityBarHook.PersistentDataCapacityBar {
   @Override
   public List<ModuleHook<?>> getDefaultHooks() {
     return DEFAULT_HOOKS;
-  }
-
-  /**
-   * Sets the shield, bypassing the capacity.
-   * @param persistentData  Persistent data
-   * @param amount          Amount to set
-   */
-  public void setAmountRaw(ModDataNBT persistentData, int amount) {
-    if (amount <= 0) {
-      persistentData.remove(key);
-    } else {
-      persistentData.putInt(key, amount);
-    }
   }
 
   /** Gets the overslime capacity on the tool */

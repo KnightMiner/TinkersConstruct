@@ -15,7 +15,7 @@ import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import javax.annotation.Nullable;
 
 /** Standard capacity bar implementation which scales through modifier level */
-public class CapacityBarModule extends CapacityBarHook.PersistentDataCapacityBar implements ModifierModule {
+public class CapacityBarModule extends CapacityBarHook.ModifierKey implements ModifierModule {
   public static final RecordLoadable<CapacityBarModule> LOADER = RecordLoadable.create(
     ContextKey.ID.requiredField(),
     LevelingInt.LOADABLE.directField(m -> m.capacity),
@@ -33,7 +33,7 @@ public class CapacityBarModule extends CapacityBarHook.PersistentDataCapacityBar
 
   /** Constructor for datagen */
   public CapacityBarModule(LevelingInt capacity, @Nullable INumericToolStat<?> multiplier) {
-    this(ModifierId.EMPTY, capacity, multiplier);
+    this(ModifierId.EMPTY.id(), capacity, multiplier);
   }
 
   @Override
@@ -45,7 +45,7 @@ public class CapacityBarModule extends CapacityBarHook.PersistentDataCapacityBar
   public int getCapacity(ToolStackView tool, ModifierEntry entry) {
     int capacity = this.capacity.compute(entry.getEffectiveLevel());
     if (multiplier != null) {
-      capacity *= tool.getMultiplier(multiplier);
+      return (int) (capacity * tool.getMultiplier(multiplier));
     }
     return capacity;
   }

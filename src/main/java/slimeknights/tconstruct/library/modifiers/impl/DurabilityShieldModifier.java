@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.IncrementalModifierEntry;
 import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
@@ -13,13 +14,12 @@ import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.modifiers.hook.behavior.ToolDamageModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.display.DurabilityDisplayModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.special.CapacityBarHook;
-import slimeknights.tconstruct.library.modifiers.modules.capacity.CapacityBarModule;
 import slimeknights.tconstruct.library.modifiers.modules.capacity.CapacityBarValidator;
 import slimeknights.tconstruct.library.modifiers.modules.capacity.DurabilityShieldModule;
-import slimeknights.tconstruct.library.modifiers.modules.capacity.OverslimeModule;
 import slimeknights.tconstruct.library.module.ModuleHookMap.Builder;
+import slimeknights.tconstruct.library.tools.component.CollectionComponent;
+import slimeknights.tconstruct.library.tools.component.ResourceMap;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 
 import javax.annotation.Nullable;
 
@@ -60,63 +60,35 @@ public abstract class DurabilityShieldModifier extends Modifier implements Capac
 
   /** Gets the key to use for teh shield */
   protected ResourceLocation getShieldKey() {
-    return id();
-  }
-
-  /** @deprecated use {@link #getAmount(ToolStackView)} */
-  @Deprecated
-  public int getShield(ToolStackView tool) {
-    return tool.getPersistentData().getInt(getShieldKey());
+    return id().id();
   }
 
   @Override
   public int getAmount(ToolStackView tool) {
-    return getShield(tool);
+    return ResourceMap.get(tool, TinkerData.MODIFIER_CAPACITY).getOrDefault(getShieldKey(), 0);
   }
 
   @Override
-  public int getCapacity(ToolStackView tool, ModifierEntry entry) {
-    return getShieldCapacity(tool, entry);
-  }
-
-  /**
-   * Gets the capacity of the shield for the given tool.
-   * @deprecated use {@link CapacityBarHook#getCapacity(ToolStackView, ModifierEntry)}. Overriding is okay though you really should migrate to {@link CapacityBarModule} or alike.
-   */
-  @Deprecated
-  public abstract int getShieldCapacity(ToolStackView tool, ModifierEntry modifier);
-
-  /**
-   * Sets the shield, bypassing the capacity
-   * @param persistentData  Persistent data
-   * @param amount          Amount to set
-   * @deprecated use {@link OverslimeModule#setAmountRaw(ModDataNBT, int)}. For non-overslime usages, this currently has no migration.
-   */
-  @Deprecated
-  public void setShield(ModDataNBT persistentData, int amount) {
-    persistentData.putInt(getShieldKey(), Math.max(amount, 0));
-  }
-
-  /**
-   * Sets the shield on a tool.
-   * @deprecated use {@link #setAmount(ToolStackView, ModifierEntry, int)}
-   */
-  @Deprecated
-  public void setShield(ToolStackView tool, ModifierEntry modifier, int amount) {
-    setShield(tool.getPersistentData(), Math.min(amount, getShieldCapacity(tool, modifier)));
+  public void setAmount(ToolStackView tool, ModifierEntry modifier, int amount) {
+    ResourceLocation id = getShieldKey();
+    if (amount == 0) {
+      ResourceMap.remove(tool, TinkerData.MODIFIER_CAPACITY, id);
+    } else {
+      ResourceMap.put(tool, TinkerData.MODIFIER_CAPACITY, id, amount);
+    }
   }
 
   @Override
-  public void setAmount(ToolStackView tool, ModifierEntry entry, int amount) {
-    setShield(tool, entry, amount);
-  }
-
-  /**
-   * Adds the given amount to the current shield.
-   * @deprecated use {@link #addAmount(ToolStackView, ModifierEntry, int)}
-   */
-  @Deprecated
-  protected void addShield(ToolStackView tool, ModifierEntry modifier, int amount) {
-    setShield(tool, modifier, amount + getAmount(tool));
+  public void addAmount(ToolStackView tool, ModifierEntry modifier, int amount) {
+    if (amount != 0) {
+      ResourceMap<Integer> map = ResourceMap.get(tool, TinkerData.MODIFIER_CAPACITY);
+      ResourceLocation id = getShieldKey();
+      int newAmount = amount + map.getOrDefault(id, 0);
+      if (newAmount == 0) {
+        CollectionComponent.set(tool, TinkerData.MODIFIER_CAPACITY, map.without(id));
+      } else {
+        tool.set(TinkerData.MODIFIER_CAPACITY, map.with(id, newAmount));
+      }
+    }
   }
 }

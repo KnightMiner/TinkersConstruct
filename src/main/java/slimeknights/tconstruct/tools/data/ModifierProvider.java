@@ -90,8 +90,7 @@ import slimeknights.tconstruct.library.json.variable.power.EntityPowerVariable;
 import slimeknights.tconstruct.library.json.variable.power.PersistentDataPowerVariable;
 import slimeknights.tconstruct.library.json.variable.protection.EntityProtectionVariable;
 import slimeknights.tconstruct.library.json.variable.stat.EntityConditionalStatVariable;
-import slimeknights.tconstruct.library.json.variable.tool.ModDataSource;
-import slimeknights.tconstruct.library.json.variable.tool.ModDataVariable;
+import slimeknights.tconstruct.library.json.variable.tool.CapacityVariable;
 import slimeknights.tconstruct.library.json.variable.tool.StatMultiplierVariable;
 import slimeknights.tconstruct.library.json.variable.tool.ToolStatVariable;
 import slimeknights.tconstruct.library.json.variable.tool.ToolVariable;
@@ -650,7 +649,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       // boost velocity from charge
       .addModule(ConditionalStatModule.stat(ToolStats.VELOCITY)
         .formula()
-        .customVariable("charge", new ModDataVariable(ModifierIds.warCharge, ModDataSource.PERSISTENT))
+        .customVariable("charge", new CapacityVariable(ModifierIds.warCharge))
         // gain 0.01 velocity per block mined, up to 25% velocity from 25 blocks
         .constant(0.01f).multiply()
         .variable(MULTIPLIER).multiply()
@@ -1289,11 +1288,12 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       .addModule(StatBoostModule.add(ToolStats.ARMOR_TOUGHNESS).eachLevel(1));
     buildModifier(ModifierIds.overshield).addModule(new OvershieldModule(LevelingValue.eachLevel(1.25f), LevelingInt.eachLevel(2)));
     ModifierId overslime = TinkerModifiers.overslime.id();
+    ToolVariable overslimeVariable = new CapacityVariable(overslime);
     buildModifier(ModifierIds.overwield).priority(75) // run later than other conditionals
       // small tools consume 1 per mining operation
       .addModule(ConditionalMiningSpeedModule.builder().percent().toolItem(ItemPredicate.tag(TinkerTags.Items.BROAD_TOOLS).inverted())
         .formula()
-        .customVariable("overslime", new ModDataVariable(overslime, ModDataSource.PERSISTENT))
+        .customVariable("overslime", overslimeVariable)
         .variable(LEVEL).min() // must have 1 overslime per level
         .constant(0.2f).multiply() // +20% per level, effectively grants +6 mining speed when base is 30
         .constant(1).add() // want 120%, not 20% when we apply it
@@ -1305,7 +1305,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       // broad tools consume 5 per mining operation, same amount consumed with AOE
       .addModule(ConditionalMiningSpeedModule.builder().percent().toolTag(TinkerTags.Items.BROAD_TOOLS)
         .formula()
-        .customVariable("overslime", new ModDataVariable(overslime, ModDataSource.PERSISTENT))
+        .customVariable("overslime", overslimeVariable)
         .constant(5).variable(LEVEL).multiply().min() // must have 5 overslime per level
         .constant(5).divide() // scale between 0 and 5
         .constant(0.2f).multiply()
@@ -1317,7 +1317,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       .addModule(AttributeModule.builder(Attributes.ATTACK_SPEED, Operation.ADD_MULTIPLIED_TOTAL)
         .slots(EquipmentSlot.MAINHAND)
         .formula()
-        .customVariable("overslime", new ModDataVariable(overslime, ModDataSource.PERSISTENT))
+        .customVariable("overslime", overslimeVariable)
         .variable(LEVEL).min() // must have 1 overslime per level
         .constant(0.15f).multiply()
         .build()
@@ -1326,7 +1326,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       // ranged: +6% velocity and drawspeed
       .addModule(ConditionalStatModule.stat(ToolStats.VELOCITY)
         .formula()
-        .customVariable("overslime", new ModDataVariable(overslime, ModDataSource.PERSISTENT))
+        .customVariable("overslime", overslimeVariable)
         .variable(LEVEL).min() // must have 1 overslime per level
         .constant(0.06f).multiply()
         .variable(MULTIPLIER).multiply()
@@ -1334,7 +1334,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
         .build())
       .addModule(ConditionalStatModule.stat(ToolStats.DRAW_SPEED)
         .formula()
-        .customVariable("overslime", new ModDataVariable(overslime, ModDataSource.PERSISTENT))
+        .customVariable("overslime", overslimeVariable)
         .variable(LEVEL).min() // must have 1 overslime per level
         .constant(0.06f).multiply()
         .variable(MULTIPLIER).multiply()
