@@ -1,8 +1,10 @@
 package slimeknights.tconstruct.common.data;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
@@ -19,13 +21,13 @@ import java.util.function.Supplier;
 /** Handles creating fake registry entries to datagen entries based on other mods */
 public class FakeRegistryEntry {
   /** Creates a dummy registry entry */
-  @SuppressWarnings("deprecation")
-  private static <T> T getOrCreate(Registry<T> registry, ResourceLocation id, Supplier<T> constructor) {
+  @SuppressWarnings({"deprecation", "unchecked"})
+  private static <T extends R, R> T getOrCreate(Registry<R> registry, ResourceLocation id, Supplier<T> constructor) {
     if (!registry.containsKey(id)) {
       ((MappedRegistry<?>) registry).unfreeze();
       return Registry.register(registry, id, constructor.get());
     }
-    return Objects.requireNonNull(registry.get(id));
+    return (T) Objects.requireNonNull(registry.get(id));
   }
 
   /** Creates a dummy registry entry */
@@ -59,5 +61,10 @@ public class FakeRegistryEntry {
       EntityType.Builder.of((type, level) -> {
         throw new UnsupportedOperationException("Cannot create instance of fake entity");
       }, MobCategory.MISC).build(id.toString()));
+  }
+
+  /** Gets or creates a fake component with the given codec to serialize */
+  public static <T> DataComponentType<T> component(ResourceLocation id, Codec<T> codec) {
+    return getOrCreate(BuiltInRegistries.DATA_COMPONENT_TYPE, id, () -> DataComponentType.<T>builder().persistent(codec).build());
   }
 }

@@ -3,7 +3,9 @@ package slimeknights.tconstruct.library.recipe.modifiers.adding.variant;
 import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
-import slimeknights.mantle.data.registry.NamedComponentRegistry;
+import slimeknights.mantle.data.loadable.record.RecordLoadable;
+import slimeknights.mantle.data.loadable.record.SingletonLoader;
+import slimeknights.mantle.data.registry.GenericLoaderRegistry;
 import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.client.materials.MaterialTooltipCache;
 import slimeknights.tconstruct.library.materials.MaterialVariant;
@@ -16,15 +18,16 @@ import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 /** Formats variant data on a tool. Used in {@link slimeknights.tconstruct.library.modifiers.modules.display.ModifierVariantNameModule}. */
-@FunctionalInterface
-public interface VariantFormatter {
+public interface VariantFormatter extends GenericLoaderRegistry.IHaveLoader {
   /** Loader instance */
-  NamedComponentRegistry<VariantFormatter> LOADER = new NamedComponentRegistry<>("Unknown variant formatter");
+  GenericLoaderRegistry<VariantFormatter> LOADER = new GenericLoaderRegistry<>("Variant formatter", true);
 
   /** Formats the variant on the tool. Returns null if there is no variant */
   @Nullable
   Component format(DataComponentHolder tool, ModifierHolder modifier);
 
+  @Override
+  RecordLoadable<? extends VariantFormatter> getLoader();
 
   /* Instances */
 
@@ -39,7 +42,12 @@ public interface VariantFormatter {
 
   /** Creates a formatter for a modifier map */
   static <T> ModifierMapFormatter<T> modifierMap(Supplier<DataComponentType<ResourceMap<T>>> component, BiFunction<ModifierHolder, T, Component> formatter) {
-    return new ModifierMapFormatter<T>() {
+    return SingletonLoader.singleton(loader -> new ModifierMapFormatter<>() {
+      @Override
+      public RecordLoadable<? extends VariantFormatter> getLoader() {
+        return loader;
+      }
+
       @Override
       public DataComponentType<ResourceMap<T>> component() {
         return component.get();
@@ -49,7 +57,7 @@ public interface VariantFormatter {
       public Component format(ModifierHolder modifier, T value) {
         return formatter.apply(modifier, value);
       }
-    };
+    });
   }
 
   /** Helper for variant formatting data from a modifier map */

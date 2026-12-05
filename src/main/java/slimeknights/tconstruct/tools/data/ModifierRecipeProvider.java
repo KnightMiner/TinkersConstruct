@@ -1,5 +1,7 @@
 package slimeknights.tconstruct.tools.data;
 
+import com.mojang.serialization.Codec;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.resources.ResourceLocation;
@@ -18,6 +20,7 @@ import net.neoforged.neoforge.common.crafting.CompoundIngredient;
 import net.neoforged.neoforge.common.crafting.DifferenceIngredient;
 import net.neoforged.neoforge.common.crafting.IntersectionIngredient;
 import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.crafting.FluidIngredient;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.datagen.MantleTags;
 import slimeknights.mantle.fluid.MantleFluids;
@@ -26,11 +29,11 @@ import slimeknights.mantle.recipe.data.ItemNameIngredient;
 import slimeknights.mantle.recipe.helper.ItemOutput;
 import slimeknights.mantle.recipe.helper.SimpleFinishedRecipe;
 import slimeknights.mantle.recipe.ingredient.EntityIngredient;
-import slimeknights.mantle.recipe.ingredient.FluidContainerIngredient;
-import slimeknights.mantle.recipe.ingredient.FluidIngredient;
 import slimeknights.mantle.recipe.ingredient.SizedIngredient;
+import slimeknights.mantle.recipe.ingredient.item.FluidContainerIngredient;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.data.BaseRecipeProvider;
+import slimeknights.tconstruct.common.data.FakeRegistryEntry;
 import slimeknights.tconstruct.common.recipe.LoadableFinishedRecipe;
 import slimeknights.tconstruct.common.registration.object.GeodeItemObject.BudSize;
 import slimeknights.tconstruct.fluids.TinkerFluids;
@@ -54,7 +57,7 @@ import slimeknights.tconstruct.library.recipe.modifiers.adding.MultilevelIncreme
 import slimeknights.tconstruct.library.recipe.modifiers.adding.MultilevelModifierRecipeBuilder;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.OverslimeModifierRecipeBuilder;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.SwappableModifierRecipeBuilder;
-import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableInteger;
+import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableDataComponent;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableMaterial;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableSlotType;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableString;
@@ -63,6 +66,7 @@ import slimeknights.tconstruct.library.recipe.tinkerstation.repairing.ModifierRe
 import slimeknights.tconstruct.library.recipe.worktable.ModifierSetWorktableRecipeBuilder;
 import slimeknights.tconstruct.library.tools.SlotType;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.shared.TinkerCommons;
 import slimeknights.tconstruct.shared.TinkerMaterials;
 import slimeknights.tconstruct.shared.block.SlimeType;
@@ -1801,11 +1805,11 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
     IJsonPredicate<ModifierId> blacklist = ModifierPredicate.tag(TinkerTags.Modifiers.INVISIBLE_INK_BLACKLIST).inverted();
     ModifierSetWorktableRecipeBuilder.setAdding(TinkerData.INVISIBLE_MODIFIERS)
                                      .modifierPredicate(blacklist)
-                                     .addInput(FluidContainerIngredient.fromIngredient(TinkerFluids.skySlime.ingredient(FluidValues.BOTTLE), Ingredient.of(TinkerFluids.slimeBottle.get(SlimeType.SKY))))
+                                     .input(FluidContainerIngredient.withDisplay(TinkerFluids.skySlime.ingredient(), FluidValues.BOTTLE, TinkerFluids.slimeBottle.get(SlimeType.SKY)))
                                      .save(consumer, location(worktableFolder + "invisible_ink_adding"));
     ModifierSetWorktableRecipeBuilder.setRemoving(TinkerData.INVISIBLE_MODIFIERS)
                                      .modifierPredicate(blacklist)
-                                     .addInput(FluidContainerIngredient.fromIngredient(FluidIngredient.of(Fluids.MILK, FluidType.BUCKET_VOLUME), Ingredient.of(Items.MILK_BUCKET)))
+                                     .input(FluidContainerIngredient.withDisplay(FluidIngredient.tag(Fluids.MILK), FluidType.BUCKET_VOLUME, Items.MILK_BUCKET))
                                      .save(consumer, location(worktableFolder + "invisible_ink_removing"));
 
     // swapping hands
@@ -1857,8 +1861,9 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
                          .saveSalvage(topConsumer, prefix(ModifierIds.theOneProbe, compatSalvage))
                          .save(topConsumer, prefix(ModifierIds.theOneProbe, compatFolder));
     Consumer<FinishedRecipe> headlightConsumer = withCondition(consumer, modLoaded("headlight"));
+    DataComponentType<Integer> headlightComponent = FakeRegistryEntry.component(ModIds.HEADLIGHT_COMPONENT, Codec.INT);
     BiConsumer<Ingredient,Integer> headlight = (ingredient, light) -> {
-      SwappableModifierRecipeBuilder builder = SwappableModifierRecipeBuilder.modifier(ModifierIds.headlight, new SwappableInteger(light));
+      SwappableModifierRecipeBuilder builder = SwappableModifierRecipeBuilder.modifier(ModifierIds.headlight, new SwappableDataComponent<>(headlightComponent, light));
       builder.setTools(TinkerTags.Items.HELMETS)
         .input(Items.LEATHER)
         .input(ingredient)

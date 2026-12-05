@@ -1,6 +1,8 @@
 package slimeknights.tconstruct.tools.data;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.data.PackOutput;
 import net.minecraft.sounds.SoundEvents;
@@ -54,6 +56,7 @@ import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.common.TinkerDamageTypes;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.TinkerTags.Modifiers;
+import slimeknights.tconstruct.common.data.FakeRegistryEntry;
 import slimeknights.tconstruct.common.data.advancement.AdvancementIds;
 import slimeknights.tconstruct.library.TinkerAttributes;
 import slimeknights.tconstruct.library.TinkerData;
@@ -121,6 +124,7 @@ import slimeknights.tconstruct.library.modifiers.modules.build.ModifierRequireme
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierSlotModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierTraitModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RarityModule;
+import slimeknights.tconstruct.library.modifiers.modules.build.RemoveComponentModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.SetStatModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.StatBoostModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.StatCopyModule;
@@ -164,8 +168,8 @@ import slimeknights.tconstruct.library.modifiers.util.ModifierLevelDisplay;
 import slimeknights.tconstruct.library.modifiers.util.ModifierLevelDisplay.UniqueForLevels;
 import slimeknights.tconstruct.library.modifiers.util.ModifierTooltip;
 import slimeknights.tconstruct.library.modifiers.util.ModifierTooltip.ShowInTooltips;
+import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.ArgumentVariantFormatter;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableSlotType;
-import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.VariantFormatter;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 import slimeknights.tconstruct.library.tools.SlotType;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
@@ -179,6 +183,7 @@ import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
 import slimeknights.tconstruct.library.tools.stack.ToolContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.shared.TinkerCommons;
 import slimeknights.tconstruct.shared.block.SlimeType;
 import slimeknights.tconstruct.tools.TinkerItemAbilities;
@@ -192,7 +197,6 @@ import slimeknights.tconstruct.tools.modules.CraftCountModule;
 import slimeknights.tconstruct.tools.modules.DamageOnUnequipModule;
 import slimeknights.tconstruct.tools.modules.FovModule;
 import slimeknights.tconstruct.tools.modules.FovModule.FovAction;
-import slimeknights.tconstruct.tools.modules.HeadlightModule;
 import slimeknights.tconstruct.tools.modules.MeltingModule;
 import slimeknights.tconstruct.tools.modules.OvergrowthModule;
 import slimeknights.tconstruct.tools.modules.ReduceEffectOnUnequipModule;
@@ -444,11 +448,12 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
     buildModifier(ModifierIds.nearsighted).addModule(new FovModule(LevelingValue.eachLevel(0.05f), FovAction.INCREASE));
     // compat
     buildModifier(ModifierIds.theOneProbe, modLoaded("theoneprobe")).levelDisplay(ModifierLevelDisplay.NO_LEVELS).addModule(TheOneProbeModule.INSTANCE);
+    DataComponentType<Integer> headlightComponent = FakeRegistryEntry.component(ModIds.HEADLIGHT_COMPONENT, Codec.INT);
     buildModifier(ModifierIds.headlight, modLoaded("headlight"))
       .levelDisplay(ModifierLevelDisplay.NO_LEVELS)
-      .addModule(ModifierVariantColorModule.INTEGER)
-      .addModule(new ModifierVariantNameModule(VariantFormatter.INTEGER))
-      .addModule(new HeadlightModule(10));
+      .addModule(new ModifierVariantColorModule(headlightComponent))
+      .addModule(new ModifierVariantNameModule(new ArgumentVariantFormatter(headlightComponent)))
+      .addModule(new RemoveComponentModule(headlightComponent));
 
     // harvest
     buildModifier(ModifierIds.haste)
@@ -630,7 +635,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       .addModule(InventoryMenuModule.ANY);
     buildModifier(ModifierIds.crystalshot).priority(50) // after bulk quiver
       .levelDisplay(ModifierLevelDisplay.NO_LEVELS)
-      .addModule(ModifierVariantColorModule.STRING)
+      .addModule(new ModifierVariantColorModule(TinkerData.MODIFIER_STRING))
       .addModule(new InfinityModule(TinkerTools.crystalshotItem.toStack(), CrystalshotItem.TAG_VARIANT,  4, true));
     buildModifier(ModifierIds.barebow)
       .levelDisplay(ModifierLevelDisplay.NO_LEVELS)

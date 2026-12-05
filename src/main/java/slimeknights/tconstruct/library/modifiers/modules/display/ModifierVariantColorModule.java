@@ -1,15 +1,12 @@
 package slimeknights.tconstruct.library.modifiers.modules.display;
 
-import lombok.RequiredArgsConstructor;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import slimeknights.mantle.client.ResourceColorManager;
-import slimeknights.mantle.data.loadable.mapping.SimpleRecordLoadable;
-import slimeknights.mantle.data.loadable.primitive.EnumLoadable;
+import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
-import slimeknights.mantle.registration.holder.DeferredDataComponent;
-import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.display.DisplayNameModifierHook;
@@ -21,20 +18,21 @@ import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Module that colors the display name based on the variant.
+ * @param component  Component to fetch from the tool. Needs to be either {@link ResourceMap} or have a reasonable {@link Object#toString()}.
  * @see ModifierVariantNameModule
  * @see MaterialVariantColorModule
  */
-@RequiredArgsConstructor
-public enum ModifierVariantColorModule implements ModifierModule, DisplayNameModifierHook {
-  STRING(TinkerData.MODIFIER_STRING),
-  INTEGER(TinkerData.MODIFIER_INTEGER);
-
-  private final DeferredDataComponent<? extends ResourceMap<?>> component;
-  public static final RecordLoadable<ModifierVariantColorModule> LOADER = new SimpleRecordLoadable<>(new EnumLoadable<>(ModifierVariantColorModule.class), "component");
+public record ModifierVariantColorModule(DataComponentType<?> component) implements ModifierModule, DisplayNameModifierHook {
+  public static final RecordLoadable<ModifierVariantColorModule> LOADER = RecordLoadable.create(Loadables.DATA_COMPONENT_TYPE.requiredField("component", ModifierVariantColorModule::component), ModifierVariantColorModule::new);
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<ModifierVariantColorModule>defaultHooks(ModifierHooks.DISPLAY_NAME);
+
+  public ModifierVariantColorModule(Supplier<? extends DataComponentType<?>> component) {
+    this(component.get());
+  }
 
   @Override
   public List<ModuleHook<?>> getDefaultHooks() {
@@ -48,7 +46,10 @@ public enum ModifierVariantColorModule implements ModifierModule, DisplayNameMod
 
   @Override
   public Component getDisplayName(ToolStackView tool, ModifierEntry entry, Component name, @Nullable RegistryAccess access) {
-    Object variant = tool.getOrDefault(component, ResourceMap.empty()).get(entry.id());
+    Object variant = tool.get(component);
+    if (variant instanceof ResourceMap<?> map) {
+      variant = map.get(entry.id());
+    }
     if (variant != null) {
       TextColor color = ResourceColorManager.getOrNull(entry.getModifier().getTranslationKey() + '.' + variant);
       if (color != null) {

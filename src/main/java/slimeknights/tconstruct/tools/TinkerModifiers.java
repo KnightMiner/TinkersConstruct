@@ -115,6 +115,7 @@ import slimeknights.tconstruct.library.modifiers.modules.build.ModifierRequireme
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierSlotModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierTraitModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RarityModule;
+import slimeknights.tconstruct.library.modifiers.modules.build.RemoveComponentModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.SetStatModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.StatBoostModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.StatCopyModule;
@@ -161,6 +162,8 @@ import slimeknights.tconstruct.library.modifiers.modules.technical.ArmorLevelMod
 import slimeknights.tconstruct.library.modifiers.util.ModifierDeferredRegister;
 import slimeknights.tconstruct.library.modifiers.util.ModifierLevelDisplay;
 import slimeknights.tconstruct.library.module.ModuleHookMap;
+import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.ArgumentVariantFormatter;
+import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableDataComponent;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableInteger;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableMaterial;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableSlotType;
@@ -210,7 +213,6 @@ import slimeknights.tconstruct.tools.modules.ClearEffectOnUnequipModule;
 import slimeknights.tconstruct.tools.modules.CraftCountModule;
 import slimeknights.tconstruct.tools.modules.DamageOnUnequipModule;
 import slimeknights.tconstruct.tools.modules.FovModule;
-import slimeknights.tconstruct.tools.modules.HeadlightModule;
 import slimeknights.tconstruct.tools.modules.MeltingModule;
 import slimeknights.tconstruct.tools.modules.OvergrowthModule;
 import slimeknights.tconstruct.tools.modules.ReduceEffectOnUnequipModule;
@@ -495,6 +497,7 @@ public final class TinkerModifiers extends TinkerModule {
       ModifierModule.LOADER.register(getResource("volatile_flag"), VolatileFlagModule.LOADER);
       ModifierModule.LOADER.register(getResource("volatile_int"), VolatileIntModule.LOADER);
       ModifierModule.LOADER.register(getResource("volatile_float"), VolatileFloatModule.LOADER);
+      ModifierModule.LOADER.register(getResource("remove_component"), RemoveComponentModule.LOADER);
       // combat
       ModifierModule.LOADER.register(getResource("conditional_melee_damage"), ConditionalMeleeDamageModule.LOADER);
       ModifierModule.LOADER.register(getResource("conditional_power"), ConditionalPowerModule.LOADER);
@@ -637,7 +640,6 @@ public final class TinkerModifiers extends TinkerModule {
       ModifierModule.LOADER.register(getResource("banner"), BannerModule.LOADER);
       // compat
       ModifierModule.LOADER.register(getResource("the_one_probe"), TheOneProbeModule.INSTANCE.getLoader());
-      ModifierModule.LOADER.register(getResource("headlight"), HeadlightModule.LOADER);
 
       // modifier predicates
       ModifierPredicate.LOADER.register(getResource("single"), SingleModifierPredicate.LOADER);
@@ -648,11 +650,13 @@ public final class TinkerModifiers extends TinkerModule {
       SwappableVariant.LOADER.register(getResource("integer"), SwappableInteger.LOADER);
       SwappableVariant.LOADER.register(getResource("material"), SwappableMaterial.LOADER);
       SwappableVariant.LOADER.register(getResource("slot_type"), SwappableSlotType.LOADER);
+      SwappableVariant.LOADER.register(getResource("component"), SwappableDataComponent.LOADER);
       // variant formatters
-      VariantFormatter.LOADER.register(getResource("string"), VariantFormatter.STRING);
-      VariantFormatter.LOADER.register(getResource("integer"), VariantFormatter.INTEGER);
-      VariantFormatter.LOADER.register(getResource("material"), VariantFormatter.MATERIAL);
-      VariantFormatter.LOADER.register(getResource("slot_type"), VariantFormatter.SLOT_TYPE);
+      VariantFormatter.LOADER.register(getResource("string"), VariantFormatter.STRING.getLoader());
+      VariantFormatter.LOADER.register(getResource("integer"), VariantFormatter.INTEGER.getLoader());
+      VariantFormatter.LOADER.register(getResource("material"), VariantFormatter.MATERIAL.getLoader());
+      VariantFormatter.LOADER.register(getResource("slot_type"), VariantFormatter.SLOT_TYPE.getLoader());
+      VariantFormatter.LOADER.register(getResource("argument"), ArgumentVariantFormatter.LOADER);
 
 
       // variables
