@@ -3733,6 +3733,8 @@
   "tool_stat.tconstruct.attack_damage.description": "Base value for melee attack damage calculations.\nThe end result depends on the tool itself and the other components used.",
   "tool_stat.tconstruct.sweeping_edge": "Sweeping Damage",
   "tool_stat.tconstruct.sweeping_edge.description": "Percentage of base damage applied to targets of sweep attacks.",
+  "tool_stat.tconstruct.experience_boost": "Experience Boost",
+  "tool_stat.tconstruct.experience_boost.description": "Boost to the percentage of experience gained when using this tool.",
 
   "stat.tconstruct.plating": "Plating",
   "stat.tconstruct.plating_armor": "Armor Plating",

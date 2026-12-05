@@ -9,7 +9,6 @@ import slimeknights.tconstruct.library.tools.component.ModifierSlots;
 import slimeknights.tconstruct.library.tools.component.StatMultipliers;
 import slimeknights.tconstruct.library.tools.component.StatValues;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.nbt.IModDataView;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 
@@ -77,11 +76,6 @@ public interface ToolStackView extends ToolContext, MutableDataComponentHolder {
   @Override
   default ModDataNBT getPersistentData() {
     return new ModDataNBT();
-  }
-
-  @Deprecated(forRemoval = true)
-  default IModDataView getVolatileData() {
-    return IModDataView.EMPTY;
   }
 
 
