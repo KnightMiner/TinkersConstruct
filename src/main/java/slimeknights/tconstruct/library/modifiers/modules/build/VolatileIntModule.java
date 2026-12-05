@@ -30,7 +30,7 @@ import java.util.List;
 /**
  * Module that just sets a integer on a tool to the given value
  * @see slimeknights.tconstruct.library.tools.definition.module.build.VolatileIntModule
- * @see VolatileFloatModule
+ * @see ProjectileFloatModule
  * @see VolatileDataModule
  */
 public record VolatileIntModule(ResourceLocation flag, LevelingInt value, ModifierCondition<ToolContext> condition) implements VolatileDataModifierHook, ProjectileShootModifierHook, ModifierModule, ConditionalModule<ToolContext> {

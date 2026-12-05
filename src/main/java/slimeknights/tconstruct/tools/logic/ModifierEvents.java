@@ -235,7 +235,7 @@ public class ModifierEvents {
     } else if (player != null) {
       ToolStack tool = Modifier.getHeldTool(player, ModifierLootingHandler.getLootingSlot(player));
       if (tool != null) {
-        multiplier += tool.getVolatileData().getFloat(EXPERIENCE);
+        multiplier += ConditionalStatModifierHook.getModifiedStat(tool, player, ToolStats.EXPERIENCE_BOOST);
       }
     }
     event.setDroppedExperience((int) (event.getDroppedExperience() * multiplier));

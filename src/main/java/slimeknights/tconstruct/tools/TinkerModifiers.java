@@ -114,6 +114,7 @@ import slimeknights.tconstruct.library.modifiers.modules.build.EnchantmentModule
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierRequirementsModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierSlotModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierTraitModule;
+import slimeknights.tconstruct.library.modifiers.modules.build.ProjectileFloatModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RarityModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RemoveComponentModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.SetStatModule;
@@ -123,7 +124,6 @@ import slimeknights.tconstruct.library.modifiers.modules.build.SwappableSlotModu
 import slimeknights.tconstruct.library.modifiers.modules.build.SwappableToolTraitsModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.VolatileDataModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.VolatileFlagModule;
-import slimeknights.tconstruct.library.modifiers.modules.build.VolatileFloatModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.VolatileIntModule;
 import slimeknights.tconstruct.library.modifiers.modules.capacity.CapacityBarModule;
 import slimeknights.tconstruct.library.modifiers.modules.capacity.DamageToCapacityModule;
@@ -494,7 +494,7 @@ public final class TinkerModifiers extends TinkerModule {
       ModifierModule.LOADER.register(getResource("volatile_data"), VolatileDataModule.LOADER);
       ModifierModule.LOADER.register(getResource("volatile_flag"), VolatileFlagModule.LOADER);
       ModifierModule.LOADER.register(getResource("volatile_int"), VolatileIntModule.LOADER);
-      ModifierModule.LOADER.register(getResource("volatile_float"), VolatileFloatModule.LOADER);
+      ModifierModule.LOADER.register(getResource("projectile_float"), ProjectileFloatModule.LOADER);
       ModifierModule.LOADER.register(getResource("remove_component"), RemoveComponentModule.LOADER);
       // combat
       ModifierModule.LOADER.register(getResource("conditional_melee_damage"), ConditionalMeleeDamageModule.LOADER);

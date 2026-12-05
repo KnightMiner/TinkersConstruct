@@ -30,7 +30,7 @@ import java.util.List;
  * Module that just sets a boolean flag to true on a tool.
  * @see slimeknights.tconstruct.library.tools.definition.module.build.VolatileFlagModule
  * @see VolatileIntModule
- * @see VolatileFloatModule
+ * @see ProjectileFloatModule
  * @see VolatileDataModule
  */
 public record VolatileFlagModule(ResourceLocation flag, ModifierCondition<ToolContext> condition) implements VolatileDataModifierHook, ProjectileShootModifierHook, ModifierModule, ConditionalModule<ToolContext> {

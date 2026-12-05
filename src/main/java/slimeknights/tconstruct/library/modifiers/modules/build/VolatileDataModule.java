@@ -24,7 +24,6 @@ import java.util.function.Supplier;
  * @see slimeknights.tconstruct.library.tools.definition.module.build.VolatileDataModule
  * @see VolatileFlagModule
  * @see VolatileIntModule
- * @see VolatileFloatModule
  */
 public record VolatileDataModule(DataComponentPatch components, ModifierCondition<ToolContext> condition) implements VolatileDataModifierHook, ModifierModule, ConditionalModule<ToolContext> {
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<VolatileDataModule>defaultHooks(ModifierHooks.VOLATILE_DATA);
