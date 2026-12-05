@@ -19,6 +19,7 @@ import slimeknights.tconstruct.library.tools.context.ToolAttackContext;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
 import slimeknights.tconstruct.library.tools.definition.module.ToolModule;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
+import slimeknights.tconstruct.library.tools.stat.ToolStats;
 
 import java.util.List;
 
@@ -45,7 +46,7 @@ public record SweepWeaponAttack(LevelingValue ranges) implements MeleeHitToolHoo
 
   /** Gets the damage dealt by this tool, boosted properly by sweeping */
   public static float getSweepingDamage(ToolStackView tool, float baseDamage) {
-    float percent = tool.getVolatileData().getFloat(SWEEP_PERCENT);
+    float percent = tool.getStats().get(ToolStats.SWEEP_PERCENT);
     float sweepingDamage = 1;
     if (percent > 1) {
       sweepingDamage = baseDamage;

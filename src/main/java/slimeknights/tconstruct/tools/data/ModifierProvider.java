@@ -232,7 +232,6 @@ import slimeknights.tconstruct.tools.modules.combat.FreezingAttackModule;
 import slimeknights.tconstruct.tools.modules.combat.LifestealModule;
 import slimeknights.tconstruct.tools.modules.combat.SeveringModule;
 import slimeknights.tconstruct.tools.modules.combat.SpillingModule;
-import slimeknights.tconstruct.tools.modules.combat.SweepingEdgeModule;
 import slimeknights.tconstruct.tools.modules.cosmetic.BannerModule;
 import slimeknights.tconstruct.tools.modules.cosmetic.DyeModule;
 import slimeknights.tconstruct.tools.modules.cosmetic.EmbellishmentModule;
@@ -564,7 +563,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
         .variable(VALUE)
         .constant(2).variable(LEVEL).power() // 2^LEVEL
         .divide().build()); // FORCE / 2^LEVEL
-    buildModifier(ModifierIds.sweeping).addModule(new SweepingEdgeModule(LevelingValue.eachLevel(0.25f)));
+    buildModifier(ModifierIds.sweeping).addModule(StatBoostModule.add(ToolStats.SWEEP_PERCENT).eachLevel(0.25f));
 
     // damage boost
     // vanilla give +1, 1.5, 2, 2.5, 3, but that is low

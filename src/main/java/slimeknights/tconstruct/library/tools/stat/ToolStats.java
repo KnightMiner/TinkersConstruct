@@ -113,6 +113,8 @@ public class ToolStats {
   public static final FloatToolStat ATTACK_DAMAGE = register(new FloatToolStat(resourceId("attack_damage"), 0xFFD76464, 0, 0, 2048f, TinkerTags.Items.MELEE));
   /** Equivalent to the vanilla attack speed, which is effectively number of attacks per second. 4 is equal to any standard item */
   public static final FloatToolStat ATTACK_SPEED = register(new FloatToolStat(resourceId("attack_speed"), 0xFF8547CC, 1, 0, 1024f, TinkerTags.Items.MELEE_WEAPON));
+  /** Percentage of attack damage applied to additional targets in sweep attacks. */
+  public static final FloatToolStat SWEEP_PERCENT = register(new PercentToolStat(resourceId("sweeping_edge"), 0xFF888888, 0, 0, 1, TinkerTags.Items.SWORD));
 
   // harvest
   /** How fast the tool breaks blocks */
