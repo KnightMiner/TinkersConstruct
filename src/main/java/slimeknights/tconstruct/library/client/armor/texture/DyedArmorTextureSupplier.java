@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.library.client.armor.texture;
 
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import slimeknights.mantle.data.loadable.Loadables;
@@ -8,10 +9,9 @@ import slimeknights.mantle.data.loadable.common.ColorLoadable;
 import slimeknights.mantle.data.loadable.primitive.IntLoadable;
 import slimeknights.mantle.data.loadable.primitive.StringLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
-import slimeknights.tconstruct.library.TinkerData;
-import slimeknights.tconstruct.library.modifiers.ModifierId;
+import slimeknights.tconstruct.library.modifiers.ModifierHolder;
+import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
-import slimeknights.tconstruct.library.tools.component.ResourceMap;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 
 import javax.annotation.Nullable;
@@ -26,20 +26,20 @@ public class DyedArmorTextureSupplier implements ArmorTextureSupplier {
   public static final RecordLoadable<DyedArmorTextureSupplier> LOADER = RecordLoadable.create(
     Loadables.RESOURCE_LOCATION.requiredField("prefix", s -> s.prefix),
     StringLoadable.DEFAULT.defaultField("suffix", "", s -> s.suffix),
-    ModifierId.LOADABLE.defaultField("modifier", TinkerModifiers.dyed.id(), s -> s.modifier),
+    ModifierHolder.LOADABLE.defaultField("modifier", TinkerModifiers.dyed, s -> s.modifier),
     ColorLoadable.NO_ALPHA.nullableField("default_color", s -> s.alwaysRender ? s.defaultColor : null),
     IntLoadable.range(0, 15).defaultField("luminosity", 0, false, s -> s.luminosity),
     DyedArmorTextureSupplier::new);
 
   private final ResourceLocation prefix;
   private final String suffix;
-  private final ModifierId modifier;
+  private final ModifierHolder modifier;
   private final boolean alwaysRender;
   private final int defaultColor;
   private final int luminosity;
   private final TintedArmorTexture[] textures;
 
-  public DyedArmorTextureSupplier(ResourceLocation prefix, String suffix, ModifierId modifier, @Nullable Integer defaultColor, int luminosity) {
+  public DyedArmorTextureSupplier(ResourceLocation prefix, String suffix, ModifierHolder modifier, @Nullable Integer defaultColor, int luminosity) {
     this.prefix = prefix;
     this.suffix = suffix;
     this.modifier = modifier;
@@ -54,24 +54,24 @@ public class DyedArmorTextureSupplier implements ArmorTextureSupplier {
   }
 
   // TODO 1.21: cleanup constructor variants
-  public DyedArmorTextureSupplier(ResourceLocation prefix, ModifierId modifier, @Nullable Integer defaultColor, int luminosity) {
+  public DyedArmorTextureSupplier(ResourceLocation prefix, ModifierHolder modifier, @Nullable Integer defaultColor, int luminosity) {
     this(prefix, "", modifier, defaultColor, luminosity);
   }
 
-  public DyedArmorTextureSupplier(ResourceLocation prefix, ModifierId modifier, @Nullable Integer defaultColor) {
+  public DyedArmorTextureSupplier(ResourceLocation prefix, ModifierHolder modifier, @Nullable Integer defaultColor) {
     this(prefix, modifier, defaultColor, 0);
   }
 
-  public DyedArmorTextureSupplier(ResourceLocation base, String variant, ModifierId modifier, @Nullable Integer defaultColor) {
+  public DyedArmorTextureSupplier(ResourceLocation base, String variant, ModifierHolder modifier, @Nullable Integer defaultColor) {
     this(base.withSuffix(variant), modifier, defaultColor);
   }
 
   @Override
   public ArmorTexture getArmorTexture(ItemStack stack, TextureType textureType, RegistryAccess access) {
     TintedArmorTexture texture = textures[textureType.ordinal()];
-    if (texture != null && (alwaysRender || ModifierEntries.getLevel(stack, modifier) > 0)) {
-      int color = ResourceMap.get(stack, TinkerData.MODIFIER_INTEGER).getOrDefault(modifier, defaultColor);
-      return texture.tint(0xFF000000 | color);
+    if (texture != null && (alwaysRender || ModifierEntries.getLevel(stack, modifier.id()) > 0)) {
+      TextColor color = modifier.getHook(ModifierHooks.DYE_COMPONENT).getDye(stack);
+      return color == null ? texture : texture.tint(0xFF000000 | color.getValue());
     }
     return ArmorTexture.EMPTY;
   }

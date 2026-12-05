@@ -33,8 +33,6 @@ public interface VariantFormatter extends GenericLoaderRegistry.IHaveLoader {
 
   /** Formats a string using it as the key for a modifier */
   ModifierMapFormatter<String> STRING = modifierMap(TinkerData.MODIFIER_STRING, (modifier, value) -> Component.translatable(modifier.get().getTranslationKey() + "." + value));
-  /** Formats an integer using it as the parameter to translation */
-  ModifierMapFormatter<Integer> INTEGER = modifierMap(TinkerData.MODIFIER_INTEGER, (modifier, value) -> Component.translatable(modifier.get().getTranslationKey() + ".variant", value));
   /** Formats a material using the material display name */
   ModifierMapFormatter<MaterialVariant> MATERIAL = modifierMap(TinkerData.MODIFIER_MATERIAL, (modifier, value) -> MaterialTooltipCache.getDisplayName(value.id()));
   /** Formats a slot type using its uppercase name */

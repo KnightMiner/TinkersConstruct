@@ -10,7 +10,7 @@ import slimeknights.tconstruct.library.client.armor.texture.MaterialArmorTexture
 import slimeknights.tconstruct.library.client.armor.texture.MaterialHasFallbackTextureSupplier;
 import slimeknights.tconstruct.library.client.armor.texture.TrimArmorTextureSupplier;
 import slimeknights.tconstruct.library.client.data.AbstractArmorModelProvider;
-import slimeknights.tconstruct.library.modifiers.ModifierId;
+import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.tools.ArmorDefinitions;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 import slimeknights.tconstruct.tools.TinkerTools;
@@ -23,7 +23,7 @@ public class ArmorModelProvider extends AbstractArmorModelProvider {
 
   @Override
   protected void addModels() {
-    ModifierId dyed = TinkerModifiers.dyed.id();
+    ModifierHolder dyed = TinkerModifiers.dyed;
     addModel(ArmorDefinitions.TRAVELERS, name -> new ArmorTextureSupplier[] {
       FixedArmorTextureSupplier.builder(name, "/base_").build(),
       new FirstArmorTextureSupplier(

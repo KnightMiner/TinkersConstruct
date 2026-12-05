@@ -49,7 +49,7 @@ public interface BuilderKeys {
 
     @Override
     public DataComponentType<ResourceMap<Integer>> component() {
-      return TinkerData.MODIFIER_INTEGER.get();
+      return TinkerData.VOLATILE_INTEGER.get();
     }
 
     @Override

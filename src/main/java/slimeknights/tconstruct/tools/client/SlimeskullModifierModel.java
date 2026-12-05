@@ -1,16 +1,16 @@
 package slimeknights.tconstruct.tools.client;
 
 import net.minecraft.client.resources.model.Material;
+import net.minecraft.network.chat.TextColor;
 import slimeknights.mantle.data.loadable.primitive.IntLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
-import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.client.materials.MaterialRenderInfo.TintedSprite;
 import slimeknights.tconstruct.library.client.modifiers.model.ModifierModel;
 import slimeknights.tconstruct.library.client.modifiers.model.SimpleModifierModel;
 import slimeknights.tconstruct.library.client.modifiers.model.material.MaterialModifierModel;
 import slimeknights.tconstruct.library.materials.MaterialVariantId;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
-import slimeknights.tconstruct.library.tools.component.ResourceMap;
+import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 
@@ -44,9 +44,9 @@ public record SlimeskullModifierModel(Material small, int skullIndex, int slimeI
 
   @Override
   public int getColor(ToolStackView tool, ModifierEntry entry, TintedSprite sprite) {
-    Integer dyed = ResourceMap.get(tool, TinkerData.MODIFIER_INTEGER).get(TinkerModifiers.dyed.id());
-    if (dyed != null) {
-      return 0xFF000000 | dyed;
+    TextColor dye = TinkerModifiers.dyed.getHook(ModifierHooks.DYE_COMPONENT).getDye(tool);
+    if (dye != null) {
+      return 0xFF000000 | dye.getValue();
     } else {
       return SlimeskullArmorModel.MATERIAL_COLOR_CACHE.apply(tool.getMaterial(slimeIndex).id());
     }
@@ -56,6 +56,6 @@ public record SlimeskullModifierModel(Material small, int skullIndex, int slimeI
   @Override
   public Object getCacheKey(ToolStackView tool, ModifierEntry modifier) {
     // only need to cache colors from dyed, if its from the slime we will get it from the material in cache
-    return ResourceMap.get(tool, TinkerData.MODIFIER_INTEGER).get(TinkerModifiers.dyed.id());
+    return TinkerModifiers.dyed.getHook(ModifierHooks.DYE_COMPONENT).getDyeCacheKey(tool);
   }
 }

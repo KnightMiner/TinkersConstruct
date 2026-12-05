@@ -2,8 +2,10 @@ package slimeknights.tconstruct.tools.recipe;
 
 import lombok.Getter;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor.ARGB32;
 import net.minecraft.world.item.DyeColor;
@@ -15,9 +17,9 @@ import slimeknights.mantle.recipe.MultiNamedRecipe;
 import slimeknights.mantle.recipe.NamedRecipe;
 import slimeknights.mantle.util.RegistryHelper;
 import slimeknights.tconstruct.common.TinkerTags;
-import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.IntRange;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
+import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.recipe.RecipeResult;
 import slimeknights.tconstruct.library.recipe.TinkerRecipes;
@@ -26,12 +28,10 @@ import slimeknights.tconstruct.library.recipe.modifiers.adding.IDisplayModifierR
 import slimeknights.tconstruct.library.recipe.tinkerstation.ITinkerStationRecipe;
 import slimeknights.tconstruct.library.recipe.tinkerstation.TinkerStationRecipeInput;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
-import slimeknights.tconstruct.library.tools.component.ResourceMap;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
 import slimeknights.tconstruct.library.tools.stack.LazyToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
-import slimeknights.tconstruct.library.utils.Util;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 
 import javax.annotation.Nullable;
@@ -77,10 +77,10 @@ public class ArmorDyeingRecipe implements ITinkerStationRecipe, MultiNamedRecipe
     int count = 0;
 
     // copy existing color
-    ResourceMap<Integer> integers = ResourceMap.get(tool, TinkerData.MODIFIER_INTEGER);
-    Integer current = integers.get(key);
+    DataComponentType<TextColor> component = TinkerModifiers.dyed.getHook(ModifierHooks.DYE_COMPONENT).dyeComponent();
+    TextColor current = tool.get(component);
     if (current != null) {
-      int color = current;
+      int color = current.getValue();
       int r = color >> 16 & 255;
       int g = color >>  8 & 255;
       int b = color       & 255;
@@ -123,7 +123,7 @@ public class ArmorDyeingRecipe implements ITinkerStationRecipe, MultiNamedRecipe
     nr = (int)(nr * scaledBrightness);
     ng = (int)(ng * scaledBrightness);
     nb = (int)(nb * scaledBrightness);
-    tool.set(TinkerData.MODIFIER_INTEGER, integers.with(key, (nr << 16) | (ng << 8) | nb));
+    tool.set(component, TextColor.fromRgb((nr << 16) | (ng << 8) | nb));
 
     // add the modifier if missing
     if (tool.getModifierLevel(key) == 0) {
@@ -175,7 +175,7 @@ public class ArmorDyeingRecipe implements ITinkerStationRecipe, MultiNamedRecipe
     private final List<ItemStack> toolWithModifier;
     @Getter
     private final Component variant;
-    private final int tintColor;
+    private final TextColor tintColor;
     private final int r;
     private final int g;
     private final int b;
@@ -185,15 +185,16 @@ public class ArmorDyeingRecipe implements ITinkerStationRecipe, MultiNamedRecipe
       this.dyes = RegistryHelper.getTagValueStream(BuiltInRegistries.ITEM, color.getTag()).map(ItemStack::new).toList();
       this.variant = Component.translatable("color.minecraft." + color.getSerializedName());
 
-      ModifierId modID = RESULT.id();
-      this.tintColor = Util.getColor(color);
+      int diffuseColor = color.getTextureDiffuseColor();
+      this.tintColor = TextColor.fromRgb(diffuseColor);
       ModifierEntries results = ModifierEntries.create(RESULT);
-      toolWithModifier = tools.stream().map(stack -> IDisplayModifierRecipe.withModifiers(stack, DEFAULT_TOOL_STACK_SIZE, results, data -> ResourceMap.put(data, TinkerData.MODIFIER_INTEGER, modID, tintColor))).toList();
+      DataComponentType<TextColor> component = TinkerModifiers.dyed.getHook(ModifierHooks.DYE_COMPONENT).dyeComponent();
+      toolWithModifier = tools.stream().map(stack -> IDisplayModifierRecipe.withModifiers(stack, DEFAULT_TOOL_STACK_SIZE, results, data -> data.set(component, tintColor))).toList();
 
       // cache some color properties for later
-      this.r = tintColor >> 16 & 255;
-      this.g = tintColor >>  8 & 255;
-      this.b = tintColor       & 255;
+      this.r = diffuseColor >> 16 & 255;
+      this.g = diffuseColor >>  8 & 255;
+      this.b = diffuseColor       & 255;
       this.brightness = Math.max(r, Math.max(g, b));
     }
 
@@ -234,11 +235,10 @@ public class ArmorDyeingRecipe implements ITinkerStationRecipe, MultiNamedRecipe
     @Override
     public void applyModifier(ToolStack tool) {
       // store into tool NBT
-      ModifierId modifier = TinkerModifiers.dyed.id();
-      ResourceMap<Integer> integers = ResourceMap.get(tool, TinkerData.MODIFIER_INTEGER);
-      Integer current = integers.get(modifier);
+      DataComponentType<TextColor> component = TinkerModifiers.dyed.getHook(ModifierHooks.DYE_COMPONENT).dyeComponent();
+      TextColor current = tool.get(component);
       if (current != null) {
-        int color = current;
+        int color = current.getValue();
         int r = color >> 16 & 255;
         int g = color >>  8 & 255;
         int b = color       & 255;
@@ -251,12 +251,12 @@ public class ArmorDyeingRecipe implements ITinkerStationRecipe, MultiNamedRecipe
         nr = (int)(nr * brightness);
         ng = (int)(ng * brightness);
         nb = (int)(nb * brightness);
-        integers = integers.with(modifier, (nr << 16) | (ng << 8) | nb);
+        tool.set(component, TextColor.fromRgb((nr << 16) | (ng << 8) | nb));
       } else {
-        integers = integers.with(modifier, tintColor);
+        tool.set(component, tintColor);
       }
-      tool.set(TinkerData.MODIFIER_INTEGER, integers);
       // add the modifier if missing
+      ModifierId modifier = TinkerModifiers.dyed.id();
       if (tool.getModifierLevel(modifier) == 0) {
         tool.addModifier(modifier, 1);
       }

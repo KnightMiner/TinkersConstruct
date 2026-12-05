@@ -1686,7 +1686,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       .addModule(new VolatileFlagModule(VolatileFlags.ENDERMASK));
 
     // cosmetic
-    buildModifier(TinkerModifiers.dyed.id()).showInTooltips(ModifierTooltip.TINKER_STATION).levelDisplay(ModifierLevelDisplay.NO_LEVELS).addModule(DyeModule.INSTANCE);
+    buildModifier(TinkerModifiers.dyed.id()).showInTooltips(ModifierTooltip.TINKER_STATION).levelDisplay(ModifierLevelDisplay.NO_LEVELS).addModule(new DyeModule(TinkerData.DYE.get()));
     buildModifier(TinkerModifiers.embellishment.id()).showInTooltips(ModifierTooltip.TINKER_STATION).levelDisplay(ModifierLevelDisplay.NO_LEVELS).addModule(EmbellishmentModule.INSTANCE);
     // will never be used as a tool part trait, so stick to just tinker station
     buildModifier(TinkerModifiers.banner.id()).showInTooltips(ModifierTooltip.TINKER_STATION).levelDisplay(ModifierLevelDisplay.NO_LEVELS).addModule(BannerModule.INSTANCE).priority(25);

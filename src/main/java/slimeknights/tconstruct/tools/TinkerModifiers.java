@@ -164,7 +164,6 @@ import slimeknights.tconstruct.library.modifiers.util.ModifierLevelDisplay;
 import slimeknights.tconstruct.library.module.ModuleHookMap;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.ArgumentVariantFormatter;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableDataComponent;
-import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableInteger;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableMaterial;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableSlotType;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableString;
@@ -647,13 +646,11 @@ public final class TinkerModifiers extends TinkerModule {
 
       // swappable variants
       SwappableVariant.LOADER.register(getResource("string"), SwappableString.LOADER);
-      SwappableVariant.LOADER.register(getResource("integer"), SwappableInteger.LOADER);
       SwappableVariant.LOADER.register(getResource("material"), SwappableMaterial.LOADER);
       SwappableVariant.LOADER.register(getResource("slot_type"), SwappableSlotType.LOADER);
       SwappableVariant.LOADER.register(getResource("component"), SwappableDataComponent.LOADER);
       // variant formatters
       VariantFormatter.LOADER.register(getResource("string"), VariantFormatter.STRING.getLoader());
-      VariantFormatter.LOADER.register(getResource("integer"), VariantFormatter.INTEGER.getLoader());
       VariantFormatter.LOADER.register(getResource("material"), VariantFormatter.MATERIAL.getLoader());
       VariantFormatter.LOADER.register(getResource("slot_type"), VariantFormatter.SLOT_TYPE.getLoader());
       VariantFormatter.LOADER.register(getResource("argument"), ArgumentVariantFormatter.LOADER);

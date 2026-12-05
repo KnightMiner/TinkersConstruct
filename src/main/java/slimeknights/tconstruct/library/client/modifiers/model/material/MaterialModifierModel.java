@@ -4,6 +4,7 @@ import com.mojang.math.Transformation;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.Material;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
 import slimeknights.mantle.client.model.util.MantleItemLayerModel;
@@ -23,6 +24,8 @@ import slimeknights.tconstruct.library.materials.MaterialHolder;
 import slimeknights.tconstruct.library.materials.MaterialVariant;
 import slimeknights.tconstruct.library.materials.MaterialVariantId;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
+import slimeknights.tconstruct.library.modifiers.ModifierHolder;
+import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.modifiers.util.ModuleWithKey;
 import slimeknights.tconstruct.library.tools.component.ResourceMap;
@@ -130,11 +133,12 @@ public interface MaterialModifierModel extends SimpleModifierModel {
   }
 
   /** Module using a material index, but applying a custom dye color to it. */
-  record Dyed(@Nullable Material small, @Nullable Material large, int index, boolean useMaterialColor, @Nullable ResourceLocation key) implements MaterialModifierModel.WithIndex, ModuleWithKey {
+  record Dyed(@Nullable Material small, @Nullable Material large, int index, boolean useMaterialColor, @Nullable ModifierHolder dye) implements MaterialModifierModel.WithIndex {
     public static final RecordLoadable<Dyed> LOADER = RecordLoadable.create(
       TEXTURE_FIELD, LARGE_TEXTURE_FIELD, INDEX_FIELD,
       BooleanLoadable.INSTANCE.defaultField("use_material_color", true, Dyed::useMaterialColor),
-      KEY_FIELD, Dyed::new);
+      ModifierHolder.LOADABLE.nullableField("dye", Dyed::dye),
+      Dyed::new);
 
     public Dyed(@Nullable Material small, @Nullable Material large, int index, boolean useMaterialColor) {
       this(small, large, index, useMaterialColor, null);
@@ -145,14 +149,20 @@ public interface MaterialModifierModel extends SimpleModifierModel {
       return LOADER;
     }
 
+    /** Gets the hook for the given modifier */
+    @Nullable
+    private TextColor getDye(ToolStackView tool, ModifierEntry entry) {
+      return (dye != null ? dye.getHook(ModifierHooks.DYE_COMPONENT) : entry.getHook(ModifierHooks.DYE_COMPONENT)).getDye(tool);
+    }
+
     @Override
     public int getColor(ToolStackView tool, ModifierEntry modifier, TintedSprite sprite) {
       int color = useMaterialColor ? sprite.color() : -1;
       // fetch the dye color
-      Integer integerValue = ResourceMap.get(tool, TinkerData.MODIFIER_INTEGER).get(modifier.id());
-      if (integerValue != null) {
+      TextColor dye = getDye(tool, modifier);
+      if (dye != null) {
         // if we have a dye color, need to mix the two
-        int dyed = 0xFF000000 | integerValue;
+        int dyed = 0xFF000000 | dye.getValue();
         // no material color makes mixing easy
         if (color == -1) {
           color = dyed;
@@ -166,7 +176,8 @@ public interface MaterialModifierModel extends SimpleModifierModel {
 
     @Override
     public Object getCacheKey(ToolStackView tool, ModifierEntry modifier) {
-      int color = ResourceMap.get(tool, TinkerData.MODIFIER_INTEGER).getOrDefault(getKey(modifier), -1);
+      TextColor dye = getDye(tool, modifier);
+      int color = dye == null ? -1 : dye.getValue();
       if (modifier == ModifierEntry.EMPTY) {
         return color;
       }

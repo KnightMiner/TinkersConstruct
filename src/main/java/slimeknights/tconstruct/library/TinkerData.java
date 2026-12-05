@@ -3,6 +3,7 @@ package slimeknights.tconstruct.library;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
@@ -149,8 +150,7 @@ public class TinkerData {
   public static final DeferredDataComponent<ResourceMap<MaterialVariant>> MODIFIER_MATERIAL = DATA_COMPONENTS.registerPersistent("modifier_material", ResourceMap.codec(MaterialVariant.CODEC), ResourceMap.streamCodec(MaterialVariant.STREAM_CODEC));
   /** Map of modifier ID to slot type. Used for rebalanced. */
   public static final DeferredDataComponent<ResourceMap<SlotType>> MODIFIER_SLOT_TYPE = DATA_COMPONENTS.registerPersistent("modifier_slot_type", ResourceMap.codec(SlotType.CODEC), ResourceMap.streamCodec(SlotType.STREAM_CODEC));
-  /** Map of modifier ID to variant integer. Used for headlight levels and dyed colors. */
-  public static final DeferredDataComponent<ResourceMap<Integer>> MODIFIER_INTEGER = DATA_COMPONENTS.registerPersistent("modifier_integer", ResourceMap.codec(Codec.INT), ResourceMap.streamCodec(ByteBufCodecs.VAR_INT));
+
 
   // modifier sets
   /** Modifiers in this set will be hidden from {@link slimeknights.tconstruct.library.client.model.tools.ToolModel} */
@@ -167,11 +167,7 @@ public class TinkerData {
   public static final DeferredDataComponent<Unit> SLING_KNOCKBACK = DATA_COMPONENTS.registerTransient("sling_knockback", MantleStreamCodecs.UNIT);
   /** Last fluid level for {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule} to prevent fluid dupes. */
   public static final DeferredDataComponent<Float> SMASHING_VALIDATION = DATA_COMPONENTS.registerPersistent("smashing_validation", ExtraCodecs.POSITIVE_FLOAT, ByteBufCodecs.FLOAT);
-  /** Same as {@link DataComponents#TRIM}, but not used by the vanilla armor model. Allows us more control over trim rendering including fallbacks. */
-  public static final DeferredDataComponent<ArmorTrim> TRIM = DATA_COMPONENTS.registerPersistent("trim", ArmorTrim.CODEC, ArmorTrim.STREAM_CODEC);
-  /** Internal component used to hide the trim pattern from tooltips in {@link slimeknights.tconstruct.tools.recipe.ArmorTrimRecipe}. */
-  public static final DeferredDataComponent<Unit> HIDE_TRIM_PATTERN = DATA_COMPONENTS.registerTransient("hide_trim_pattern", MantleStreamCodecs.UNIT);
-  /** Keeps track of the source of ammo for ballista. */
+ /** Keeps track of the source of ammo for ballista. */
   public static final DeferredDataComponent<BallistaFilter> BALLISTA_FILTER = DATA_COMPONENTS.registerPersistent("ballista_filter", BallistaFilter.CODEC, BallistaFilter.STREAM_CODEC);
   /** Index of the selected slot in {@link slimeknights.tconstruct.tools.modules.armor.SleevesModule}. If unset, represents 0. If set to the max slot count, means disabled. */
   public static final DeferredDataComponent<Integer> SLEEVES_SLOT = DATA_COMPONENTS.registerPersistent("sleeves_slot", ExtraCodecs.POSITIVE_INT, ByteBufCodecs.VAR_INT);
@@ -187,6 +183,13 @@ public class TinkerData {
   public static final DeferredDataComponent<Integer> SPITTING_TIME = DATA_COMPONENTS.registerTransient("spitting_time", ByteBufCodecs.VAR_INT);
   /** Used by {@link slimeknights.tconstruct.tools.modules.interaction.SlurpingModule} to track charging time. On armor, keeps track of the time when the module is fully charged. On held tools, presence determines whether slurping is valid when not the main modifier. */
   public static final DeferredDataComponent<Integer> SLURPING_TIME = DATA_COMPONENTS.registerTransient("spitting_time", ByteBufCodecs.VAR_INT);
+  // cosmetic
+  /** Like {@link DataComponents#DYED_COLOR}, but doesn't show in the tooltip. */
+  public static final DeferredDataComponent<TextColor> DYE = DATA_COMPONENTS.registerPersistent("dye", TextColor.CODEC, ByteBufCodecs.VAR_INT.map(TextColor::fromRgb, TextColor::getValue));
+  /** Same as {@link DataComponents#TRIM}, but not used by the vanilla armor model. Allows us more control over trim rendering including fallbacks. */
+  public static final DeferredDataComponent<ArmorTrim> TRIM = DATA_COMPONENTS.registerPersistent("trim", ArmorTrim.CODEC, ArmorTrim.STREAM_CODEC);
+  /** Internal component used to hide the trim pattern from tooltips in {@link slimeknights.tconstruct.tools.recipe.ArmorTrimRecipe}. */
+  public static final DeferredDataComponent<Unit> HIDE_TRIM_PATTERN = DATA_COMPONENTS.registerTransient("hide_trim_pattern", MantleStreamCodecs.UNIT);
   // creative
   /** Modifier slots added through {@link slimeknights.tconstruct.tools.modifiers.creative.CreativeSlotModifier}. */
   public static final DeferredDataComponent<ModifierSlots> CREATIVE_SLOTS = DATA_COMPONENTS.registerPersistent("creative_slots", ModifierSlots.CODEC, ModifierSlots.STREAM_CODEC);

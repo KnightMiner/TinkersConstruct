@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,7 +21,6 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Quaternionf;
 import slimeknights.mantle.data.listener.ISafeManagerReloadListener;
-import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.client.armor.ArmorModelManager.ArmorModel;
 import slimeknights.tconstruct.library.client.armor.MultilayerArmorModel;
 import slimeknights.tconstruct.library.client.materials.MaterialRenderInfo;
@@ -29,9 +29,7 @@ import slimeknights.tconstruct.library.materials.MaterialHolder;
 import slimeknights.tconstruct.library.materials.MaterialId;
 import slimeknights.tconstruct.library.materials.MaterialVariant;
 import slimeknights.tconstruct.library.materials.MaterialVariantId;
-import slimeknights.tconstruct.library.modifiers.ModifierId;
-import slimeknights.tconstruct.library.tools.component.ModifierEntries;
-import slimeknights.tconstruct.library.tools.component.ResourceMap;
+import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.utils.SimpleCache;
 import slimeknights.tconstruct.tools.TinkerModifiers;
@@ -84,9 +82,9 @@ public class SlimeskullArmorModel extends MultilayerArmorModel {
         headModel = skull;
         headTexture = texture;
         // if dyed, color is the dye
-        ModifierId dyed = TinkerModifiers.dyed.id();
-        if (ModifierEntries.getLevel(stack, dyed) > 0) {
-          headColor = 0xFF000000 | ResourceMap.get(stack, TinkerData.MODIFIER_INTEGER).getOrDefault(dyed.id(), -1);
+        TextColor dye = TinkerModifiers.dyed.getHook(ModifierHooks.DYE_COMPONENT).getDye(stack);
+        if (dye != null) {
+          headColor = 0xFF000000 | dye.getValue();
         } else {
           // if not dyed, color is the material, fallback to no tint if missing
           MaterialVariant slime = ToolMaterials.get(stack, 1);

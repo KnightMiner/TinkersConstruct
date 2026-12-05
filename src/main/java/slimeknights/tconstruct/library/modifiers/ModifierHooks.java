@@ -80,6 +80,7 @@ import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.utils.Schedule.Scheduler;
+import slimeknights.tconstruct.tools.modules.cosmetic.DyeComponentHook;
 import slimeknights.tconstruct.tools.modules.cosmetic.TrimComponentHook;
 
 import javax.annotation.Nullable;
@@ -415,6 +416,8 @@ public class ModifierHooks {
 
   /** Helper to fetch the trim component for {@link slimeknights.tconstruct.tools.recipe.ArmorTrimRecipe}. */
   public static final ModuleHook<TrimComponentHook> TRIM_COMPONENT = register("trim_component", TrimComponentHook.class, TinkerData.TRIM::get);
+  /** Helper to fetch the trim component for {@link slimeknights.tconstruct.tools.recipe.ArmorDyeingRecipe}. */
+  public static final ModuleHook<DyeComponentHook> DYE_COMPONENT = register("dye_component", DyeComponentHook.class, TinkerData.DYE::get);
 
   /* Registration */
 
