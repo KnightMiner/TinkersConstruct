@@ -42,13 +42,14 @@ import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 
 public class TinkerLoadables {
   /* Enums */
   public static final StringLoadable<Operation> OPERATION = new EnumLoadable<>(Operation.class);
   public static final StringLoadable<EquipmentSlot> EQUIPMENT_SLOT = new EnumLoadable<>(EquipmentSlot.class);
   public static final Loadable<Set<EquipmentSlot>> EQUIPMENT_SLOT_SET = EQUIPMENT_SLOT.set();
-  public static final StringLoadable<ArmorItem.Type> ARMOR_SLOT = new EnumLoadable<>(ArmorItem.Type.class);
+  public static final StringLoadable<ArmorItem.Type> ARMOR_SLOT = EnumLoadable.of(ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS);
   public static final StringLoadable<LightLayer> LIGHT_LAYER = new EnumLoadable<>(LightLayer.class);
   public static final StringLoadable<InteractionSource> INTERACTION_SOURCE = new EnumLoadable<>(InteractionSource.class);
   public static final StringLoadable<OreRateType> ORE_RATE_TYPE = new EnumLoadable<>(OreRateType.class);
@@ -106,16 +107,10 @@ public class TinkerLoadables {
     }
     return component;
   });
+  /** {@link Loadables#DATA_COMPONENTS} for a tool stack direct modification such as in raw data. Validates everything is not {@link ToolStack#isDisallowed(DataComponentType)}. */
+  public static final Loadable<DataComponentPatch> ALLOWED_COMPONENTS = validatedComponents(component -> !ToolStack.isDisallowed(component), "cannot be modified directly on tools.");
   /** {@link Loadables#DATA_COMPONENTS} for a tool stack volatile data. Validates everything is {@link ToolStack#isUnrestrictedVolatile(DataComponentType)}. */
-  public static final Loadable<DataComponentPatch> VOLATILE_COMPONENTS = Loadables.DATA_COMPONENTS.validate((components, error) -> {
-    for (Map.Entry<DataComponentType<?>, Optional<?>> entry : components.entrySet()) {
-      DataComponentType<?> type = entry.getKey();
-      if (!ToolStack.isUnrestrictedVolatile(type)) {
-        throw error.create("Component " + Loadables.DATA_COMPONENT_TYPE.getString(type) + " cannot be set as part of volatile data.");
-      }
-    }
-    return components;
-  });
+  public static final Loadable<DataComponentPatch> VOLATILE_COMPONENTS = validatedComponents(ToolStack::isUnrestrictedVolatile, "cannot be set as part of volatile data.");
 
   /** Loadble requiring the argument to be an instance of the passed class */
   @SuppressWarnings("unchecked")  // The type works when deserializing, so it works when serializing
@@ -137,5 +132,18 @@ public class TinkerLoadables {
       }
       return (DataComponentType<T>) type;
     }, (type, error) -> type);
+  }
+
+  /** Creates a filtered {@link Loadables#DATA_COMPONENTS} */
+  private static Loadable<DataComponentPatch> validatedComponents(Predicate<DataComponentType<?>> predicate, String errorMessage) {
+    return Loadables.DATA_COMPONENTS.validate((components, error) -> {
+      for (Map.Entry<DataComponentType<?>, Optional<?>> entry : components.entrySet()) {
+        DataComponentType<?> type = entry.getKey();
+        if (!predicate.test(type)) {
+          throw error.create("Component " + Loadables.DATA_COMPONENT_TYPE.getString(type) + ' ' + errorMessage);
+        }
+      }
+      return components;
+    })
   }
 }

@@ -116,6 +116,7 @@ import slimeknights.tconstruct.library.modifiers.modules.build.ModifierSlotModul
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierTraitModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ProjectileFloatModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RarityModule;
+import slimeknights.tconstruct.library.modifiers.modules.build.RawDataModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RemoveComponentModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.SetStatModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.StatBoostModule;
@@ -496,6 +497,7 @@ public final class TinkerModifiers extends TinkerModule {
       ModifierModule.LOADER.register(getResource("volatile_int"), VolatileIntModule.LOADER);
       ModifierModule.LOADER.register(getResource("projectile_float"), ProjectileFloatModule.LOADER);
       ModifierModule.LOADER.register(getResource("remove_component"), RemoveComponentModule.LOADER);
+      ModifierModule.LOADER.register(getResource("raw_data"), RawDataModule.LOADER);
       // combat
       ModifierModule.LOADER.register(getResource("conditional_melee_damage"), ConditionalMeleeDamageModule.LOADER);
       ModifierModule.LOADER.register(getResource("conditional_power"), ConditionalPowerModule.LOADER);
