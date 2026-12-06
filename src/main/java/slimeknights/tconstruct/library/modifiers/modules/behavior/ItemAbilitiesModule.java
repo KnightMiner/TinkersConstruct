@@ -1,6 +1,8 @@
 package slimeknights.tconstruct.library.modifiers.modules.behavior;
 
 import com.google.common.collect.ImmutableSet;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import net.neoforged.neoforge.common.ItemAbility;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
@@ -10,6 +12,7 @@ import slimeknights.tconstruct.library.modifiers.hook.behavior.ItemAbilityModifi
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition.ConditionalModule;
+import slimeknights.tconstruct.library.modifiers.modules.util.ModuleBuilder;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
@@ -44,5 +47,24 @@ public record ItemAbilitiesModule(Set<ItemAbility> abilities, ModifierCondition<
   @Override
   public List<ModuleHook<?>> getDefaultHooks() {
     return DEFAULT_HOOKS;
+  }
+
+
+  /* Builder */
+
+  /** Creates a builder for the given actions */
+  public static Builder actions(ItemAbility... actions) {
+    return new Builder(ImmutableSet.copyOf(actions));
+  }
+
+  /** Builder instance */
+  @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+  public static class Builder extends ModuleBuilder.Stack<Builder> {
+    private final Set<ItemAbility> abilities;
+
+    /** Builds the final module */
+    public ItemAbilitiesModule build() {
+      return new ItemAbilitiesModule(abilities, condition);
+    }
   }
 }

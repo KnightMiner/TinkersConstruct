@@ -25,7 +25,6 @@ import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.datagen.MantleTags;
 import slimeknights.mantle.fluid.MantleFluids;
 import slimeknights.mantle.recipe.condition.TagFilledCondition;
-import slimeknights.mantle.recipe.data.ItemNameIngredient;
 import slimeknights.mantle.recipe.helper.ItemOutput;
 import slimeknights.mantle.recipe.helper.SimpleFinishedRecipe;
 import slimeknights.mantle.recipe.ingredient.EntityIngredient;
@@ -1850,12 +1849,11 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
     }
 
     // compatability
-    String theOneProbe = "theoneprobe";
-    ResourceLocation probe = new ResourceLocation(theOneProbe, "probe");
-    Consumer<FinishedRecipe> topConsumer = withCondition(consumer, modLoaded(theOneProbe));
+    ResourceLocation probe = ResourceLocation.fromNamespaceAndPath(ModIds.THE_ONE_PROBE, "probe");
+    Consumer<FinishedRecipe> topConsumer = withCondition(consumer, modLoaded(ModIds.THE_ONE_PROBE));
     ModifierRecipeBuilder.modifier(ModifierIds.theOneProbe)
                          .setTools(ingredientFromTags(TinkerTags.Items.HELMETS, TinkerTags.Items.HELD))
-                         .addInput(ItemNameIngredient.from(probe))
+                         .input(Ingredient.of(FakeRegistryEntry.item(probe)))
                          .setSlots(SlotType.UPGRADE, 1)
                          .setMaxLevel(1).checkTraitLevel()
                          .saveSalvage(topConsumer, prefix(ModifierIds.theOneProbe, compatSalvage))

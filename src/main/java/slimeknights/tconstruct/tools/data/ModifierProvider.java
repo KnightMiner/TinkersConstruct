@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.conditions.IConditionBuilder;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -200,7 +201,6 @@ import slimeknights.tconstruct.tools.modules.MeltingModule;
 import slimeknights.tconstruct.tools.modules.OvergrowthModule;
 import slimeknights.tconstruct.tools.modules.ReduceEffectOnUnequipModule;
 import slimeknights.tconstruct.tools.modules.SmeltingModule;
-import slimeknights.tconstruct.tools.modules.TheOneProbeModule;
 import slimeknights.tconstruct.tools.modules.ZoomModule;
 import slimeknights.tconstruct.tools.modules.armor.DepthProtectionModule;
 import slimeknights.tconstruct.tools.modules.armor.EnderclearanceModule;
@@ -445,7 +445,9 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
     buildModifier(ModifierIds.farsighted).addModule(new FovModule(LevelingValue.eachLevel(0.05f), FovAction.DECREASE));
     buildModifier(ModifierIds.nearsighted).addModule(new FovModule(LevelingValue.eachLevel(0.05f), FovAction.INCREASE));
     // compat
-    buildModifier(ModifierIds.theOneProbe, modLoaded("theoneprobe")).levelDisplay(ModifierLevelDisplay.NO_LEVELS).addModule(TheOneProbeModule.INSTANCE);
+    buildModifier(ModifierIds.theOneProbe, modLoaded(ModIds.THE_ONE_PROBE)).levelDisplay(ModifierLevelDisplay.NO_LEVELS)
+      .addModule(ItemAbilitiesModule.actions(ItemAbility.get("theoneprobe:probe_hand")).toolTag(TinkerTags.Items.HELD).build())
+      .addModule(ItemAbilitiesModule.actions(ItemAbility.get("theoneprobe:probe_head")).toolTag(TinkerTags.Items.HELMETS).build());
     DataComponentType<Integer> headlightComponent = FakeRegistryEntry.component(ModIds.HEADLIGHT_COMPONENT, Codec.INT);
     buildModifier(ModifierIds.headlight, modLoaded("headlight"))
       .levelDisplay(ModifierLevelDisplay.NO_LEVELS)
