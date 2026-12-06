@@ -3,8 +3,8 @@ package slimeknights.tconstruct.library.modifiers.modules.build;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.neoforged.neoforge.common.MutableDataComponentHolder;
-import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
+import slimeknights.tconstruct.library.json.TinkerLoadables;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.build.VolatileDataModifierHook;
@@ -21,13 +21,14 @@ import java.util.function.Supplier;
 
 /**
  * Module that just sets a number of components into the tool during volatile data building.
+ * Components may only be used in this module if {@link slimeknights.tconstruct.library.tools.stack.ToolStack#isUnrestrictedVolatile(DataComponentType)}.
  * @see slimeknights.tconstruct.library.tools.definition.module.build.VolatileDataModule
  * @see VolatileFlagModule
  * @see VolatileIntModule
  */
 public record VolatileDataModule(DataComponentPatch components, ModifierCondition<ToolContext> condition) implements VolatileDataModifierHook, ModifierModule, ConditionalModule<ToolContext> {
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<VolatileDataModule>defaultHooks(ModifierHooks.VOLATILE_DATA);
-  public static final RecordLoadable<VolatileDataModule> LOADER = RecordLoadable.create(Loadables.DATA_COMPONENTS.requiredField("components", VolatileDataModule::components), ModifierCondition.CONTEXT_FIELD, VolatileDataModule::new);
+  public static final RecordLoadable<VolatileDataModule> LOADER = RecordLoadable.create(TinkerLoadables.VOLATILE_COMPONENTS.requiredField("components", VolatileDataModule::components), ModifierCondition.CONTEXT_FIELD, VolatileDataModule::new);
 
   public VolatileDataModule(DataComponentPatch components) {
     this(components, ModifierCondition.ANY_CONTEXT);

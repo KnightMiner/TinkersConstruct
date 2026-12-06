@@ -11,13 +11,23 @@ import slimeknights.mantle.data.loadable.field.ContextKey;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.util.JsonHelper;
 import slimeknights.mantle.util.typed.TypedMap;
+import slimeknights.tconstruct.library.tools.stack.ToolStack;
 
 /**
  * Loadable for {@link TypedDataComponent}. Exists largely as there is no existing codec.
  * @see TypedDataComponent#STREAM_CODEC
  */
 public enum TypedDataComponentLoadable implements RecordLoadable<TypedDataComponent<?>> {
-  INSTANCE;
+  /** Supports any data component */
+  ANY;
+
+  /** Supports only data components not {@link ToolStack#isDisallowed(DataComponentType)}. */
+  public static final RecordLoadable<TypedDataComponent<?>> ALLOWED = ANY.validate((component, error) -> {
+    if (ToolStack.isDisallowed(component.type())) {
+      throw error.create("Component " + Loadables.DATA_COMPONENT_TYPE.getString(component.type()) + " cannot be modified directly on tools.");
+    }
+    return component;
+  });
 
   @Override
   public TypedDataComponent<?> deserialize(JsonObject json, TypedMap context) {

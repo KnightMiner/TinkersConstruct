@@ -44,6 +44,6 @@ public class RestrictedComponentMap implements MutableDataComponentHolder {
 
   /** Creates the builder for {@link slimeknights.tconstruct.library.modifiers.hook.build.VolatileDataModifierHook} and {@link slimeknights.tconstruct.library.tools.definition.module.build.VolatileDataToolHook}. */
   public static MutableDataComponentHolder volatileData(MutableDataComponentHolder base) {
-    return new RestrictedComponentMap(base, type -> ToolStack.isVolatile(type) && !ToolStack.isRestricted(type));
+    return new RestrictedComponentMap(base, ToolStack::isUnrestrictedVolatile);
   }
 }

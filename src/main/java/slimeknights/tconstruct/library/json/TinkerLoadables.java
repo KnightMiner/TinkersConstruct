@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.library.json;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -36,7 +37,10 @@ import slimeknights.tconstruct.library.recipe.melting.MeltingRecipeInput.OreRate
 import slimeknights.tconstruct.library.tools.item.IModifiable;
 import slimeknights.tconstruct.library.tools.part.IMaterialItem;
 import slimeknights.tconstruct.library.tools.part.IToolPart;
+import slimeknights.tconstruct.library.tools.stack.ToolStack;
 
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public class TinkerLoadables {
@@ -93,6 +97,25 @@ public class TinkerLoadables {
   public static final StringLoadable<EffectCure> EFFECT_CURE = StringLoadable.DEFAULT.map(EffectCure::get, EffectCure::name);
   /** Enchantment lists for block breaking */
   public static final Loadable<ItemEnchantments> ENCHANTMENTS = new CodecLoadable.Registry<>(ItemEnchantments.CODEC, ItemEnchantments.STREAM_CODEC);
+
+
+  /** {@link Loadables#DATA_COMPONENT_TYPE} for components that can be modified any time. That is, anything not {@link ToolStack#isDisallowed(DataComponentType)}. */
+  public static final Loadable<DataComponentType<?>> ALLOWED_COMPONENT = Loadables.DATA_COMPONENT_TYPE.validate((component, error) -> {
+    if (ToolStack.isDisallowed(component)) {
+      throw error.create("Component " + Loadables.DATA_COMPONENT_TYPE.getString(component) + " cannot be modified directly on tools.");
+    }
+    return component;
+  });
+  /** {@link Loadables#DATA_COMPONENTS} for a tool stack volatile data. Validates everything is {@link ToolStack#isUnrestrictedVolatile(DataComponentType)}. */
+  public static final Loadable<DataComponentPatch> VOLATILE_COMPONENTS = Loadables.DATA_COMPONENTS.validate((components, error) -> {
+    for (Map.Entry<DataComponentType<?>, Optional<?>> entry : components.entrySet()) {
+      DataComponentType<?> type = entry.getKey();
+      if (!ToolStack.isUnrestrictedVolatile(type)) {
+        throw error.create("Component " + Loadables.DATA_COMPONENT_TYPE.getString(type) + " cannot be set as part of volatile data.");
+      }
+    }
+    return components;
+  });
 
   /** Loadble requiring the argument to be an instance of the passed class */
   @SuppressWarnings("unchecked")  // The type works when deserializing, so it works when serializing

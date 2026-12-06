@@ -26,7 +26,7 @@ public interface VolatileDataModifierHook {
    * @param context      Context about the tool being built. Partial view of {@link ToolStackView} as the tool is not fully built
    * @param modifier     Modifier level
    * @param builder      Volatile data builder. See {@link slimeknights.tconstruct.library.tools.stack.BuilderKeys} for arguments.
-   * @param volatileData Component holder that only accepts components from {@link ToolStack#isVolatile(DataComponentType)}.
+   * @param volatileData Component holder that only accepts components from {@link ToolStack#isUnrestrictedVolatile(DataComponentType)}.
    */
   void addVolatileData(ToolContext context, ModifierEntry modifier, VolatileBuilder builder, MutableDataComponentHolder volatileData);
 

@@ -98,14 +98,29 @@ public class ToolStack implements ToolStackView {
     return VOLATILE_COMPONENTS.contains(component);
   }
 
-  /** Checks if the component is a restricted type */
+  /**
+   * Checks if the component is a restricted type. Restricted components may not be modified as part of tool stack.
+   * These are typically internal components such as stats or modifiers which should not change during modifier hooks, and have additional things that must update in setters.
+   */
   public static boolean isRestricted(DataComponentType<?> component) {
     return RESTRICTED_COMPONENTS.contains(component);
   }
 
-  /** Checks if the component is a volatile or restricted component type */
-  private static boolean isDisallowed(DataComponentType<?> component) {
-    return VOLATILE_COMPONENTS.contains(component) || RESTRICTED_COMPONENTS.contains(component);
+  /**
+   * Checks if the component is a volatile type that can be set directly on the tool. Requires {@link #isVolatile(DataComponentType)} and not {@link #isRestricted(DataComponentType)}.
+   * Will be false on components that have a dedicated builder, such as tool stats or anything in {@link BuilderKeys}.
+   */
+  public static boolean isUnrestrictedVolatile(DataComponentType<?> component) {
+    return isVolatile(component) && !isRestricted(component);
+  }
+
+  /**
+   * Checks if the component is a volatile or restricted component type, and thus modifications are disallowed.
+   * Volatile components are cleared on stat rebuild, use {@link slimeknights.tconstruct.library.modifiers.hook.build.VolatileDataModifierHook} or {@link slimeknights.tconstruct.library.tools.definition.module.build.VolatileDataToolHook}.
+   * See {@link #isRestricted(DataComponentType)} for more information on restricted components.
+   */
+  public static boolean isDisallowed(DataComponentType<?> component) {
+    return isVolatile(component) || isRestricted(component);
   }
 
 

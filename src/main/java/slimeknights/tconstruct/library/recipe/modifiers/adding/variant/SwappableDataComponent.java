@@ -11,10 +11,13 @@ import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 
 import java.util.Objects;
 
-/** {@link SwappableVariant} using arbitrary data components. */
+/**
+ * {@link SwappableVariant} using arbitrary data components.
+ * Components may only be used in this module if they are not {@link slimeknights.tconstruct.library.tools.stack.ToolStack#isDisallowed(DataComponentType)}.
+ */
 public record SwappableDataComponent<T>(TypedDataComponent<T> component) implements SwappableVariant {
   public static final RecordLoadable<SwappableDataComponent<?>> LOADER = RecordLoadable.create(
-    TypedDataComponentLoadable.INSTANCE.directField(SwappableDataComponent::component),
+    TypedDataComponentLoadable.ALLOWED.directField(SwappableDataComponent::component),
     SwappableDataComponent::new);
 
   public SwappableDataComponent(DataComponentType<T> type, T value) {
