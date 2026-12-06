@@ -1,7 +1,6 @@
 package slimeknights.tconstruct.library.modifiers.hook.build;
 
 import net.minecraft.network.chat.Component;
-import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
@@ -20,7 +19,6 @@ public interface ValidateModifierHook {
    * Alternatives:
    * <ul>
    *   <li>{@link ModifierRemovalHook}: Called when the last level of a modifier is removed.</li>
-   *   <li>{@link RawDataModifierHook#removeRawData(ToolStackView, Modifier)}: Called before the modifier is actually removed</li>
    * </ul>
    * @param tool      Current tool instance
    * @param modifier  Modifier being validated

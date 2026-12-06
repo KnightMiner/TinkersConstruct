@@ -1,20 +1,24 @@
 package slimeknights.tconstruct.library.modifiers.hook.build;
 
 import net.minecraft.core.component.DataComponentType;
-import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
+import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import java.util.Collection;
 
 /**
- * Hook for adding and removing raw NBT on a tool. Used when mods rely on NBT for their API rather than something nice like tool actions.
- * It is generally better to use volatile data when possible, or persistent data if you need it preserved between rebuilds.
+ * Hook for adding and removing data components on a tool that are not {@link ToolStack#isRestricted(DataComponentType)}. Used when mods rely on components for their API rather than something nice like {@link net.neoforged.neoforge.common.ItemAbilities}.
+ * <p>
+ * It is generally better to use {@link VolatileDataModifierHook} when possible, or persistent data if you need it preserved between rebuilds.
+ * However, since registering another mod's component as volatile may break addons that use it in {@link slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableVariant} that is not always viable.
+ * <p>
+ * Any components added using this hook will not be automatically removed if your modifier is removed. You must also use {@link ModifierRemovalHook} to remove the data.
  */
 public interface RawDataModifierHook {
   /**
-   * Allows editing a restricted view of the tools raw NBT. You are responsible for cleaning up that data on removal via {@link #removeRawData(ToolStackView, Modifier)}.
+   * Allows editing a restricted view of the tools raw NBT. You are responsible for cleaning up that data on removal via {@link ModifierRemovalHook#onRemoved(ToolStackView, ModifierHolder)}.
    * This may be called when your data is already on the tool, ensure running multiple times in a row will give the same result.
    * In most cases volatile data via {@link VolatileDataModifierHook} is a much better choice, only use this hook if you have no other choice.
    * <br>
@@ -22,25 +26,10 @@ public interface RawDataModifierHook {
    * <ul>
    *   <li>{@link VolatileDataModifierHook}: Modifier data that automatically cleans up when the modifier is removed.</li>
    * </ul>
-   * @param tool     Tool stack instance. Can modify data using {@link ToolStackView#set(DataComponentType, Object)} provided its not {@link ToolStack#isRestricted(DataComponentType)}.
+   * @param tool     Tool stack instance. Can modify data using {@link ToolStackView#set(DataComponentType, Object)} provided it's not {@link ToolStack#isRestricted(DataComponentType)}.
    * @param modifier Modifier entry of the modifier
    */
   void addRawData(ToolStackView tool, ModifierEntry modifier);
-
-  /**
-   * Called when this modifier is about to be removed to remove any raw data added. At this time stats are not yet rebuild and the modifier is still on the tool.
-   * Mainly exists to work with the raw tool NBT, as it's a lot more difficult for multiple modifiers to collaborate on that.
-   * <br>
-   * Alternatives:
-   * <ul>
-   *   <li>{@link ModifierRemovalHook}: Called after the modifier is removed and stat are rebuilt without it. Typically a better choice for working with persistent NBT</li>
-   *   <li>{@link VolatileDataModifierHook}: Adds NBT that is automatically removed</li>
-   *   <li>{@link ValidateModifierHook}: Allows marking a new state invalid</li>
-   * </ul>
-   * @param tool     Tool instance. Can modify data using {@link ToolStackView#set(DataComponentType, Object)} provided its not {@link ToolStack#isRestricted(DataComponentType)}.
-   * @param modifier Modifier being removed
-   */
-  void removeRawData(ToolStackView tool, Modifier modifier);
 
   /** Merger that runs all hooks */
   record AllMerger(Collection<RawDataModifierHook> modules) implements RawDataModifierHook {
@@ -48,13 +37,6 @@ public interface RawDataModifierHook {
     public void addRawData(ToolStackView tool, ModifierEntry modifier) {
       for (RawDataModifierHook module : modules) {
         module.addRawData(tool, modifier);
-      }
-    }
-
-    @Override
-    public void removeRawData(ToolStackView tool, Modifier modifier) {
-      for (RawDataModifierHook module : modules) {
-        module.removeRawData(tool, modifier);
       }
     }
   }

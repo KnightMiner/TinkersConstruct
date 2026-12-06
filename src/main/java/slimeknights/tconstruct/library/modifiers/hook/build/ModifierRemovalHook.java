@@ -1,7 +1,6 @@
 package slimeknights.tconstruct.library.modifiers.hook.build;
 
 import net.minecraft.network.chat.Component;
-import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
@@ -20,7 +19,6 @@ public interface ModifierRemovalHook {
    * Alternatives:
    * <ul>
    *   <li>{@link ValidateModifierHook}: Called when the modifier still has levels on the tool</li>
-   *   <li>{@link RawDataModifierHook#removeRawData(ToolStackView, Modifier)}: Grants access to the tools raw NBT, but called before tool stats are rebuilt</li>
    *   <li>{@link VolatileDataModifierHook}: Adds NBT that is automatically removed</li>
    * </ul>
    * @param tool      Tool instance

@@ -15,7 +15,6 @@ import org.apache.commons.lang3.mutable.MutableInt;
 import slimeknights.mantle.command.MantleCommand;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.modifiers.Modifier;
-import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.build.ModifierRemovalHook;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.shared.command.HeldModifiableItemIterator;
@@ -101,12 +100,6 @@ public class ModifiersCommand {
         maxRemove.setValue(removeLevel);
       }
       ToolStack tool = original.copy();
-
-      // first remove hook, primarily for removing raw NBT which is highly discouraged using
-      int newLevel = currentLevel - removeLevel;
-      if (newLevel <= 0) {
-        modifier.getHook(ModifierHooks.RAW_DATA).removeRawData(tool, modifier);
-      }
 
       // remove the actual modifier
       tool.removeModifier(modifier.id(), removeLevel);

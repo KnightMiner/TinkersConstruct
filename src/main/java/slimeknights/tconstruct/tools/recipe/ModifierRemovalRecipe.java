@@ -14,9 +14,7 @@ import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.json.predicate.modifier.ModifierPredicate;
-import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
-import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.modifiers.hook.build.ModifierRemovalHook;
 import slimeknights.tconstruct.library.recipe.RecipeResult;
@@ -27,9 +25,9 @@ import slimeknights.tconstruct.library.recipe.modifiers.ModifierSalvage;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.ModifierRecipe;
 import slimeknights.tconstruct.library.recipe.worktable.AbstractWorktableRecipe;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.LazyToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
@@ -129,13 +127,6 @@ public class ModifierRemovalRecipe extends AbstractWorktableRecipe {
     // restore the slots
     if (salvage != null) {
       salvage.updateTool(tool);
-    }
-
-    // first remove hook, primarily for removing raw NBT which is highly discouraged using
-    int newLevel = tool.getModifierLevel(modifierId) - 1;
-    Modifier modifier = entry.getModifier();
-    if (newLevel <= 0) {
-      modifier.getHook(ModifierHooks.RAW_DATA).removeRawData(tool, modifier);
     }
 
     // remove the actual modifier

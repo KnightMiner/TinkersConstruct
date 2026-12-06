@@ -18,7 +18,6 @@ import slimeknights.tconstruct.common.TinkerTags.Modifiers;
 import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
-import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.modifiers.ModifierManager;
 import slimeknights.tconstruct.library.modifiers.hook.build.ModifierRemovalHook;
@@ -142,10 +141,6 @@ public class ModifierCrystalItem extends Item {
             return true;
           }
           // call remove hook
-          int newLevel = entry.getLevel() - stack.getCount();
-          if (newLevel <= 0) {
-            entry.getHook(ModifierHooks.RAW_DATA).removeRawData(tool, entry.getModifier());
-          }
           tool.removeModifier(modifier.id(), stack.getCount());
 
           // ensure no modifier problems after adding

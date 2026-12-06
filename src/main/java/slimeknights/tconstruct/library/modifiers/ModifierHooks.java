@@ -221,14 +221,8 @@ public class ModifierHooks {
   /** Hook to add data that resets every time stats rebuild */
   public static final ModuleHook<VolatileDataModifierHook> VOLATILE_DATA = register("volatile_data", VolatileDataModifierHook.class, VolatileDataModifierHook.AllMerger::new, (context, modifier, builder, volatileData) -> {});
 
-  /** Hook to add and remove data directly to the tools NBT. It is generally better to use persistent data or volatile data when possible. */
-  public static final ModuleHook<RawDataModifierHook> RAW_DATA = register("raw_data", RawDataModifierHook.class, RawDataModifierHook.AllMerger::new, new RawDataModifierHook() {
-    @Override
-    public void addRawData(ToolStackView tool, ModifierEntry modifier) {}
-
-    @Override
-    public void removeRawData(ToolStackView tool, Modifier modifier) {}
-  });
+  /** Hook to add and remove data directly to the tools NBT. It is generally better to use persistent data or volatile data when possible. Should almost never be used without {@link #REMOVE}. */
+  public static final ModuleHook<RawDataModifierHook> RAW_DATA = register("raw_data", RawDataModifierHook.class, RawDataModifierHook.AllMerger::new, (tool, modifier) -> {});
 
   /**
    * Hook called to give a modifier a chance to clean up data while on the tool and to reject the current tool state.
