@@ -7,10 +7,11 @@ import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.category.AbstractRecipeCategory;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import slimeknights.mantle.plugin.jei.NamedRecipeCategory;
+import slimeknights.mantle.recipe.NamedRecipe;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.recipe.worktable.IModifierWorktableRecipe;
@@ -19,7 +20,7 @@ import slimeknights.tconstruct.tables.TinkerTables;
 
 import java.util.List;
 
-public class ModifierWorktableCategory extends AbstractRecipeCategory<IModifierWorktableRecipe> {
+public class ModifierWorktableCategory extends NamedRecipeCategory<IModifierWorktableRecipe> {
   private static final ResourceLocation BACKGROUND_LOC = TConstruct.getResource("textures/gui/jei/tinker_station.png");
   private static final Component TITLE = TConstruct.makeTranslation("jei", "modifier_worktable.title");
 
@@ -38,7 +39,8 @@ public class ModifierWorktableCategory extends AbstractRecipeCategory<IModifierW
   }
 
   @Override
-  public void createRecipeExtras(IRecipeExtrasBuilder builder, IModifierWorktableRecipe recipe, IFocusGroup focuses) {
+  public void createRecipeExtras(IRecipeExtrasBuilder builder, NamedRecipe<IModifierWorktableRecipe> holder, IFocusGroup focuses) {
+    IModifierWorktableRecipe recipe = holder.recipe();
     builder.addText(recipe.getTitle(), 115, 9)
       .setPosition(3, 2)
       .setColor(0x404040);
@@ -46,7 +48,8 @@ public class ModifierWorktableCategory extends AbstractRecipeCategory<IModifierW
   }
 
   @Override
-  public void setRecipe(IRecipeLayoutBuilder builder, IModifierWorktableRecipe recipe, IFocusGroup focuses) {
+  public void setRecipe(IRecipeLayoutBuilder builder, NamedRecipe<IModifierWorktableRecipe> holder, IFocusGroup focuses) {
+    IModifierWorktableRecipe recipe = holder.recipe();
     // tools
     List<ItemStack> tools = recipe.getInputTools();
     IRecipeSlotBuilder toolSlot = builder.addSlot(recipe.isToolInput() ? RecipeIngredientRole.INPUT : RecipeIngredientRole.CATALYST, 23, 16)
@@ -72,10 +75,5 @@ public class ModifierWorktableCategory extends AbstractRecipeCategory<IModifierW
     if (recipe.linkToolsModifiers() && tools.size() == modifiers.size()) {
       builder.createFocusLink(toolSlot, modifierSlot);
     }
-  }
-
-  @Override
-  public ResourceLocation getRegistryName(IModifierWorktableRecipe recipe) {
-    return recipe.getId();
   }
 }

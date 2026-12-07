@@ -6,6 +6,7 @@ import com.google.gson.JsonSyntaxException;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import io.netty.buffer.ByteBuf;
+import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.GsonHelper;
 import slimeknights.mantle.client.ResourceColorManager;
 import slimeknights.mantle.data.loadable.Loadable;
@@ -194,6 +196,18 @@ public final class SlotType {
 
   /** Data object representing a slot type and count */
   public record SlotCount(SlotType type, int count) {
+    /** Codec instance used for JEI */
+    public static final Codec<SlotCount> CODEC = Codec.unboundedMap(SlotType.CODEC, ExtraCodecs.POSITIVE_INT).comapFlatMap(map -> {
+      // target is a single key value pair, slot type to count
+      if (map.size() == 1) {
+        Map.Entry<SlotType,Integer> entry = map.entrySet().iterator().next();
+        return DataResult.success(new SlotCount(entry.getKey(), entry.getValue()));
+      } else {
+        return DataResult.error(() -> "Cannot set multiple slot types");
+      }
+    }, count -> Object2IntMaps.singleton(count.type, count.count));
+
+    /** Loadable instance used in recipes */
     public static final Loadable<SlotCount> LOADABLE = new Loadable<>() {
       @Override
       public SlotCount convert(JsonElement element, String key, TypedMap context) {

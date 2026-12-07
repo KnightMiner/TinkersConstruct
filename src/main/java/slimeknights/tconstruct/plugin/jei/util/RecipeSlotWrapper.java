@@ -1,9 +1,9 @@
 package slimeknights.tconstruct.plugin.jei.util;
 
 import mezz.jei.api.constants.VanillaTypes;
-import mezz.jei.api.forge.ForgeTypes;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.ingredients.IIngredientType;
+import mezz.jei.api.neoforge.NeoForgeTypes;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import slimeknights.tconstruct.library.recipe.display.RecipeSlot;
@@ -67,7 +67,7 @@ public record RecipeSlotWrapper<T>(IRecipeSlotDrawable slot, IIngredientType<T> 
 
   /** Makes a wrapper for a fluid slot. */
   public static RecipeSlot<FluidStack> createFluid(List<IRecipeSlotDrawable> slots, String name) {
-    return create(slots, name, ForgeTypes.FLUID_STACK, RecipeSlot.EMPTY_FLUID);
+    return create(slots, name, NeoForgeTypes.FLUID_STACK, RecipeSlot.EMPTY_FLUID);
   }
 
   /** Makes a wrapper for an item slot. */

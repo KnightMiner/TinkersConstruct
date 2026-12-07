@@ -40,6 +40,7 @@ public class SlotIngredientHelper implements IIngredientHelper<SlotCount> {
     return Component.translatable(slots.type().getPrefix()).getString() + slots.count();
   }
 
+  @SuppressWarnings("removal")
   @Override
   public String getUniqueId(SlotCount slots, UidContext context) {
     return getName(slots);
@@ -65,7 +66,7 @@ public class SlotIngredientHelper implements IIngredientHelper<SlotCount> {
     if (slots.count() <= 0) {
       return ItemStack.EMPTY;
     }
-    return CreativeSlotItem.withSlot(new ItemStack(TinkerModifiers.creativeSlotItem, slots.count()), slots.type());
+    return CreativeSlotItem.withSlot(TinkerModifiers.creativeSlotItem.toStack(slots.count()), slots.type());
   }
 
   @Override

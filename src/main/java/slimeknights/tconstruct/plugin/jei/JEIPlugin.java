@@ -6,7 +6,6 @@ import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.helpers.IGuiHelper;
-import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.neoforge.NeoForgeTypes;
@@ -41,6 +40,8 @@ import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -57,6 +58,7 @@ import slimeknights.tconstruct.common.config.Config;
 import slimeknights.tconstruct.fluids.TinkerFluids;
 import slimeknights.tconstruct.library.fluid.item.FluidComponents;
 import slimeknights.tconstruct.library.fluid.item.SimpleFluidContent;
+import slimeknights.tconstruct.library.materials.MaterialVariant;
 import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
@@ -79,6 +81,7 @@ import slimeknights.tconstruct.library.recipe.modifiers.adding.OverslimeCrafting
 import slimeknights.tconstruct.library.recipe.modifiers.severing.SeveringRecipe;
 import slimeknights.tconstruct.library.recipe.molding.MoldingRecipe;
 import slimeknights.tconstruct.library.recipe.partbuilder.IDisplayPartBuilderRecipe;
+import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 import slimeknights.tconstruct.library.recipe.tinkerstation.IDisplayCraftingTinkering;
 import slimeknights.tconstruct.library.recipe.tinkerstation.IDisplayToolTinkering;
 import slimeknights.tconstruct.library.recipe.tinkerstation.building.ShapedMaterialsRecipe;
@@ -206,12 +209,12 @@ public class JEIPlugin implements IModPlugin {
     if (Config.CLIENT.showModifiersInJEI.get()) {
       modifiers = ModifierRecipeLookup.getRecipeModifierList();
     }
-    registration.register(TConstructJEIConstants.MODIFIER_TYPE, modifiers, new ModifierIngredientHelper(), ModifierBookmarkIngredientRenderer.INSTANCE);
-    registration.register(TConstructJEIConstants.MATERIAL_TYPE, List.of(), new MaterialIngredientHelper(), MaterialIconIngredientRenderer.INSTANCE);
-    registration.register(TConstructJEIConstants.PATTERN_TYPE, List.of(), new PatternIngredientHelper(), PatternIngredientRenderer.INSTANCE);
+    registration.register(TConstructJEIConstants.MODIFIER_TYPE, modifiers, new ModifierIngredientHelper(), ModifierBookmarkIngredientRenderer.INSTANCE, ModifierEntry.CODEC);
+    registration.register(TConstructJEIConstants.MATERIAL_TYPE, List.of(), new MaterialIngredientHelper(), MaterialIconIngredientRenderer.INSTANCE, MaterialVariant.CODEC);
+    registration.register(TConstructJEIConstants.PATTERN_TYPE, List.of(), new PatternIngredientHelper(), PatternIngredientRenderer.INSTANCE, Pattern.CODEC);
     List<SlotCount> slots = SlotType.getAllSlotTypes().stream().map(type -> new SlotCount(type, 1)).toList();
     SlotIngredientRenderer.clearCache();
-    registration.register(TConstructJEIConstants.SLOT_TYPE, slots, new SlotIngredientHelper(), SlotIngredientRenderer.INGREDIENT);
+    registration.register(TConstructJEIConstants.SLOT_TYPE, slots, new SlotIngredientHelper(), SlotIngredientRenderer.INGREDIENT, SlotCount.CODEC);
   }
 
   @Override
@@ -465,11 +468,19 @@ public class JEIPlugin implements IModPlugin {
   @Override
   public void registerItemSubtypes(ISubtypeRegistration registry) {
     // retexturable blocks
-    IIngredientSubtypeInterpreter<ItemStack> tables = (stack, context) -> {
-      if (context == UidContext.Ingredient) {
-        return RetexturedHelper.getTextureName(stack);
+    ISubtypeInterpreter<ItemStack> tables = new ISubtypeInterpreter<>() {
+      @Override
+      public Block getSubtypeData(ItemStack stack, UidContext context) {
+        if (context == UidContext.Ingredient) {
+          return RetexturedHelper.getTexture(stack);
+        }
+        return Blocks.AIR;
       }
-      return IIngredientSubtypeInterpreter.NONE;
+
+      @Override
+      public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
+        return Loadables.BLOCK.getString(getSubtypeData(stack, context));
+      }
     };
     registry.registerSubtypeInterpreter(TinkerTables.craftingStation.asItem(), tables);
     registry.registerSubtypeInterpreter(TinkerTables.partBuilder.asItem(), tables);
@@ -485,15 +496,31 @@ public class JEIPlugin implements IModPlugin {
     registry.registerSubtypeInterpreter(TinkerSmeltery.scorchedChute.asItem(), tables);
 
     // anvils have both texture and material blocks
-    IIngredientSubtypeInterpreter<ItemStack> anvils = (stack, context) -> {
-      if (context == UidContext.Ingredient) {
-        String name = RetexturedHelper.getTextureName(stack);
-        if (!name.isEmpty()) {
-          return '#' + name;
+    ISubtypeInterpreter<ItemStack> anvils = new ISubtypeInterpreter<>() {
+      @Nullable
+      @Override
+      public Object getSubtypeData(ItemStack stack, UidContext context) {
+        if (context == UidContext.Ingredient) {
+          Block block = RetexturedHelper.getTexture(stack);
+          if (block != Blocks.AIR) {
+            return block;
+          }
+          return ToolPartSubtypeInterpreter.INSTANCE.getSubtypeData(stack, UidContext.Ingredient);
         }
-        return ToolPartSubtypeInterpreter.INSTANCE.getLegacyStringSubtypeInfo(stack, UidContext.Ingredient);
+        return null;
       }
-      return IIngredientSubtypeInterpreter.NONE;
+
+      @Override
+      public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
+        if (context == UidContext.Ingredient) {
+          Block block = RetexturedHelper.getTexture(stack);
+          if (block != Blocks.AIR) {
+            return '#' + RetexturedHelper.getTextureName(block);
+          }
+          return ToolPartSubtypeInterpreter.INSTANCE.getLegacyStringSubtypeInfo(stack, UidContext.Ingredient);
+        }
+        return "";
+      }
     };
     registry.registerSubtypeInterpreter(TinkerTables.tinkersAnvil.asItem(), anvils);
     registry.registerSubtypeInterpreter(TinkerTables.scorchedAnvil.asItem(), anvils);
@@ -542,9 +569,18 @@ public class JEIPlugin implements IModPlugin {
     registry.registerSubtypeInterpreter(TinkerSmeltery.scorchedFluidCannon.asItem(), tankInterpreter);
     registry.registerSubtypeInterpreter(TinkerSmeltery.endFluidCannon.asItem(), tankInterpreter);
 
-    registry.registerSubtypeInterpreter(TinkerModifiers.creativeSlotItem.get(), (stack, context) -> {
-      SlotType slotType = CreativeSlotItem.getSlot(stack);
-      return slotType != null ? slotType.getName() : "";
+    registry.registerSubtypeInterpreter(TinkerModifiers.creativeSlotItem.get(), new ISubtypeInterpreter<>() {
+      @Nullable
+      @Override
+      public SlotType getSubtypeData(ItemStack stack, UidContext context) {
+        return CreativeSlotItem.getSlot(stack);
+      }
+
+      @Override
+      public String getLegacyStringSubtypeInfo(ItemStack stack, UidContext context) {
+        SlotType slotType = getSubtypeData(stack, context);
+        return slotType != null ? slotType.getName() : "";
+      }
     });
     registry.registerSubtypeInterpreter(TinkerModifiers.modifierCrystal.get(), new ISubtypeInterpreter<>() {
       @Override
@@ -585,7 +621,6 @@ public class JEIPlugin implements IModPlugin {
     remove.add(new FluidStack(fluid, FluidType.BUCKET_VOLUME));
   }
 
-  @SuppressWarnings("deprecation")
   @Override
   public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
     IIngredientManager manager = jeiRuntime.getIngredientManager();
@@ -601,10 +636,10 @@ public class JEIPlugin implements IModPlugin {
     List<ItemStack> showItems = new ArrayList<>();
     Consumer<ItemStack> showItem = showItems::add;
     // shown via the modifiers
-    removeItems.add(new ItemStack(TinkerModifiers.modifierCrystal));
+    removeItems.add(TinkerModifiers.modifierCrystal.toStack());
     ModifierCrystalItem.addVariants(removeItem);
     // shown via modifier slots
-    removeItems.add(new ItemStack(TinkerModifiers.creativeSlotItem));
+    removeItems.add(TinkerModifiers.creativeSlotItem.toStack());
     TinkerModifiers.creativeSlotItem.get().addVariants(removeItem);
 
     // tool config filters to 1 material, easiest to just remove all then add back the 1
@@ -612,7 +647,7 @@ public class JEIPlugin implements IModPlugin {
     // if the creative is showing just 1, skip the client option
     if (!showOnlyTools.isEmpty()) {
       for (Holder<Item> item : BuiltInRegistries.ITEM.getTagOrEmpty(TinkerTags.Items.MODIFIABLE)) {
-        if (item.get() instanceof IModifiable modifiable) {
+        if (item.value() instanceof IModifiable modifiable) {
           ToolBuildHandler.addVariants(hideItem, modifiable, "");
           ToolBuildHandler.addVariants(showItem, modifiable, showOnlyTools);
         }
@@ -701,10 +736,11 @@ public class JEIPlugin implements IModPlugin {
     Level level = SafeClientAccess.getLevel();
     if (level != null) {
       RecipeManager recipes = level.getRecipeManager();
-      List<CraftingRecipe> easterEggs = Arrays.stream(EASTER_EGG_RECIPES)
+      @SuppressWarnings("unchecked")
+      List<RecipeHolder<CraftingRecipe>> easterEggs = Arrays.stream(EASTER_EGG_RECIPES)
         .flatMap(id -> recipes.byKey(id).stream())
-        .filter(recipe -> recipe instanceof CraftingRecipe)
-        .map(recipe -> (CraftingRecipe) recipe)
+        .filter(recipe -> recipe.value() instanceof CraftingRecipe)
+        .map(recipe -> (RecipeHolder<CraftingRecipe>) recipe)
         .toList();
       if (!easterEggs.isEmpty()) {
         jeiRuntime.getRecipeManager().hideRecipes(RecipeTypes.CRAFTING, easterEggs);
