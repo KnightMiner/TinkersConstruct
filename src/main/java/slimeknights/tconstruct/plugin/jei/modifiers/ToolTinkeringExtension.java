@@ -12,9 +12,8 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.extensions.vanilla.crafting.ICraftingCategoryExtension;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.ApiStatus.Internal;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
 import slimeknights.tconstruct.library.recipe.tinkerstation.IDisplayCraftingTinkering;
 import slimeknights.tconstruct.plugin.jei.modifiers.AbstractTinkerStationCategory.RecipeLayout;
@@ -28,33 +27,25 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static slimeknights.mantle.plugin.jei.MantleJEIConstants.getCraftingIndex;
 import static slimeknights.tconstruct.plugin.jei.modifiers.AbstractTinkerStationCategory.RESULT_TOOL_SLOT;
 import static slimeknights.tconstruct.plugin.jei.modifiers.AbstractTinkerStationCategory.TOOL_SLOT;
 
 /** Crafting extension to display tinkers anvil recipes in the crafting table. Used for some recipes that work in both the tinker station and crafting table. */
 @RequiredArgsConstructor
-public class ToolTinkeringExtension implements ICraftingCategoryExtension {
+public class ToolTinkeringExtension implements ICraftingCategoryExtension<IDisplayCraftingTinkering> {
   @Nullable
-  private static IDrawable information, errorArrow;
+  private final IDrawable information, errorArrow;
+  private final ICraftingGridHelper craftingGridHelper;
 
-  /** Called on startup to create the drawables for this extension */
-  @Internal
-  public static void prepareDrawables(IGuiHelper helper) {
+  public ToolTinkeringExtension(IGuiHelper helper) {
     information = helper.createDrawable(AbstractTinkerStationCategory.BACKGROUND_LOC, 144, 16, 10, 9);
     errorArrow = helper.createDrawable(AbstractTinkerStationCategory.BACKGROUND_LOC, 144, 33, 22, 17);
-  }
-
-  private final IDisplayCraftingTinkering recipe;
-
-  @Nullable
-  @Override
-  public ResourceLocation getRegistryName() {
-    return recipe.getId();
+    craftingGridHelper = helper.createCraftingGridHelper();
   }
 
   @Override
-  public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper craftingGridHelper, IFocusGroup focuses) {
+  public void setRecipe(RecipeHolder<IDisplayCraftingTinkering> holder, IRecipeLayoutBuilder builder, ICraftingGridHelper craftingGridHelper, IFocusGroup focuses) {
+    IDisplayCraftingTinkering recipe = holder.value();
     RecipeLayout layout = RecipeLayout.fromRecipe(recipe, focuses, recipe.getInputCount());
     // put tool at index 0, other inputs at 1+
     List<List<ItemStack>> inputs = layout.inputs();
@@ -69,7 +60,7 @@ public class ToolTinkeringExtension implements ICraftingCategoryExtension {
     // make slots
     List<IRecipeSlotBuilder> inputSlots = craftingGridHelper.createAndSetInputs(builder, inputs, size, size);
     // mark the tool slot so we can find it easier
-    IRecipeSlotBuilder toolSlot = inputSlots.get(getCraftingIndex(0, size, size));
+    IRecipeSlotBuilder toolSlot = inputSlots.get(craftingGridHelper.getCraftingIndex(0, size, size));
     toolSlot.setSlotName(TOOL_SLOT);
     // output may be a catalyst
     List<ItemStack> toolWithModifier = layout.toolWithModifier();
@@ -86,7 +77,7 @@ public class ToolTinkeringExtension implements ICraftingCategoryExtension {
         IRecipeSlotBuilder[] linked = Stream.concat(
           // include both tool slots if they are the same size
           toolWithoutModifier.size() == toolSize ? Stream.of(outputSlot, toolSlot) : Stream.of(outputSlot),
-          Arrays.stream(linkToOutput).filter(i -> i < inputCount && inputs.get(i+1).size() == toolSize).mapToObj(i -> inputSlots.get(getCraftingIndex(i, size, size)))
+          Arrays.stream(linkToOutput).filter(i -> i < inputCount && inputs.get(i+1).size() == toolSize).mapToObj(i -> inputSlots.get(craftingGridHelper.getCraftingIndex(i, size, size)))
         ).toArray(IRecipeSlotBuilder[]::new);
         if (linked.length > 0) {
           builder.createFocusLink(linked);
@@ -99,17 +90,18 @@ public class ToolTinkeringExtension implements ICraftingCategoryExtension {
   }
 
   @Override
-  public void onDisplayedIngredientsUpdate(List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
+  public void onDisplayedIngredientsUpdate(RecipeHolder<IDisplayCraftingTinkering> holder, List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
     // handle dynamic hook
+    IDisplayCraftingTinkering recipe = holder.value();
     if (recipe.isSlotsDynamic()) {
       List<IRecipeSlotDrawable> inputs = new ArrayList<>(5);
       int inputCount = recipe.getInputCount();
       int size = CategoryUtil.getShapelessSize(inputCount + 1);
       for (int i = 0; i < inputCount; i++) {
-        inputs.add(recipeSlots.get(getCraftingIndex(i+1, size, size)));
+        inputs.add(recipeSlots.get(craftingGridHelper.getCraftingIndex(i+1, size, size)));
       }
       recipe.onDisplayUpdate(
-        RecipeSlotWrapper.createItem(recipeSlots.get(getCraftingIndex(0, size, size))),
+        RecipeSlotWrapper.createItem(recipeSlots.get(craftingGridHelper.getCraftingIndex(0, size, size))),
         RecipeSlotsWrapper.createItem(inputs),
         RecipeSlotWrapper.createItem(recipeSlots, RESULT_TOOL_SLOT)
       );
@@ -117,8 +109,9 @@ public class ToolTinkeringExtension implements ICraftingCategoryExtension {
   }
 
   @Override
-  public void createRecipeExtras(IRecipeExtrasBuilder builder, ICraftingGridHelper craftingGridHelper, IFocusGroup focuses) {
+  public void createRecipeExtras(RecipeHolder<IDisplayCraftingTinkering> holder, IRecipeExtrasBuilder builder, ICraftingGridHelper craftingGridHelper, IFocusGroup focuses) {
     // add title and tooltip via an icon
+    IDisplayCraftingTinkering recipe = holder.value();
     if (information != null) {
       builder.addDrawableWidget(information).setPosition(56, 0).setTooltip(recipe.getInformation());
     }
