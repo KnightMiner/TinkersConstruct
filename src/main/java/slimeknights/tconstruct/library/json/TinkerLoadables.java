@@ -144,6 +144,6 @@ public class TinkerLoadables {
         }
       }
       return components;
-    })
+    });
   }
 }

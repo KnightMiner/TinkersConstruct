@@ -143,7 +143,7 @@ public class TConstruct {
       modEventBus.register(new ImmersiveEngineeringPlugin());
     }
     if (modList.isLoaded("jsonthings")) {
-      JsonThingsPlugin.onConstruct();
+      JsonThingsPlugin.onConstruct(modEventBus);
     }
     if (modList.isLoaded("diet")) {
       DietPlugin.onConstruct();
