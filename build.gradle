@@ -215,13 +215,13 @@ dependencies {
     
     // testing damage
     runtimeOnly "curse.maven:MoonlightLib-499980:9066398"
-    runtimeOnly "curse.maven:MmmMmmMmmMmm-225738:8903254"
+    implementation "curse.maven:MmmMmmMmmMmm-225738:8903254"
     
     // twilight forest compatability
 //    runtimeOnly "curse.maven:the-twilight-forest-227639:7797302"
 
     // Diet API for food properties - TODO: not 1.21 yet
-    compileOnly "curse.maven:diet-443570:4813904"
+    // compileOnly "curse.maven:diet-443570:4813904"
 
     // use JSON Things to add more things
     compileOnly "dev.gigaherz.jsonthings:JsonThings-${minecraft_version}:${json_things_version}"

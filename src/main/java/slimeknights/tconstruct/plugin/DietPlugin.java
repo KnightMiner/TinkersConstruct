@@ -1,6 +1,5 @@
 package slimeknights.tconstruct.plugin;
 
-import com.illusivesoulworks.diet.common.capability.DietCapability;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
@@ -15,12 +14,13 @@ public class DietPlugin {
     ModifierUtil.foodConsumer = new FoodConsumer() {
       @Override
       public void onConsume(Player player, ItemStack stack, int hunger, float saturation) {
-        DietCapability.get(player).ifPresent(cap -> cap.consume(stack, hunger, saturation));
+        // FIXME: Diet is not yet updated for 1.21
+        // DietCapability.get(player).ifPresent(cap -> cap.consume(stack, hunger, saturation));
       }
 
       @Override
       public void onConsume(Player player, List<ItemStack> stacks, int hunger, float saturation) {
-        DietCapability.get(player).ifPresent(cap -> cap.consume(stacks, hunger, saturation));
+        // DietCapability.get(player).ifPresent(cap -> cap.consume(stacks, hunger, saturation));
       }
     };
   }
