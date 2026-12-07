@@ -2,14 +2,12 @@ package slimeknights.tconstruct.library.recipe.alloying;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import slimeknights.mantle.data.loadable.Loadables;
-import slimeknights.mantle.data.loadable.field.ContextKey;
 import slimeknights.mantle.data.loadable.primitive.BooleanLoadable;
 import slimeknights.mantle.data.loadable.primitive.IntLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
@@ -27,14 +25,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AlloyRecipe implements ICustomOutputRecipe<AlloyRecipeInput> {
   public static final RecordLoadable<AlloyRecipe> LOADER = RecordLoadable.create(
-    ContextKey.ID.requiredField(),
     AlloyIngredient.LOADABLE.list(2).requiredField("inputs", r -> r.inputs),
     FluidOutput.REQUIRED_LOADABLE.requiredField("result", r -> r.output),
     IntLoadable.FROM_ONE.requiredField("temperature", r -> r.temperature),
     AlloyRecipe::new);
 
-  @Getter
-  private final ResourceLocation id;
   /**
    * List of input ingredients.
    * Order matters, as if a fluid matches multiple ingredients it may produce unexpected behavior.
@@ -178,7 +173,7 @@ public class AlloyRecipe implements ICustomOutputRecipe<AlloyRecipeInput> {
           drained = inv.drain(i, toDrain);
           // ensure the right amount of fluid was drained and skip to next ingredient
           if (drained.getAmount() != toDrain.getAmount()) {
-            TConstruct.LOG.error("Wrong amount of fluid {} drained for recipe {}", drained.getFluid(), id);
+            TConstruct.LOG.error("Wrong amount of fluid {} drained for recipe making {}", drained.getFluid(), output.get());
           }
         }
       }
@@ -186,7 +181,7 @@ public class AlloyRecipe implements ICustomOutputRecipe<AlloyRecipeInput> {
       // add the output
       int filled = inv.fill(output.copy());
       if (filled != output.getAmount()) {
-        TConstruct.LOG.error("Filled only {} for recipe {}", filled, id);
+        TConstruct.LOG.error("Filled only {} for recipe making {}", filled, output.get());
       }
     }
   }

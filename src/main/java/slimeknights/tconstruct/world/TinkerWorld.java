@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.world;
 
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.core.dispenser.OptionalDispenseItemBehavior;
@@ -98,6 +99,7 @@ import slimeknights.tconstruct.world.worldgen.trees.SlimeTree;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -387,8 +389,9 @@ public final class TinkerWorld extends TinkerModule {
     DataGenerator generator = event.getGenerator();
     boolean server = event.includeServer();
     PackOutput packOutput = generator.getPackOutput();
-    generator.addProvider(server, new WorldRecipeProvider(packOutput));
-    generator.addProvider(server, new MobEquipmentProvider(packOutput, event.getLookupProvider()));
+    CompletableFuture<HolderLookup.Provider> registries = event.getLookupProvider();
+    generator.addProvider(server, new WorldRecipeProvider(packOutput, registries));
+    generator.addProvider(server, new MobEquipmentProvider(packOutput, registries));
   }
 
   /** Adds all relevant items to the creative tab */

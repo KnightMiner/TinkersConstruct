@@ -177,10 +177,10 @@ public final class TinkerCommons extends TinkerModule {
   }
 
   @SubscribeEvent
-  void gatherData(final GatherDataEvent event) {
+  void gatherData(GatherDataEvent event) {
     DataGenerator generator = event.getGenerator();
     PackOutput output = generator.getPackOutput();
-    generator.addProvider(event.includeServer(), new CommonRecipeProvider(output));
+    generator.addProvider(event.includeServer(), new CommonRecipeProvider(output, event.getLookupProvider()));
   }
 
   /** Adds all relevant items to the creative tab */

@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
@@ -288,6 +289,8 @@ import slimeknights.tconstruct.tools.modules.ranged.common.ProjectileBounceModul
 import slimeknights.tconstruct.tools.modules.ranged.common.ProjectilePlaceGlowModule;
 import slimeknights.tconstruct.tools.modules.ranged.common.PunchModule;
 import slimeknights.tconstruct.tools.modules.ranged.common.ReversePunchModule;
+
+import java.util.concurrent.CompletableFuture;
 
 import static slimeknights.tconstruct.TConstruct.getResource;
 
@@ -724,8 +727,9 @@ public final class TinkerModifiers extends TinkerModule {
     DataGenerator generator = event.getGenerator();
     PackOutput packOutput = generator.getPackOutput();
     boolean server = event.includeServer();
-    generator.addProvider(server, new ModifierProvider(packOutput, event.getLookupProvider()));
-    generator.addProvider(server, new ModifierRecipeProvider(packOutput));
+    CompletableFuture<HolderLookup.Provider> registries = event.getLookupProvider();
+    generator.addProvider(server, new ModifierProvider(packOutput, registries));
+    generator.addProvider(server, new ModifierRecipeProvider(packOutput, registries));
     generator.addProvider(server, new ModifierTagProvider(packOutput, event.getExistingFileHelper()));
     generator.addProvider(server, new EnchantmentToModifierProvider(packOutput));
   }

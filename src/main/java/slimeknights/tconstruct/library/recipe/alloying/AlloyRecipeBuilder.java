@@ -1,21 +1,20 @@
 package slimeknights.tconstruct.library.recipe.alloying;
 
 import lombok.RequiredArgsConstructor;
-import net.minecraft.data.recipes.FinishedRecipe;
+import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.recipe.data.AbstractRecipeBuilder;
 import slimeknights.mantle.recipe.helper.FluidOutput;
-import slimeknights.mantle.recipe.ingredient.FluidIngredient;
 import slimeknights.mantle.registration.object.FluidObject;
 import slimeknights.tconstruct.library.recipe.alloying.AlloyRecipe.AlloyIngredient;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 import static slimeknights.tconstruct.library.recipe.melting.IMeltingRecipe.getTemperature;
 
@@ -23,7 +22,7 @@ import static slimeknights.tconstruct.library.recipe.melting.IMeltingRecipe.getT
 @SuppressWarnings("unused")
 @RequiredArgsConstructor(staticName = "alloy")
 public class AlloyRecipeBuilder extends AbstractRecipeBuilder<AlloyRecipeBuilder> {
-  private final FluidOutput output;
+  private final FluidOutput result;
   private final int temperature;
   private final List<AlloyIngredient> inputs = new ArrayList<>();
 
@@ -64,7 +63,7 @@ public class AlloyRecipeBuilder extends AbstractRecipeBuilder<AlloyRecipeBuilder
    * @param input  Input ingredient
    * @return  Builder instance
    */
-  public AlloyRecipeBuilder addInput(FluidIngredient input) {
+  public AlloyRecipeBuilder addInput(SizedFluidIngredient input) {
     inputs.add(new AlloyIngredient(input, false));
     return this;
   }
@@ -74,7 +73,7 @@ public class AlloyRecipeBuilder extends AbstractRecipeBuilder<AlloyRecipeBuilder
    * @param input  Catalyst ingredient
    * @return  Builder instance
    */
-  public AlloyRecipeBuilder addCatalyst(FluidIngredient input) {
+  public AlloyRecipeBuilder addCatalyst(SizedFluidIngredient input) {
     inputs.add(new AlloyIngredient(input, true));
     return this;
   }
@@ -85,7 +84,7 @@ public class AlloyRecipeBuilder extends AbstractRecipeBuilder<AlloyRecipeBuilder
    * @return  Builder instance
    */
   public AlloyRecipeBuilder addInput(FluidStack input) {
-    return addInput(FluidIngredient.of(input));
+    return addInput(SizedFluidIngredient.of(input));
   }
 
   /**
@@ -95,7 +94,7 @@ public class AlloyRecipeBuilder extends AbstractRecipeBuilder<AlloyRecipeBuilder
    * @return  Builder instance
    */
   public AlloyRecipeBuilder addInput(Fluid fluid, int amount) {
-    return addInput(FluidIngredient.of(new FluidStack(fluid, amount)));
+    return addInput(SizedFluidIngredient.of(new FluidStack(fluid, amount)));
   }
 
   /**
@@ -105,26 +104,22 @@ public class AlloyRecipeBuilder extends AbstractRecipeBuilder<AlloyRecipeBuilder
    * @return  Builder instance
    */
   public AlloyRecipeBuilder addInput(TagKey<Fluid> tag, int amount) {
-    return addInput(FluidIngredient.of(tag, amount));
+    return addInput(SizedFluidIngredient.of(tag, amount));
   }
 
 
   /* Building */
 
   @Override
-  public void save(Consumer<FinishedRecipe> consumer) {
-    save(consumer, Loadables.FLUID.getKey(output.get().getFluid()));
+  public void save(RecipeOutput output) {
+    save(output, Loadables.FLUID.getKey(this.result.get().getFluid()));
   }
 
   @Override
-  public void save(Consumer<FinishedRecipe> consumer, ResourceLocation id) {
+  public void save(RecipeOutput output, ResourceLocation id) {
     if (inputs.size() < 2) {
       throw new IllegalStateException("Invalid alloying recipe " + id + ", must have at least two inputs");
     }
-    consumer.accept(new LoadableFinishedRecipe<>(
-      new AlloyRecipe(id, inputs, output, temperature),
-      AlloyRecipe.LOADER,
-      this.buildOptionalAdvancement(id, "alloys")
-    ));
+    output.accept(id, new AlloyRecipe(inputs, result, temperature), buildOptionalAdvancement(output, id, "alloys"));
   }
 }

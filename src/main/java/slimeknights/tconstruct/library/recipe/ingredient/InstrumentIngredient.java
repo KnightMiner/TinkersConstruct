@@ -44,15 +44,15 @@ public record InstrumentIngredient(Item item, HolderSet<Instrument> instrument) 
   }
 
   /** Creates a new instance matching the given instrument */
-  public static InstrumentIngredient of(ItemLike item, ResourceKey<Instrument> instrument) {
-    return new InstrumentIngredient(item.asItem(), HolderSet.direct(BuiltInRegistries.INSTRUMENT.getHolderOrThrow(instrument)));
+  public static Ingredient of(ItemLike item, ResourceKey<Instrument> instrument) {
+    return new InstrumentIngredient(item.asItem(), HolderSet.direct(BuiltInRegistries.INSTRUMENT.getHolderOrThrow(instrument))).toVanilla();
   }
 
   /** Creates a new instance ignoring the given tag */
   @SuppressWarnings("deprecation")
-  public static InstrumentIngredient of(ItemLike item, TagKey<Instrument> ignore) {
+  public static Ingredient of(ItemLike item, TagKey<Instrument> ignore) {
     HolderLookup.RegistryLookup<Instrument> lookup = BuiltInRegistries.INSTRUMENT.asLookup();
-    return new InstrumentIngredient(item.asItem(), new NotHolderSet<>(lookup, HolderSet.emptyNamed(lookup, ignore)));
+    return new InstrumentIngredient(item.asItem(), new NotHolderSet<>(lookup, HolderSet.emptyNamed(lookup, ignore))).toVanilla();
   }
 
 

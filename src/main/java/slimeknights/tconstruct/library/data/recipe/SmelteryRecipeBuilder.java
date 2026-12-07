@@ -7,7 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.recipes.FinishedRecipe;
+import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -16,22 +16,20 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.common.crafting.ConditionalRecipe;
+import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.common.conditions.ItemExistsCondition;
+import net.neoforged.neoforge.common.conditions.NotCondition;
 import net.neoforged.neoforge.common.crafting.DifferenceIngredient;
 import net.neoforged.neoforge.common.crafting.IntersectionIngredient;
-import net.neoforged.neoforge.common.crafting.conditions.ICondition;
-import net.neoforged.neoforge.common.crafting.conditions.ItemExistsCondition;
-import net.neoforged.neoforge.common.crafting.conditions.TrueCondition;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.mantle.recipe.condition.TagCombinationCondition;
 import slimeknights.mantle.recipe.condition.TagFilledCondition;
-import slimeknights.mantle.recipe.data.ConsumerWrapperBuilder;
-import slimeknights.mantle.recipe.data.ItemNameIngredient;
 import slimeknights.mantle.recipe.helper.FluidOutput;
 import slimeknights.mantle.recipe.helper.ItemOutput;
-import slimeknights.mantle.recipe.ingredient.FluidIngredient;
 import slimeknights.mantle.registration.object.FluidObject;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.common.data.FakeRegistryEntry;
 import slimeknights.tconstruct.common.registration.object.CastItemObject;
 import slimeknights.tconstruct.library.recipe.FluidValues;
 import slimeknights.tconstruct.library.recipe.casting.item.ItemCastingRecipeBuilder;
@@ -40,6 +38,8 @@ import slimeknights.tconstruct.library.recipe.melting.MeltingRecipeInput.OreRate
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -48,7 +48,7 @@ import static slimeknights.tconstruct.library.recipe.melting.IMeltingRecipe.getT
 
 /**
  * Helper for building melting and casting recipes for a fluid.
- *
+ * <p>
  * Using this builder takes place in three steps:
  * <ol>
  *   <li>Start by calling any relevant builder methods to set relevant properties, such as {@link #optional()}, {@link #ore(IByproduct...)} and alike.</li>
@@ -60,11 +60,8 @@ import static slimeknights.tconstruct.library.recipe.melting.IMeltingRecipe.getT
 @Accessors(fluent = true)
 @CanIgnoreReturnValue
 public class SmelteryRecipeBuilder {
-  /** Array to pass into undamagable recipes */
-  private static final int[] UNDAMAGABLE = {0};
-
   /** Consumer for recipe results */
-  private final Consumer<FinishedRecipe> consumer;
+  private final RecipeOutput output;
   /** Resource name, domain is location for results and name is tag root */
   private final ResourceLocation name;
   /** Fluid object to generate results and ingredients, takes top priority */
@@ -106,13 +103,13 @@ public class SmelteryRecipeBuilder {
 
   /** Creates a builder for the given fluid object */
   @CheckReturnValue
-  public static SmelteryRecipeBuilder fluid(Consumer<FinishedRecipe> consumer, ResourceLocation name, FluidObject<?> fluid) {
+  public static SmelteryRecipeBuilder fluid(RecipeOutput consumer, ResourceLocation name, FluidObject<?> fluid) {
     return new SmelteryRecipeBuilder(consumer, name, fluid, null, null).temperature(getTemperature(fluid));
   }
 
   /** Creates a builder for the given fluid and tags. Tag will be used for inputs and fluid for outputs */
   @CheckReturnValue
-  public static SmelteryRecipeBuilder fluid(Consumer<FinishedRecipe> consumer, ResourceLocation name, @Nullable Fluid fluid, @Nullable TagKey<Fluid> fluidTag) {
+  public static SmelteryRecipeBuilder fluid(RecipeOutput consumer, ResourceLocation name, @Nullable Fluid fluid, @Nullable TagKey<Fluid> fluidTag) {
     assert fluid != null || fluidTag != null;
     SmelteryRecipeBuilder builder = new SmelteryRecipeBuilder(consumer, name, null, fluid, fluidTag);
     if (fluid != null) {
@@ -123,13 +120,13 @@ public class SmelteryRecipeBuilder {
 
   /** Creates a builder for the given fluid, used as input and output */
   @CheckReturnValue
-  public static SmelteryRecipeBuilder fluid(Consumer<FinishedRecipe> consumer, ResourceLocation name, Fluid fluid) {
+  public static SmelteryRecipeBuilder fluid(RecipeOutput consumer, ResourceLocation name, Fluid fluid) {
     return fluid(consumer, name, fluid, null);
   }
 
   /** Creates a builder for the given fluid tags, used as input and output */
   @CheckReturnValue
-  public static SmelteryRecipeBuilder fluid(Consumer<FinishedRecipe> consumer, ResourceLocation name, TagKey<Fluid> fluidTag) {
+  public static SmelteryRecipeBuilder fluid(RecipeOutput consumer, ResourceLocation name, TagKey<Fluid> fluidTag) {
     return fluid(consumer, name, null, fluidTag);
   }
 
@@ -184,25 +181,15 @@ public class SmelteryRecipeBuilder {
 
   /** Creates an ingredient input for casting */
   @CheckReturnValue
-  private FluidIngredient ingredient(int amount) {
+  private SizedFluidIngredient ingredient(int amount) {
     if (fluidObject != null) {
       return fluidObject.ingredient(amount);
     }
     if (fluidTag != null) {
-      return FluidIngredient.of(fluidTag, amount);
+      return SizedFluidIngredient.of(fluidTag, amount);
     }
     assert fluid != null;
-    return FluidIngredient.of(fluid, amount);
-  }
-
-  /** Adds the given conditions to the given builder */
-  @CheckReturnValue
-  private Consumer<FinishedRecipe> withCondition(ICondition... conditions) {
-    ConsumerWrapperBuilder builder = ConsumerWrapperBuilder.wrap();
-    for (ICondition condition : conditions) {
-      builder.addCondition(condition);
-    }
-    return builder.build(consumer);
+    return SizedFluidIngredient.of(fluid, amount);
   }
 
   /** Creates a condition for a tag being empty */
@@ -243,27 +230,26 @@ public class SmelteryRecipeBuilder {
   /* Melting helpers */
 
   /** Adds a recipe for melting a list of items. Never optional */
-  @SuppressWarnings({"removal", "deprecation"})
   private void minecraftArmorMelting(int cost, String prefix, String name) {
-    Item item = BuiltInRegistries.ITEM.get(new ResourceLocation(prefix + '_' + name));
+    Item item = BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(prefix + '_' + name));
     if (item == Items.AIR) {
       throw new IllegalArgumentException("Unknown item name minecraft:" + name);
     }
     MeltingRecipeBuilder.melting(Ingredient.of(item), result(cost * baseUnit), temperature, (float)Math.sqrt(cost))
-                        .setDamagable(damageUnit)
-                        .save(consumer, location(meltingFolder, name));
+      .setDamagable(damageUnit)
+      .save(output, location(meltingFolder, name));
   }
 
   /** Adds a recipe for melting an item by ID. Automatically optional */
   private void itemMelting(float scale, String output, float factor, ResourceLocation itemName, boolean damagable) {
-    MeltingRecipeBuilder builder = MeltingRecipeBuilder.melting(ItemNameIngredient.from(itemName), result((int) (baseUnit * scale)), temperature, factor);
+    MeltingRecipeBuilder builder = MeltingRecipeBuilder.melting(Ingredient.of(FakeRegistryEntry.item(itemName)), result((int) (baseUnit * scale)), temperature, factor);
     if (damagable) {
       builder.setDamagable(damageUnits());
     }
     for (IByproduct byproduct : unitByproducts) {
       builder.addByproduct(byproduct.getFluid(scale));
     }
-    builder.save(withCondition(new ItemExistsCondition(itemName)), location(meltingFolder, output));
+    builder.save(this.output.withConditions(new ItemExistsCondition(itemName)), location(meltingFolder, output));
   }
 
   /** Adds a recipe for melting an item from a tag */
@@ -273,7 +259,7 @@ public class SmelteryRecipeBuilder {
 
   /** Adds a recipe for melting an item from a tag */
   private void tagMelting(float scale, String output, float factor, ResourceLocation tagName, boolean damagable, boolean forceOptional) {
-    Consumer<FinishedRecipe> wrapped = optional || forceOptional ? withCondition(tagCondition(tagName)) : consumer;
+    RecipeOutput wrapped = optional || forceOptional ? this.output.withConditions(tagCondition(tagName)) : this.output;
     MeltingRecipeBuilder builder = MeltingRecipeBuilder.melting(Ingredient.of(ItemTags.create(tagName)), result((int) (baseUnit * scale)), temperature, factor);
     if (damagable) {
       builder.setDamagable(damageUnits());
@@ -285,62 +271,62 @@ public class SmelteryRecipeBuilder {
   }
 
   /** Adds recipes to melt an ore item with byproducts */
-  private void oreMelting(float scale, String tagPrefix, @Nullable TagKey<Item> size, float factor, String output, boolean forceOptional) {
+  private void oreMelting(float scale, String tagPrefix, @Nullable TagKey<Item> size, float factor, String result, boolean forceOptional) {
     assert oreRate != null;
     assert baseUnit != 0;
     String tagName = tagPrefix + this.name.getPath();
-    Consumer<FinishedRecipe> wrapped;
+    // need to use the list as we may add more conditions to it, Neo doesn't merge arrays from withConditions
+    List<ICondition> conditions = new ArrayList<>(oreByproducts.length + 1);
     Ingredient baseIngredient = Ingredient.of(itemTag(tagName));
     Ingredient ingredient;
     // not everyone sets size, so treat singular as the fallback, means we want anything in the tag that is not sparse or dense
     if (size == Tags.Items.ORE_RATES_SINGULAR) {
       ingredient = DifferenceIngredient.of(baseIngredient, Ingredient.of(TinkerTags.Items.NON_SINGULAR_ORE_RATES));
-      wrapped = withCondition(TagCombinationCondition.difference(itemTag(tagName), TinkerTags.Items.NON_SINGULAR_ORE_RATES));
+      conditions.add(TagCombinationCondition.difference(itemTag(tagName), TinkerTags.Items.NON_SINGULAR_ORE_RATES));
       // size tag means we want an intersection between the tag and that size
     } else if (size != null) {
       ingredient = IntersectionIngredient.of(baseIngredient, Ingredient.of(size));
-      wrapped = withCondition(TagCombinationCondition.intersection(itemTag(tagName), size));
+      conditions.add(TagCombinationCondition.intersection(itemTag(tagName), size));
       // default only need it to be in the tag
     } else {
       ingredient = baseIngredient;
-      wrapped = optional || forceOptional ? withCondition(tagCondition(tagName)) : consumer;
+      if (optional || forceOptional) {
+        conditions.add(tagCondition(tagName));
+      }
     }
     Supplier<MeltingRecipeBuilder> supplier = () -> MeltingRecipeBuilder.melting(ingredient, result((int)(baseUnit * scale)), temperature, factor).setOre(oreRate);
-    ResourceLocation location = location(meltingFolder, output);
+    ResourceLocation location = location(meltingFolder, result);
 
     // if no byproducts, just build directly
     if (oreByproducts.length == 0) {
-      supplier.get().save(wrapped, location);
+      supplier.get().save(this.output.withConditions(conditions.toArray(ICondition[]::new)), location);
       // if first option is always present, only need that one
     } else if (oreByproducts[0].isAlwaysPresent()) {
       supplier.get()
               .addByproduct(oreByproducts[0].getFluid(scale))
               .setOre(oreRate, oreByproducts[0].getOreRate())
-              .save(wrapped, location);
+              .save(this.output.withConditions(conditions.toArray(ICondition[]::new)), location);
     } else {
-      // multiple options, will need a conditonal recipe
-      ConditionalRecipe.Builder builder = ConditionalRecipe.builder();
-      boolean alwaysPresent = false;
+      // multiple options, will need multiple conditional recipes
       for (IByproduct byproduct : oreByproducts) {
-        // found an always present byproduct? no need to tag and we are done
-        alwaysPresent = byproduct.isAlwaysPresent();
-        if (alwaysPresent) {
-          builder.addCondition(TrueCondition.INSTANCE);
-        } else {
-          builder.addCondition(tagCondition("ingots/" + byproduct.getName()));
+        // if not always present, add the new tag condition
+        ICondition condition = null;
+        boolean alwaysPresent = byproduct.isAlwaysPresent();
+        if (!alwaysPresent) {
+          condition = tagCondition("ingots/" + byproduct.getName());
+          conditions.add(condition);
         }
-        builder.addRecipe(supplier.get().addByproduct(byproduct.getFluid(scale)).setOre(oreRate, byproduct.getOreRate())::save);
-
+        // save the recipe
+        supplier.get().addByproduct(byproduct.getFluid(scale)).setOre(oreRate, byproduct.getOreRate())
+          .save(this.output.withConditions(conditions.toArray(ICondition[]::new)), location.withSuffix("_with_" + byproduct.getName()));
+        // always present? we are done
         if (alwaysPresent) {
           break;
+        } else {
+          // invert our condition for the next recipe
+          conditions.set(conditions.size() - 1, new NotCondition(condition));
         }
       }
-      // not always present? add a recipe with no byproducts as a final fallback
-      if (!alwaysPresent) {
-        builder.addCondition(TrueCondition.INSTANCE);
-        builder.addRecipe(supplier.get()::save);
-      }
-      builder.build(wrapped, location);
     }
   }
 
@@ -352,10 +338,10 @@ public class SmelteryRecipeBuilder {
     if (unitByproducts.length > 0) {
       throw new IllegalArgumentException("Cannot cast using a cast for a fluid with byproducts");
     }
-    Consumer<FinishedRecipe> wrapped = optional || forceOptional ? withCondition(tagCondition(tagName)) : consumer;
+    RecipeOutput wrapped = optional || forceOptional ? output.withConditions(tagCondition(tagName)) : output;
     ItemOutput output = ItemOutput.fromTag(itemTag(tagName));
     int amount = (int) (baseUnit * scale);
-    FluidIngredient fluid = ingredient(amount);
+    SizedFluidIngredient fluid = ingredient(amount);
     ItemCastingRecipeBuilder.tableRecipe(output)
                             .setFluid(fluid)
                             .setCoolingTime(temperature, amount)
@@ -370,12 +356,11 @@ public class SmelteryRecipeBuilder {
 
   /** Recipe to composite cast */
   private void tagCasting(float scale, String outputName, Ingredient cast, String tagName, boolean forceOptional) {
-    Consumer<FinishedRecipe> wrapped = optional || forceOptional ? withCondition(tagCondition(tagName)) : consumer;
+    RecipeOutput wrapped = optional || forceOptional ? output.withConditions(tagCondition(tagName)) : output;
     ItemOutput output = ItemOutput.fromTag(itemTag(tagName));
     int amount = (int) (baseUnit * scale);
-    FluidIngredient fluid = ingredient(amount);
     ItemCastingRecipeBuilder.tableRecipe(output)
-      .setFluid(fluid)
+      .setFluid(ingredient(amount))
       .setCoolingTime(temperature, amount)
       .setCast(cast, true)
       .save(wrapped, location(castingFolder, outputName));
@@ -384,7 +369,7 @@ public class SmelteryRecipeBuilder {
   /** Recipe to cast the block */
   public SmelteryRecipeBuilder blockCasting(int factor, Ingredient cast, boolean forceOptional) {
     String tagName = "storage_blocks/" + this.name.getPath();
-    Consumer<FinishedRecipe> wrapped = optional || forceOptional ? withCondition(tagCondition(tagName)) : consumer;
+    RecipeOutput wrapped = optional || forceOptional ? output.withConditions(tagCondition(tagName)) : output;
     ItemCastingRecipeBuilder.basinRecipe(ItemOutput.fromTag(itemTag(tagName)))
       .setFluid(ingredient(baseUnit * factor))
       .setCoolingTime(temperature, baseUnit * factor)
@@ -431,16 +416,14 @@ public class SmelteryRecipeBuilder {
   /* Melting helpers */
 
   /** Adds a recipe for melting a tool from the given mod */
-  @SuppressWarnings("removal")
   public SmelteryRecipeBuilder itemMelting(float scale, String domain, String path, boolean damagable) {
-    itemMelting(scale, domain + '_' + path, (float)Math.sqrt(scale), new ResourceLocation(domain, path), damagable);
+    itemMelting(scale, domain + '_' + path, (float)Math.sqrt(scale), ResourceLocation.fromNamespaceAndPath(domain, path), damagable);
     return this;
   }
 
   /** Adds a recipe for melting an metal item with the metal prefix in the name */
-  @SuppressWarnings("removal")
   public SmelteryRecipeBuilder metalMelting(float scale, String domain, String path, boolean damagable) {
-    itemMelting(scale, domain + '_' + path, (float)Math.sqrt(scale), new ResourceLocation(domain, name.getPath() + '_' + path), damagable);
+    itemMelting(scale, domain + '_' + path, (float)Math.sqrt(scale), ResourceLocation.fromNamespaceAndPath(domain, name.getPath() + '_' + path), damagable);
     return this;
   }
 
@@ -591,10 +574,10 @@ public class SmelteryRecipeBuilder {
   }
 
   /** Adds recipes to melt oreberries */
-  @SuppressWarnings("removal")
   public SmelteryRecipeBuilder oreberry() {
+    // TODO: twlight forest oreberries
     assert baseUnit == FluidValues.INGOT;
-    itemMelting(1/9f, "oreberry", 1 / 3f, new ResourceLocation("oreberriesreplanted", name.getPath() + "_oreberry"), false);
+    itemMelting(1/9f, "oreberry", 1 / 3f, ResourceLocation.fromNamespaceAndPath("oreberriesreplanted", name.getPath() + "_oreberry"), false);
     return this;
   }
 

@@ -33,6 +33,11 @@ public class PartBuilderToolRecycleBuilder extends AbstractRecipeBuilder<PartBui
   private final List<IMaterialItem> parts = new ArrayList<>();
 
   /** Creates a builder for the given tool */
+  public static PartBuilderToolRecycleBuilder tools(Ingredient tool) {
+    return tools(new SizedIngredient(tool, 1));
+  }
+
+  /** Creates a builder for the given tool */
   public static PartBuilderToolRecycleBuilder tool(ItemLike tool) {
     return tools(SizedIngredient.of(tool, 1));
   }

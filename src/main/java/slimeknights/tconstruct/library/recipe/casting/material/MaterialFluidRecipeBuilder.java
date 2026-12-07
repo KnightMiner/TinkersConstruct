@@ -78,7 +78,7 @@ public class MaterialFluidRecipeBuilder extends AbstractRecipeBuilder<MaterialFl
 
   @Override
   public void save(RecipeOutput output) {
-    save(output, result.material());
+    save(output, result.material().id());
   }
 
   @Override

@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Ingredient;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.recipe.data.AbstractRecipeBuilder;
+import slimeknights.mantle.registration.object.IdAwareObject;
 import slimeknights.tconstruct.library.materials.MaterialVariantId;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.tools.item.IModifiable;
@@ -29,7 +30,7 @@ public class ToolBuildingRecipeBuilder extends AbstractRecipeBuilder<ToolBuildin
   private final IModifiable result;
   @Setter
   private int resultCount = 1;
-  @Nullable @Setter
+  @Nullable
   private ResourceLocation layoutSlot = null;
   private final List<Ingredient> extraRequirements = new ArrayList<>();
   private List<IToolPart> partsOverride = null;
@@ -69,6 +70,17 @@ public class ToolBuildingRecipeBuilder extends AbstractRecipeBuilder<ToolBuildin
   public ToolBuildingRecipeBuilder addExtraMaterial(MaterialVariantId... materials) {
     Collections.addAll(extraMaterials, materials);
     return this;
+  }
+
+  /** Sets the layout slot. Used for some tools to share the same layout. If unset, uses the tool's registry ID. */
+  public ToolBuildingRecipeBuilder layoutSlot(ResourceLocation layoutSlot) {
+    this.layoutSlot = layoutSlot;
+    return this;
+  }
+
+  /** Sets the layout slot. Used for some tools to share the same layout. If unset, uses the tool's registry ID. */
+  public ToolBuildingRecipeBuilder layoutSlot(IdAwareObject layoutSlot) {
+    return layoutSlot(layoutSlot.id());
   }
 
   @Override
