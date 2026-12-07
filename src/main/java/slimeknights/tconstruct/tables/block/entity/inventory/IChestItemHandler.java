@@ -9,4 +9,12 @@ import slimeknights.mantle.block.entity.MantleBlockEntity;
 public interface IChestItemHandler extends IItemHandlerModifiable, INBTSerializable<CompoundTag>, IScalingContainer {
   /** Sets the parent of this block */
   void setParent(MantleBlockEntity parent);
+
+  /** Removes all stacks in the inventory */
+  void clear();
+
+  /** If true, inventory is copied to the dropped item */
+  default boolean keepsInventory() {
+    return false;
+  }
 }

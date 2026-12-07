@@ -150,6 +150,8 @@ public class ItemTagProvider extends ItemTagProviderExtension {
     this.tag(TinkerTags.Items.GUIDEBOOKS).addTag(TinkerTags.Items.TINKERS_GUIDES);
     this.tag(TinkerTags.Items.BOOKS).addTag(TinkerTags.Items.GUIDEBOOKS);
 
+    this.tag(ItemTags.DYEABLE).add(TinkerTables.tinkersChest.asItem());
+
     TagAppender<Item> slimeballs = this.tag(Tags.Items.SLIME_BALLS);
     TagAppender<Item> slimeballAmmo = this.tag(TinkerTags.Items.SLIMEBALL_AMMO);
     for (SlimeType type : SlimeType.values()) {

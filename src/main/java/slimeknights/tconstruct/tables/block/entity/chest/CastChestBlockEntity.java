@@ -21,6 +21,11 @@ public class CastChestBlockEntity extends AbstractChestBlockEntity {
   /** Item handler for cast chests */
   public static class CastChestIItemHandler extends ScalingChestItemHandler {
     @Override
+    public boolean keepsInventory() {
+      return true;
+    }
+
+    @Override
     public int getSlotLimit(int slot) {
       return 4;
     }

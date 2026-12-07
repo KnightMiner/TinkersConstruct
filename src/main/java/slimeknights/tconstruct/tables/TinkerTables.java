@@ -40,6 +40,7 @@ import slimeknights.tconstruct.tables.block.ScorchedAnvilBlock;
 import slimeknights.tconstruct.tables.block.TinkerStationBlock;
 import slimeknights.tconstruct.tables.block.TinkersAnvilBlock;
 import slimeknights.tconstruct.tables.block.TinkersChestBlock;
+import slimeknights.tconstruct.tables.block.entity.chest.AbstractChestBlockEntity;
 import slimeknights.tconstruct.tables.block.entity.chest.CastChestBlockEntity;
 import slimeknights.tconstruct.tables.block.entity.chest.PartChestBlockEntity;
 import slimeknights.tconstruct.tables.block.entity.chest.TinkersChestBlockEntity;
@@ -49,7 +50,6 @@ import slimeknights.tconstruct.tables.block.entity.table.PartBuilderBlockEntity;
 import slimeknights.tconstruct.tables.block.entity.table.TinkerStationBlockEntity;
 import slimeknights.tconstruct.tables.data.TableRecipeProvider;
 import slimeknights.tconstruct.tables.item.AnvilBlockItem;
-import slimeknights.tconstruct.tables.item.TinkersChestBlockItem;
 import slimeknights.tconstruct.tables.menu.CraftingStationContainerMenu;
 import slimeknights.tconstruct.tables.menu.ModifierWorktableContainerMenu;
 import slimeknights.tconstruct.tables.menu.PartBuilderContainerMenu;
@@ -75,14 +75,14 @@ public final class TinkerTables extends TinkerModule {
     craftingStation = BLOCKS.register("crafting_station", () -> new CraftingStationBlock(WOOD_TABLE));
     tinkerStation = BLOCKS.register("tinker_station", () -> new TinkerStationBlock(WOOD_TABLE, 4));
     partBuilder = BLOCKS.register("part_builder", () -> new GenericTableBlock(WOOD_TABLE, PartBuilderBlockEntity::new));
-    tinkersChest = BLOCKS.register("tinkers_chest", () -> new TinkersChestBlock(WOOD_TABLE, TinkersChestBlockEntity::new, true), block -> new TinkersChestBlockItem(block, ITEM_PROPS));
-    partChest = BLOCKS.register("part_chest", () -> new ChestBlock(WOOD_TABLE, PartChestBlockEntity::new, true));
+    tinkersChest = BLOCKS.register("tinkers_chest", () -> new TinkersChestBlock(WOOD_TABLE, TinkersChestBlockEntity::new));
+    partChest = BLOCKS.register("part_chest", () -> new ChestBlock(WOOD_TABLE, PartChestBlockEntity::new));
   }
 
   public static final DeferredBlock<TableBlock> castChest, modifierWorktable;
   static {
     Block.Properties STONE_TABLE = builder(MapColor.COLOR_GRAY, SoundType.METAL).instrument(NoteBlockInstrument.BASEDRUM).requiresCorrectToolForDrops().strength(3.0F, 9.0F).noOcclusion();
-    castChest = BLOCKS.register("cast_chest", () -> new ChestBlock(STONE_TABLE, CastChestBlockEntity::new, false));
+    castChest = BLOCKS.register("cast_chest", () -> new ChestBlock(STONE_TABLE, CastChestBlockEntity::new));
     modifierWorktable = BLOCKS.register("modifier_worktable", () -> new GenericTableBlock(STONE_TABLE, ModifierWorktableBlockEntity::new));
   }
 
@@ -123,12 +123,15 @@ public final class TinkerTables extends TinkerModule {
 
   @SubscribeEvent
   void registerCapabilities(RegisterCapabilitiesEvent event) {
-    ICapabilityProvider<InventoryBlockEntity, Direction, IItemHandler> itemHandler = (be, side) -> be.getItemHandler();
-    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, craftingStationTile.get(), itemHandler);
-    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, tinkerStationTile.get(), itemHandler);
-    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, partBuilderTile.get(), itemHandler);
-    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, modifierWorktableTile.get(), itemHandler);
-    // TODO: chests
+    ICapabilityProvider<InventoryBlockEntity, Direction, IItemHandler> inventoryBlock = (be, side) -> be.getItemHandler();
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, craftingStationTile.get(), inventoryBlock);
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, tinkerStationTile.get(), inventoryBlock);
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, partBuilderTile.get(), inventoryBlock);
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, modifierWorktableTile.get(), inventoryBlock);
+    ICapabilityProvider<AbstractChestBlockEntity, Direction, IItemHandler> chestBlock = (be, side) -> be.getItemHandler();
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, partChestTile.get(), chestBlock);
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, castChestTile.get(), chestBlock);
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, tinkersChestTile.get(), chestBlock);
   }
 
   @SubscribeEvent

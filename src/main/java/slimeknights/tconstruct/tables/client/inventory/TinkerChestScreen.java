@@ -9,8 +9,6 @@ import slimeknights.tconstruct.tables.menu.TabbedContainerMenu;
 import slimeknights.tconstruct.tables.menu.TinkerChestContainerMenu;
 
 public class TinkerChestScreen extends BaseTabbedScreen<AbstractChestBlockEntity,TabbedContainerMenu<AbstractChestBlockEntity>> {
-  // TODO: can this safely be removed? its unused
-  //protected static final ScalableElementScreen BACKGROUND = new ScalableElementScreen(7 + 18, 7, 18, 18);
   public ScalingChestScreen<AbstractChestBlockEntity> scalingChestScreen;
 
   public TinkerChestScreen(TabbedContainerMenu<AbstractChestBlockEntity> container, Inventory playerInventory, Component title) {
@@ -64,16 +62,11 @@ public class TinkerChestScreen extends BaseTabbedScreen<AbstractChestBlockEntity
   }
 
   @Override
-  public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-    if (this.scalingChestScreen == null) {
+  public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    if (this.scalingChestScreen != null && this.scalingChestScreen.handleMouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
       return false;
     }
-
-    if (this.scalingChestScreen.handleMouseScrolled(mouseX, mouseY, delta)) {
-      return false;
-    }
-
-    return super.mouseScrolled(mouseX, mouseY, delta);
+    return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
   }
 
   @Override

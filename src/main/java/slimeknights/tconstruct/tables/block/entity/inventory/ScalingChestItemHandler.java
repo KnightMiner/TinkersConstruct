@@ -69,6 +69,11 @@ public abstract class ScalingChestItemHandler extends ItemStackHandler implement
   /* Hook in visual size update */
 
   @Override
+  public void clear() {
+    setSize(getSlots());
+  }
+
+  @Override
   public void setStackInSlot(int slot, ItemStack stack) {
     super.setStackInSlot(slot, stack);
     updateVisualSize(slot, stack);

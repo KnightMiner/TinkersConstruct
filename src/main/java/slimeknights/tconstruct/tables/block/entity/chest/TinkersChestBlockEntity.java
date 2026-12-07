@@ -4,11 +4,15 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import slimeknights.mantle.block.entity.MantleBlockEntity;
@@ -51,16 +55,39 @@ public class TinkersChestBlockEntity extends AbstractChestBlockEntity {
   }
 
   @Override
-  public void saveSynced(CompoundTag tags) {
-    super.saveSynced(tags);
+  protected void collectImplicitComponents(DataComponentMap.Builder components) {
+    super.collectImplicitComponents(components);
+    if (hasColor) {
+      components.set(DataComponents.DYED_COLOR, new DyedItemColor(color, true));
+    }
+  }
+
+  @Override
+  protected void applyImplicitComponents(DataComponentInput components) {
+    super.applyImplicitComponents(components);
+    DyedItemColor dye = components.get(DataComponents.DYED_COLOR);
+    if (dye != null) {
+      setColor(dye.rgb());
+    }
+  }
+
+  @Override
+  public void removeComponentsFromTag(CompoundTag tag) {
+    super.removeComponentsFromTag(tag);
+    tag.remove(TAG_CHEST_COLOR);
+  }
+
+  @Override
+  public void saveSynced(CompoundTag tags, HolderLookup.Provider registries) {
+    super.saveSynced(tags, registries);
     if (hasColor) {
       tags.putInt(TAG_CHEST_COLOR, color);
     }
   }
 
   @Override
-  public void load(CompoundTag tags) {
-    super.load(tags);
+  public void loadAdditional(CompoundTag tags, HolderLookup.Provider registries) {
+    super.loadAdditional(tags, registries);
     if (tags.contains(TAG_CHEST_COLOR, Tag.TAG_ANY_NUMERIC)) {
       setColor(tags.getInt(TAG_CHEST_COLOR));
     }
@@ -82,6 +109,11 @@ public class TinkersChestBlockEntity extends AbstractChestBlockEntity {
     @Override
     public int getVisualSize() {
       return getSlots();
+    }
+
+    @Override
+    public void clear() {
+      setSize(getSlots());
     }
 
     @Override

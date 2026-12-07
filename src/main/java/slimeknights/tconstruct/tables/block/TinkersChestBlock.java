@@ -1,26 +1,25 @@
 package slimeknights.tconstruct.tables.block;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.DyeableLeatherItem;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType.BlockEntitySupplier;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.HitResult;
 import slimeknights.tconstruct.tables.block.entity.chest.TinkersChestBlockEntity;
 
 public class TinkersChestBlock extends ChestBlock {
-  public TinkersChestBlock(Properties builder, BlockEntitySupplier<? extends BlockEntity> be, boolean dropsItems) {
-    super(builder, be, dropsItems);
+  public TinkersChestBlock(Properties builder, BlockEntitySupplier<? extends BlockEntity> be) {
+    super(builder, be);
   }
 
   @Override
-  public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter world, BlockPos pos, Player player) {
+  public ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
     ItemStack stack = new ItemStack(this);
-    if (world.getBlockEntity(pos) instanceof TinkersChestBlockEntity te && te.hasColor()) {
-      ((DyeableLeatherItem) stack.getItem()).setColor(stack, te.getColor());
+    if (level.getBlockEntity(pos) instanceof TinkersChestBlockEntity chest && chest.hasColor()) {
+      stack.set(DataComponents.DYED_COLOR, new DyedItemColor(chest.getColor(), true));
     }
     return stack;
   }
