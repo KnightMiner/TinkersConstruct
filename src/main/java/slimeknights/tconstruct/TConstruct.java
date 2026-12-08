@@ -64,6 +64,7 @@ import slimeknights.tconstruct.library.utils.Util;
 import slimeknights.tconstruct.plugin.DietPlugin;
 import slimeknights.tconstruct.plugin.DummmmmmyPlugin;
 import slimeknights.tconstruct.plugin.ImmersiveEngineeringPlugin;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.plugin.craftingtweaks.CraftingTweaksPlugin;
 import slimeknights.tconstruct.plugin.jsonthings.JsonThingsPlugin;
 import slimeknights.tconstruct.shared.TinkerCommons;
@@ -139,7 +140,7 @@ public class TConstruct {
     TinkerTags.init();
     // compat
     ModList modList = ModList.get();
-    if (modList.isLoaded("immersiveengineering")) {
+    if (modList.isLoaded(ModIds.IMMERSIVE_ENGINEERING)) {
       modEventBus.register(new ImmersiveEngineeringPlugin());
     }
     if (modList.isLoaded("jsonthings")) {
@@ -151,7 +152,7 @@ public class TConstruct {
     if (modList.isLoaded("craftingtweaks")) {
       CraftingTweaksPlugin.onConstruct();
     }
-    if (modList.isLoaded("dummmmmmy")) {
+    if (modList.isLoaded(ModIds.TEST_DUMMY)) {
       modEventBus.register(new DummmmmmyPlugin());
     }
   }

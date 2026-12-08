@@ -31,6 +31,7 @@ import slimeknights.tconstruct.library.loot.tool.ToolPartLootEntry;
 import slimeknights.tconstruct.library.materials.MaterialVariant;
 import slimeknights.tconstruct.library.materials.RandomMaterial;
 import slimeknights.tconstruct.library.recipe.FluidValues;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 import slimeknights.tconstruct.tools.TinkerTools;
 import slimeknights.tconstruct.world.TinkerWorld;
@@ -197,13 +198,12 @@ public class LootTableInjectionProvider extends AbstractLootTableInjectionProvid
         .build());
 
     // twilight forest - minotaur axe
-    String tf = "twilightforest";
-    ICondition tfLoaded = new ModLoadedCondition(tf);
+    ICondition tfLoaded = new ModLoadedCondition(ModIds.TWILIGHT_FOREST);
     LootPoolEntryContainer minotaurAxe = LootItem.lootTableItem(FakeRegistryEntry.item(TinkerTools.minotaurAxe.getId()))
       .setWeight(1) // TF tends to use 1 for its weight
       .apply(ancientToolData3)
       .build();
-    inject("labyrinth_room", ResourceLocation.fromNamespaceAndPath(tf, "chests/labyrinth_room"), tfLoaded)
+    inject("labyrinth_room", ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, "chests/labyrinth_room"), tfLoaded)
       .addToPool("pool1", minotaurAxe)
       .addToPool("pool2", minotaurAxe);
   }

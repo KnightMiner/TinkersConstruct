@@ -18,6 +18,7 @@ import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.data.FakeRegistryEntry;
 import slimeknights.tconstruct.fluids.TinkerFluids;
 import slimeknights.tconstruct.library.recipe.FluidValues;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.shared.block.SlimeType;
 
 import java.util.concurrent.CompletableFuture;
@@ -41,10 +42,9 @@ public class FluidContainerTransferProvider extends AbstractFluidContainerTransf
     addBottleFill("magma_bottle_fill",       TinkerFluids.magmaBottle,                      TinkerFluids.magma);
 
     // fiery bottles
-    String tf = "twilightforest";
     FluidOutput fieryBottle = TinkerFluids.fieryLiquid.result(FluidValues.BOTTLE);
-    addContainerlessEmpty("fiery_blood", tf, fieryBottle);
-    addContainerlessEmpty("fiery_tears", tf, fieryBottle);
+    addContainerlessEmpty("fiery_blood", ModIds.TWILIGHT_FOREST, fieryBottle);
+    addContainerlessEmpty("fiery_tears", ModIds.TWILIGHT_FOREST, fieryBottle);
   }
 
   /** Adds a recipe for a bottle that fills with 250mb of fluid, emptying is assumed handled */
@@ -53,6 +53,7 @@ public class FluidContainerTransferProvider extends AbstractFluidContainerTransf
   }
 
   /** Adds a recipe to empty an item, returning no container */
+  @SuppressWarnings("SameParameterValue")
   protected void addContainerlessEmpty(String name, String domain, FluidOutput fluid) {
     ResourceLocation id = ResourceLocation.fromNamespaceAndPath(domain, name);
     addTransfer(domain + '_' + name, new EmptyFluidContainerTransfer(Ingredient.of(FakeRegistryEntry.item(id)), ItemOutput.EMPTY, fluid), new ItemExistsCondition(id));

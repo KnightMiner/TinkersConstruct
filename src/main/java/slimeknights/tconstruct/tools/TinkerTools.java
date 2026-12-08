@@ -121,6 +121,7 @@ import slimeknights.tconstruct.library.tools.item.ranged.ModifiableCrossbowItem;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.library.utils.BlockSideHitListener;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.tools.data.ModifierIds;
 import slimeknights.tconstruct.tools.data.StationSlotLayoutProvider;
 import slimeknights.tconstruct.tools.data.ToolDefinitionDataProvider;
@@ -207,7 +208,7 @@ public final class TinkerTools extends TinkerModule {
   public static final DeferredItem<ModifiableItem> minotaurAxe;
   static {
     // conditionally register minotaur axe as it's the easiest way to keep it out of JEI display
-    if (ModList.get().isLoaded("twilightforest")) {
+    if (ModList.get().isLoaded(ModIds.TWILIGHT_FOREST)) {
       minotaurAxe = ITEMS.register("minotaur_axe", () -> new ModifiableItem(UNSTACKABLE_PROPS, ToolDefinitions.MINOTAUR_AXE));
     } else {
       minotaurAxe = DeferredItem.createItem(getResource("minotaur_axe"));
@@ -426,7 +427,7 @@ public final class TinkerTools extends TinkerModule {
     acceptTool(output, warPick);
     acceptTool(output, battlesign);
     acceptTool(output, swasher);
-    if (ModList.get().isLoaded("twilightforest")) {
+    if (minotaurAxe.isBound()) {
       acceptTool(output, minotaurAxe);
     }
 

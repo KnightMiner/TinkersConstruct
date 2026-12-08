@@ -25,6 +25,7 @@ import slimeknights.tconstruct.common.registration.object.GeodeItemObject;
 import slimeknights.tconstruct.common.registration.object.GeodeItemObject.BudSize;
 import slimeknights.tconstruct.fluids.TinkerFluids;
 import slimeknights.tconstruct.gadgets.TinkerGadgets;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.shared.TinkerCommons;
 import slimeknights.tconstruct.shared.TinkerMaterials;
 import slimeknights.tconstruct.shared.block.ClearStainedGlassBlock.GlassColor;
@@ -137,7 +138,7 @@ public class BlockTagProvider extends BlockTagProviderExtension {
     this.tag(TinkerTags.Blocks.TRANSPARENT_OVERLAY).add(TinkerCommons.soulGlass.get(), TinkerCommons.soulGlassPane.get(),
                                                         TinkerSmeltery.searedSoulGlass.get(), TinkerSmeltery.searedSoulGlassPane.get(),
                                                         TinkerSmeltery.scorchedSoulGlass.get(), TinkerSmeltery.scorchedSoulGlassPane.get());
-    Function<String,ResourceLocation> createId = name -> ResourceLocation.fromNamespaceAndPath("create", name);
+    Function<String,ResourceLocation> createId = name -> ResourceLocation.fromNamespaceAndPath(ModIds.CREATE, name);
     Function<String,ResourceLocation> quarkId = name -> ResourceLocation.fromNamespaceAndPath("quark", name);
     this.tag(TinkerTags.BlockItems.WORKSTATION_ROCK)
       .addTags(TinkerTags.BlockItems.STONE, TinkerTags.BlockItems.BLACKSTONE, TinkerTags.BlockItems.GRANITE, TinkerTags.BlockItems.DIORITE, TinkerTags.BlockItems.ANDESITE, TinkerTags.BlockItems.DEEPSLATE, TinkerTags.BlockItems.BASALT)

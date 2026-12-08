@@ -13,6 +13,7 @@ import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.data.FakeRegistryEntry;
 import slimeknights.tconstruct.library.data.tinkering.AbstractMobEquipmentProvider;
 import slimeknights.tconstruct.library.materials.RandomMaterial;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.tools.TinkerTools;
 
 import java.util.concurrent.CompletableFuture;
@@ -58,8 +59,7 @@ public class MobEquipmentProvider extends AbstractMobEquipmentProvider {
       .tool(TinkerTools.warPick)
       .material(random, random, random);
     // twilight forest compat
-    String tf = "twilightforest";
-    equip("minotaur", ResourceLocation.fromNamespaceAndPath(tf, "minotaur"), new ModLoadedCondition(tf))
+    equip("minotaur", ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, "minotaur"), new ModLoadedCondition(ModIds.TWILIGHT_FOREST))
       .slot(EquipmentSlot.MAINHAND)
       .tool(ItemOutput.fromItem(FakeRegistryEntry.item(TinkerTools.minotaurAxe.getId())))
       .material(random, random, random);

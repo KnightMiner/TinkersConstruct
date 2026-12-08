@@ -11,13 +11,13 @@ import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.mantle.Mantle;
 import slimeknights.mantle.registration.object.FluidObject;
+import slimeknights.tconstruct.plugin.ModIds;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
 /** Helper to generate tags for cost variants of items, typically used for melting */
-@SuppressWarnings("removal")
 @RequiredArgsConstructor
 @CanIgnoreReturnValue
 public class CostTagAppender {
@@ -29,14 +29,14 @@ public class CostTagAppender {
 
   /** Creates a builder for a molten gear */
   public static CostTagAppender moltenToolMelting(FluidObject<?> fluid, Function<ResourceLocation,IntrinsicTagAppender<Item>> tag) {
-    ResourceLocation id = fluid.getId();
+    ResourceLocation id = fluid.id();
     String metal = id.getPath().substring("molten_".length());
     return moltenToolMelting(id.getNamespace(), metal, tag);
   }
 
   /** Creates a builder for a molten gear */
   public static CostTagAppender moltenToolMelting(String domain, String metal, Function<ResourceLocation,IntrinsicTagAppender<Item>> tag) {
-    return new CostTagAppender(metal, new ResourceLocation(domain, "melting/" + metal + "/tools_costing_"), "", tag);
+    return new CostTagAppender(metal, ResourceLocation.fromNamespaceAndPath(domain, "melting/" + metal + "/tools_costing_"), "", tag);
   }
 
   /** Creates a tag for the given cost */
@@ -77,14 +77,14 @@ public class CostTagAppender {
 
   /** Adds the passed items by ID with the metal as the prefix */
   public CostTagAppender optionalMetal(int cost, String domain, String... suffixes) {
-    return add(cost, true, new ResourceLocation(domain, metal), suffixes);
+    return add(cost, true, ResourceLocation.fromNamespaceAndPath(domain, metal), suffixes);
   }
 
   /** Adds the given optional tag to the builder with the given prefix using our metal */
   public CostTagAppender metalTag(int cost, String prefix, String... names) {
     IntrinsicTagAppender<Item> tag = tag(cost);
     for (String name : names) {
-      tag.addOptionalTag(new ResourceLocation(Mantle.COMMON, prefix + name + '/' + metal));
+      tag.addOptionalTag(Mantle.commonResource(prefix + name + '/' + metal));
     }
     return this;
   }
@@ -105,7 +105,7 @@ public class CostTagAppender {
   /** Adds common gear items from tags */
   @Internal // we cover everything from the base game that makes sense to melt, you probably want something more specialized if you wish to do stone/wood
   public CostTagAppender minecraft(String metal) {
-    ResourceLocation prefix = new ResourceLocation(metal);
+    ResourceLocation prefix = ResourceLocation.withDefaultNamespace(metal);
     // we use costs 1 and 3 for compat with tools complement
     // cost 2 isn't needed for any compat for vanilla, but we wish for a combined tag for non-vanilla so we do it for simplicity
     add(1, false, prefix, "shovel");
@@ -115,8 +115,8 @@ public class CostTagAppender {
     add(7, false, prefix, "leggings");
     toolTag(7, "paxels");
     // tools complement method is set to create the shovel tag, don't need it without them
-    optionalMetal(1, "tools_complement", "knife");
-    optionalMetal(3, "tools_complement", "sickle");
+    optionalMetal(1, ModIds.TOOLS_COMPLEMENT, "knife");
+    optionalMetal(3, ModIds.TOOLS_COMPLEMENT, "sickle");
     return this;
   }
 
@@ -142,8 +142,8 @@ public class CostTagAppender {
     // only need the 1 tag if tools complement is present
     toolTag(1, "shovels");
     // tools complement exclusive tools
-    optionalMetal(1, "tools_complement", "knife");
-    optionalMetal(3, "tools_complement", "sickle");
+    optionalMetal(1, ModIds.TOOLS_COMPLEMENT, "knife");
+    optionalMetal(3, ModIds.TOOLS_COMPLEMENT, "sickle");
     return this;
   }
 
@@ -154,7 +154,7 @@ public class CostTagAppender {
 
   /** Adds the farmers delight knife to the tag. */
   public CostTagAppender fdKnife() {
-    return optionalMetal(1, "farmersdelight", "knife");
+    return optionalMetal(1, ModIds.FARMERS_DELIGHT, "knife");
   }
 
   /** Adds a railcraft crowbar */
@@ -166,6 +166,6 @@ public class CostTagAppender {
   /** Adds a tools complement excavator and a railcraft spike maul */
   @Internal // there are only 2 of them, not needed in addons
   public CostTagAppender excavatorSpikeMaul() {
-    return optionalMetal(11, "tools_complement", "excavator").optionalMetal(11, "railcraft", "spike_maul");
+    return optionalMetal(11, ModIds.TOOLS_COMPLEMENT, "excavator").optionalMetal(11, "railcraft", "spike_maul");
   }
 }

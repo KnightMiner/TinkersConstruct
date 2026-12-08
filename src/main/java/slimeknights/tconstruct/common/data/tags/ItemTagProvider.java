@@ -29,6 +29,7 @@ import slimeknights.tconstruct.fluids.TinkerFluids;
 import slimeknights.tconstruct.gadgets.TinkerGadgets;
 import slimeknights.tconstruct.gadgets.entity.FrameType;
 import slimeknights.tconstruct.library.data.recipe.CostTagAppender;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.shared.TinkerCommons;
 import slimeknights.tconstruct.shared.TinkerMaterials;
 import slimeknights.tconstruct.shared.block.SlimeType;
@@ -124,7 +125,7 @@ import static slimeknights.tconstruct.common.TinkerTags.Items.WORN_ARMOR;
 @SuppressWarnings("unchecked")
 public class ItemTagProvider extends ItemTagProviderExtension {
   /** Twilight forest uncrafting table blacklist */
-  private static final TagKey<Item> BANNED_UNCRAFTABLE = ItemTags.create(ResourceLocation.fromNamespaceAndPath("twilightforest", "banned_uncraftables"));
+  private static final TagKey<Item> BANNED_UNCRAFTABLE = ItemTags.create(ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, "banned_uncraftables"));
   private final Function<ResourceLocation,IntrinsicTagAppender<Item>> MAKE_TAG = tag -> tag(ItemTags.create(tag));
 
   public ItemTagProvider(PackOutput output, CompletableFuture<Provider> lookupProvider, CompletableFuture<TagLookup<Block>> blockTagProvider, ExistingFileHelper existingFileHelper) {
@@ -447,12 +448,12 @@ public class ItemTagProvider extends ItemTagProviderExtension {
     this.tag(UNSWAPPABLE_TOOLS).addTag(UNSWAPPABLE);
     this.tag(UNSWAPPABLE_PARTS).addTag(UNSWAPPABLE);
     // headlight support
-    this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("headlight", "headlight_helmets"))).addTag(HELMETS);
+    this.tag(ItemTags.create(ResourceLocation.fromNamespaceAndPath(ModIds.HEADLIGHT, "headlight_helmets"))).addTag(HELMETS);
 
     // general
     this.tag(MODIFIABLE).addTags(MULTIPART_TOOL, DURABILITY, MELEE, HARVEST, RANGED, AMMO, AOE, HELD, BONUS_SLOTS);
     // disable parry mod on our items, we have our own modifier for that
-    this.tag(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("parry", "excluded_shields"))).addTag(HELD);
+    this.tag(TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(ModIds.PARRY, "excluded_shields"))).addTag(HELD);
 
     // kamas are a shear type, when broken we don't pass it to loot tables
     this.tag(Tags.Items.TOOLS_SHEAR).add(TinkerTools.kama.get());
@@ -547,8 +548,7 @@ public class ItemTagProvider extends ItemTagProviderExtension {
     this.tag(BANNED_UNCRAFTABLE).addTag(MODIFIABLE).addTag(TOOL_PARTS).add(
       TinkerTables.tinkersAnvil.asItem(), TinkerTables.scorchedAnvil.asItem(), TinkerTables.modifierWorktable.asItem()
     );
-    String tf = "twilightforest";
-    Function<String,ResourceLocation> trophy = name -> ResourceLocation.fromNamespaceAndPath(tf, name + "_trophy");
+    Function<String,ResourceLocation> trophy = name -> ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, name + "_trophy");
     this.tag(TinkerTags.Items.BOSS_TROPHIES)
       .addOptional(trophy.apply("naga"))
       .addOptional(trophy.apply("lich"))
@@ -560,8 +560,8 @@ public class ItemTagProvider extends ItemTagProviderExtension {
       .addOptional(trophy.apply("snow_queen"))
       .addOptional(trophy.apply("quest_ram"));
     this.tag(TinkerTags.Items.THROWABLE)
-      .addOptional(ResourceLocation.fromNamespaceAndPath(tf, "ice_bomb"));
-    this.tag(TinkerTags.Items.KNIGHTMETAL_SHARD).addOptional(ResourceLocation.fromNamespaceAndPath(tf, "armor_shard"));
+      .addOptional(ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, "ice_bomb"));
+    this.tag(TinkerTags.Items.KNIGHTMETAL_SHARD).addOptional(ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, "armor_shard"));
   }
 
   private void addSmeltery() {
@@ -675,8 +675,7 @@ public class ItemTagProvider extends ItemTagProviderExtension {
 
     // melting tags //
     // ores
-    Function<String,ResourceLocation> ie = path -> ResourceLocation.fromNamespaceAndPath("immersiveengineering", path);
-    String tf = "twilightforest";
+    Function<String,ResourceLocation> ie = path -> ResourceLocation.fromNamespaceAndPath(ModIds.IMMERSIVE_ENGINEERING, path);
     moltenTools(TinkerFluids.moltenCopper).add(1, Items.BRUSH).toolTags().toolsComplement();
     moltenTools(TinkerFluids.moltenIron).minecraft()
       .add(1, Items.FLINT_AND_STEEL, Items.SHIELD).fdKnife()
@@ -684,9 +683,9 @@ public class ItemTagProvider extends ItemTagProviderExtension {
       .add(2, true, ie.apply("hammer"))
       .crowbar().excavatorSpikeMaul();
     moltenTools(TinkerFluids.moltenGold).minecraft("golden")
-      .add(1, true,  ResourceLocation.fromNamespaceAndPath("farmersdelight", "golden_knife"))
+      .add(1, true,  ResourceLocation.fromNamespaceAndPath(ModIds.FARMERS_DELIGHT, "golden_knife"))
       .add(4, false, ResourceLocation.withDefaultNamespace("golden_boots"))
-      .add(4, true,  ResourceLocation.fromNamespaceAndPath(tf, "gold_minotaur_axe"));
+      .add(4, true,  ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, "gold_minotaur_axe"));
     moltenTools(TinkerFluids.moltenSteel).toolTags().leggingsPaxel().crowbar()
       .toolTag(1, "shovel")
       .add(1, true, ie.apply("shovel_steel"))
@@ -698,12 +697,12 @@ public class ItemTagProvider extends ItemTagProviderExtension {
       .armorTag(4, "boots"      ).add(4, true, ie.apply("armor_steel_boots"));
     moltenTools(TinkerFluids.moltenNetherite).minecraft().fdKnife();
     moltenTools(TinkerFluids.moltenKnightmetal)
-      .optionalMetal(3, tf, "axe", "pickaxe")
-      .optionalMetal(7, tf, "leggings", "shield");
+      .optionalMetal(3, ModIds.TWILIGHT_FOREST, "axe", "pickaxe")
+      .optionalMetal(7, ModIds.TWILIGHT_FOREST, "leggings", "shield");
     // gems
     moltenTools(TinkerFluids.moltenDiamond).minecraft().excavatorSpikeMaul().crowbar().fdKnife()
       .add(4, false, ResourceLocation.withDefaultNamespace("diamond_boots"))
-      .add(4, true,  ResourceLocation.fromNamespaceAndPath(tf, "diamond_minotaur_axe"));
+      .add(4, true,  ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, "diamond_minotaur_axe"));
     // mod ores
     moltenTools(TinkerFluids.moltenTin).toolTags().toolsComplement();
     moltenTools(TinkerFluids.moltenLead).toolTags().toolsComplement();
@@ -720,11 +719,11 @@ public class ItemTagProvider extends ItemTagProviderExtension {
     moltenTools(TinkerFluids.moltenRefinedObsidian).toolTags().leggingsPaxel();
     // twilight forest
     CostTagAppender.moltenToolMelting(TConstruct.MOD_ID, "ironwood", MAKE_TAG)
-      .optionalMetal(2, tf, "sword", "hoe")
-      .optionalMetal(3, tf, "axe", "pickaxe");
+      .optionalMetal(2, ModIds.TWILIGHT_FOREST, "sword", "hoe")
+      .optionalMetal(3, ModIds.TWILIGHT_FOREST, "axe", "pickaxe");
     moltenTools(TinkerFluids.moltenSteeleaf)
-      .optionalMetal(2, tf, "sword", "hoe")
-      .optionalMetal(3, tf, "axe", "pickaxe");
+      .optionalMetal(2, ModIds.TWILIGHT_FOREST, "sword", "hoe")
+      .optionalMetal(3, ModIds.TWILIGHT_FOREST, "axe", "pickaxe");
   }
 
   @Override

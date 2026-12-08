@@ -72,6 +72,7 @@ import slimeknights.tconstruct.library.TinkerEffects;
 import slimeknights.tconstruct.library.fluid.item.FluidComponents;
 import slimeknights.tconstruct.library.materials.MaterialId;
 import slimeknights.tconstruct.library.recipe.FluidValues;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.shared.TinkerFood;
 import slimeknights.tconstruct.shared.block.SlimeType;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
@@ -425,7 +426,7 @@ public final class TinkerFluids extends TinkerModule {
     output.accept(searedStone);
     output.accept(scorchedStone);
     output.accept(moltenClay);
-    if (ModList.get().isLoaded("ceramics")) {
+    if (ModList.get().isLoaded(ModIds.CERAMICS)) {
       output.accept(moltenPorcelain);
     }
     output.accept(moltenGlass);

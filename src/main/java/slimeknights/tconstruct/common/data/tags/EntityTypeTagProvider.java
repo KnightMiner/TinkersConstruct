@@ -9,6 +9,7 @@ import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.tools.TinkerTools;
 import slimeknights.tconstruct.world.TinkerWorld;
 
@@ -29,7 +30,6 @@ public class EntityTypeTagProvider extends EntityTypeTagsProvider {
     super(packOutput, lookupProvider, TConstruct.MOD_ID, existingFileHelper);
   }
 
-  @SuppressWarnings("removal")
   @Override
   protected void addTags(Provider provider) {
     // mob classes
@@ -111,7 +111,7 @@ public class EntityTypeTagProvider extends EntityTypeTagsProvider {
     this.tag(TinkerTags.EntityTypes.ENDERFERENCE_ARROW_BLACKLIST).addTag(TRIDENTS);
     // prevent dummy from healing you with necrotic
     this.tag(NECROTIC_BLACKLIST)
-      .addOptional(ResourceLocation.fromNamespaceAndPath("dummmmmmy", "target_dummy"))
+      .addOptional(ResourceLocation.fromNamespaceAndPath(ModIds.TEST_DUMMY, "target_dummy"))
       .addOptionalTag(commonResource(NECROTIC_BLACKLIST.location().getPath()));
 
     // collecting - TODO 1.21: remove legacy tags

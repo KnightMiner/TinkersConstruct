@@ -388,63 +388,64 @@ public class TableRecipeProvider extends BaseRecipeProvider {
     Function<String,Item> tf = name -> FakeRegistryEntry.item(ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, name));
     RecipeOutput tfOutput = output.withConditions(new ModLoadedCondition(ModIds.TWILIGHT_FOREST));
     // naga scale armor
+    String tfFolder = folder + "twilightforest/";
     Item nagaScale = tf.apply("naga_scale");
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("naga_chestplate")))
       .result(scale, ItemOutput.fromItem(nagaScale, 8))
-      .save(tfOutput, location(folder + "twilightforest/naga_chestplate"));
+      .save(tfOutput, location(tfFolder + "naga_chestplate"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("naga_leggings")))
       .result(scale, ItemOutput.fromItem(nagaScale, 7))
-      .save(tfOutput, location(folder + "twilightforest/naga_leggings"));
+      .save(tfOutput, location(tfFolder + "naga_leggings"));
     // ironwood armor and tools
     TagKey<Item> ironwoodIngot = ItemTags.create(Mantle.commonResource("ingots/ironwood"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("ironwood_pickaxe"), tf.apply("ironwood_axe")))
       .result(ingot, ironwoodIngot, 3)
-      .save(tfOutput, location(folder + "twilightforest/ironwood_axe"));
+      .save(tfOutput, location(tfFolder + "ironwood_axe"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("ironwood_sword"), tf.apply("ironwood_hoe")))
       .result(ingot, ironwoodIngot, 2)
-      .save(tfOutput, location(folder + "twilightforest/ironwood_sword"));
+      .save(tfOutput, location(tfFolder + "ironwood_sword"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("ironwood_shovel")))
       .result(ingot, ironwoodIngot, 1)
-      .save(tfOutput, location(folder + "twilightforest/ironwood_shovel"));
+      .save(tfOutput, location(tfFolder + "ironwood_shovel"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("ironwood_helmet")))
       .result(ingot, ironwoodIngot, 5)
-      .save(tfOutput, location(folder + "twilightforest/ironwood_helmet"));
+      .save(tfOutput, location(tfFolder + "ironwood_helmet"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("ironwood_chestplate")))
       .result(ingot, ironwoodIngot, 8)
-      .save(tfOutput, location(folder + "twilightforest/ironwood_chestplate"));
+      .save(tfOutput, location(tfFolder + "ironwood_chestplate"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("ironwood_leggings")))
       .result(ingot, ironwoodIngot, 7)
-      .save(tfOutput, location(folder + "twilightforest/ironwood_leggings"));
+      .save(tfOutput, location(tfFolder + "ironwood_leggings"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("ironwood_boots")))
       .result(ingot, ironwoodIngot, 4)
-      .save(tfOutput, location(folder + "twilightforest/ironwood_boots"));
+      .save(tfOutput, location(tfFolder + "ironwood_boots"));
     // arctic
     Item arcticFur = tf.apply("arctic_fur");
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("arctic_helmet")))
       .result(leather, ItemOutput.fromItem(arcticFur, 5))
-      .save(tfOutput, location(folder + "twilightforest/arctic_helmet"));
+      .save(tfOutput, location(tfFolder + "arctic_helmet"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("arctic_chestplate")))
       .result(leather, ItemOutput.fromItem(arcticFur, 8))
-      .save(tfOutput, location(folder + "twilightforest/arctic_chestplate"));
+      .save(tfOutput, location(tfFolder + "arctic_chestplate"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("arctic_leggings")))
       .result(leather, ItemOutput.fromItem(arcticFur, 7))
-      .save(tfOutput, location(folder + "twilightforest/arctic_leggings"));
+      .save(tfOutput, location(tfFolder + "arctic_leggings"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("arctic_boots")))
       .result(leather, ItemOutput.fromItem(arcticFur, 4))
-      .save(tfOutput, location(folder + "twilightforest/arctic_boots"));
+      .save(tfOutput, location(tfFolder + "arctic_boots"));
     // arctic
     Item alphaYetiFur = tf.apply("alpha_yeti_fur");
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("yeti_helmet")))
       .result(leather, ItemOutput.fromItem(alphaYetiFur, 5))
-      .save(tfOutput, location(folder + "twilightforest/yeti_helmet"));
+      .save(tfOutput, location(tfFolder + "yeti_helmet"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("yeti_chestplate")))
       .result(leather, ItemOutput.fromItem(alphaYetiFur, 8))
-      .save(tfOutput, location(folder + "twilightforest/yeti_chestplate"));
+      .save(tfOutput, location(tfFolder + "yeti_chestplate"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("yeti_leggings")))
       .result(leather, ItemOutput.fromItem(alphaYetiFur, 7))
-      .save(tfOutput, location(folder + "twilightforest/yeti_leggings"));
+      .save(tfOutput, location(tfFolder + "yeti_leggings"));
     PartBuilderRecycleBuilder.tool(Ingredient.of(tf.apply("yeti_boots")))
       .result(leather, ItemOutput.fromItem(alphaYetiFur, 4))
-      .save(tfOutput, location(folder + "twilightforest/yeti_boots"));
+      .save(tfOutput, location(tfFolder + "yeti_boots"));
   }
 }

@@ -449,7 +449,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       .addModule(ItemAbilitiesModule.actions(ItemAbility.get("theoneprobe:probe_hand")).toolTag(TinkerTags.Items.HELD).build())
       .addModule(ItemAbilitiesModule.actions(ItemAbility.get("theoneprobe:probe_head")).toolTag(TinkerTags.Items.HELMETS).build());
     DataComponentType<Integer> headlightComponent = FakeRegistryEntry.component(ModIds.HEADLIGHT_COMPONENT, Codec.INT);
-    buildModifier(ModifierIds.headlight, modLoaded("headlight"))
+    buildModifier(ModifierIds.headlight, modLoaded(ModIds.HEADLIGHT))
       .levelDisplay(ModifierLevelDisplay.NO_LEVELS)
       .addModule(new ModifierVariantColorModule(headlightComponent))
       .addModule(new ModifierVariantNameModule(new ArgumentVariantFormatter(headlightComponent)))

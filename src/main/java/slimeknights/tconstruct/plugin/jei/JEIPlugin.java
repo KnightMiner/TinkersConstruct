@@ -98,6 +98,7 @@ import slimeknights.tconstruct.library.tools.item.IModifiable;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
 import slimeknights.tconstruct.library.tools.layout.StationSlotLayoutLoader;
 import slimeknights.tconstruct.library.tools.part.IMaterialItem;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.plugin.jei.casting.CastingBasinCategory;
 import slimeknights.tconstruct.plugin.jei.casting.CastingRecipeManager;
 import slimeknights.tconstruct.plugin.jei.casting.CastingTableCategory;
@@ -711,7 +712,7 @@ public class JEIPlugin implements IModPlugin {
         removeFluid(removeFluids, fluid.get());
       }
     }
-    if (!ModList.get().isLoaded("ceramics")) {
+    if (!ModList.get().isLoaded(ModIds.CERAMICS)) {
       removeItems.add(new ItemStack(TinkerFluids.moltenPorcelain));
       removeFluid(removeFluids, TinkerFluids.moltenPorcelain.get());
     }

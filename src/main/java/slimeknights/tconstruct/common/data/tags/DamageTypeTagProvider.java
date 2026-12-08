@@ -10,6 +10,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.Nullable;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.plugin.ModIds;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -74,7 +75,6 @@ import static slimeknights.tconstruct.common.TinkerTags.DamageTypes.PROJECTILE_P
 import static slimeknights.tconstruct.common.TinkerTags.DamageTypes.RUGGED_ATTACKS;
 import static slimeknights.tconstruct.common.TinkerTags.DamageTypes.RUGGED_TERRAIN;
 
-@SuppressWarnings("removal")
 public class DamageTypeTagProvider extends DamageTypeTagsProvider {
   public DamageTypeTagProvider(PackOutput packOutput, CompletableFuture<Provider> lookup, @Nullable ExistingFileHelper existingFileHelper) {
     super(packOutput, lookup, TConstruct.MOD_ID, existingFileHelper);
@@ -118,23 +118,23 @@ public class DamageTypeTagProvider extends DamageTypeTagsProvider {
     tag(FALL_PROTECTION).addTag(IS_FALL).add(FLY_INTO_WALL);
 
     // TF support
-    String tf = "twilightforest";
-    addOptional(MODIFIER_WHITELIST, tf, "axing", "slam", "ant");
-    addOptional(RUGGED_TERRAIN, tf, "knightmetal", "fiery");
-    addOptional(RUGGED_ATTACKS, tf, "thorns");
+    addOptional(MODIFIER_WHITELIST, ModIds.TWILIGHT_FOREST, "axing", "slam", "ant");
+    addOptional(RUGGED_TERRAIN, ModIds.TWILIGHT_FOREST, "knightmetal", "fiery");
+    addOptional(RUGGED_ATTACKS, ModIds.TWILIGHT_FOREST, "thorns");
     // all of these are attacks made by a TF mob, and mobs can use looting, so they belong on the shared melee tag
-    addOptional(IS_MELEE, tf, "ghast_tear", "hydra_bite", "squish", "axing", "slam", "yeeted", "ant", "clamped", "spiked");
-    addOptional(MAGIC_PROTECTION, tf, "haunt", "ominous_fire", "twilight_scepter");
-    addOptional(PROJECTILE_PROTECTION, tf, "falling_ice");
+    addOptional(IS_MELEE, ModIds.TWILIGHT_FOREST, "ghast_tear", "hydra_bite", "squish", "axing", "slam", "yeeted", "ant", "clamped", "spiked");
+    addOptional(MAGIC_PROTECTION, ModIds.TWILIGHT_FOREST, "haunt", "ominous_fire", "twilight_scepter");
+    addOptional(PROJECTILE_PROTECTION, ModIds.TWILIGHT_FOREST, "falling_ice");
     // anything "magic" is good against lich shields, so tag our magic fluids
-    tag(TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(tf, "breaks_lich_shields"))).add(FLUID_MAGIC.values());
+    tag(TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(ModIds.TWILIGHT_FOREST, "breaks_lich_shields"))).add(FLUID_MAGIC.values());
   }
 
   /** Adds the given IDs from the given domain to the tag as optional entries. */
+  @SuppressWarnings("SameParameterValue")
   private void addOptional(TagKey<DamageType> tag, String domain, String... names) {
     TagAppender<DamageType> appender = tag(tag);
     for (String name : names) {
-      appender.addOptional(new ResourceLocation(domain, name));
+      appender.addOptional(ResourceLocation.fromNamespaceAndPath(domain, name));
     }
   }
 }

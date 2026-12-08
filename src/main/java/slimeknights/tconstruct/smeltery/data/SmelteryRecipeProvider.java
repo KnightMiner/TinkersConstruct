@@ -2207,8 +2207,8 @@ public class SmelteryRecipeProvider extends BaseRecipeProvider implements ISmelt
   /** Handles tag based melting and casting recipes using the builder */
   private void addTagRecipes(RecipeOutput output) {
     // tools complement support - they want us to use the cost 1 tag for shovels, and an excavator and hammer
-    ToolItemMelting EXCAVATOR = new ToolItemMelting(11, "tools_complement", "excavator");
-    ToolItemMelting HAMMER = new ToolItemMelting(13, "tools_complement", "hammer");
+    ToolItemMelting EXCAVATOR = new ToolItemMelting(11, ModIds.TOOLS_COMPLEMENT, "excavator");
+    ToolItemMelting HAMMER = new ToolItemMelting(13, ModIds.TOOLS_COMPLEMENT, "hammer");
     CommonRecipe[] TOOLS_COMPLEMENT = { SHOVEL_PLUS, SWORD, AXES, EXCAVATOR, HAMMER };
     // mekanism support - they want us to use the cost 7 tag for leggings, and a shield
     ToolItemMelting MEKANISM_SHIELD = new ToolItemMelting(6, "mekanism", "shield");
@@ -2247,14 +2247,13 @@ public class SmelteryRecipeProvider extends BaseRecipeProvider implements ISmelt
     metal(output, TinkerFluids.moltenCinderslime).metal();
     metal(output, TinkerFluids.moltenQueensSlime).metal();
     metal(output, TinkerFluids.moltenKnightslime).metal();
-    String tf = "twilightforest";
-    CommonRecipe tfHelmet     = new ToolItemMelting(5, tf, "helmet");
-    CommonRecipe tfChestplate = new ToolItemMelting(8, tf, "chestplate");
-    CommonRecipe tfBoots      = new ToolItemMelting(4, tf, "boots");
-    CommonRecipe tfSword      = new ToolItemMelting(2, tf, "sword");
+    CommonRecipe tfHelmet     = new ToolItemMelting(5, ModIds.TWILIGHT_FOREST, "helmet");
+    CommonRecipe tfChestplate = new ToolItemMelting(8, ModIds.TWILIGHT_FOREST, "chestplate");
+    CommonRecipe tfBoots      = new ToolItemMelting(4, ModIds.TWILIGHT_FOREST, "boots");
+    CommonRecipe tfSword      = new ToolItemMelting(2, ModIds.TWILIGHT_FOREST, "sword");
     metal(output, TinkerFluids.moltenKnightmetal).metal().common(AXES, tfHelmet, tfChestplate, LEGGINGS_PLUS, tfBoots, tfSword)
-      .metalMelting(4, tf, "ring", false)
-      .itemMelting(16, tf, "block_and_chain", true)
+      .metalMelting(4, ModIds.TWILIGHT_FOREST, "ring", false)
+      .itemMelting(16, ModIds.TWILIGHT_FOREST, "block_and_chain", true)
       // not using a traditional ore recipe as there isn't a reasonable byproduct, plus crafting a 3x3 doesn't feel like enough for a 3 nugget bonus
       .melting(1, "raw", "raw_materials", false, true)
       .melting(1/9f, "raw_nugget", 1/2f, false);
@@ -2292,8 +2291,8 @@ public class SmelteryRecipeProvider extends BaseRecipeProvider implements ISmelt
     TagKey<Fluid> dawnstone = getFluidTag(COMMON, "molten_dawnstone");
     metal(output.withConditions(new TagFilledCondition<>(dawnstone)), "dawnstone", dawnstone).temperature(900).optional().metal().plate();
     // twilight forest
-    CommonRecipe tfLeggings = new ToolItemMelting(7, tf, "leggings");
-    CommonRecipe tfShovel = new ToolItemMelting(1, tf, "shovel");
+    CommonRecipe tfLeggings = new ToolItemMelting(7, ModIds.TWILIGHT_FOREST, "leggings");
+    CommonRecipe tfShovel = new ToolItemMelting(1, ModIds.TWILIGHT_FOREST, "shovel");
     metal(output, TinkerFluids.moltenSteeleaf).optional().metal()
       .common(AXES, SWORD, tfShovel, tfHelmet, tfChestplate, tfLeggings, tfBoots);
     // fiery doesn't have a molten form, rather its composite the whole way
@@ -2305,7 +2304,7 @@ public class SmelteryRecipeProvider extends BaseRecipeProvider implements ISmelt
       .meltingCasting(1, "ingot", "iron", 1, false)
       // armor and tools
       .common(tfSword, tfHelmet, tfChestplate, tfLeggings, tfBoots)
-      .metalMelting(3, tf, "pickaxe", true);
+      .metalMelting(3, ModIds.TWILIGHT_FOREST, "pickaxe", true);
     fluid(output, "ironwood", TinkerFluids.moltenIron).optional()
       .baseUnit(FluidValues.INGOT).damageUnit(FluidValues.NUGGET).unitByproducts(Byproduct.TINY_GOLD)
       // block and ingot melting
@@ -2340,7 +2339,7 @@ public class SmelteryRecipeProvider extends BaseRecipeProvider implements ISmelt
                             .save(output.withConditions(tagCondition(treatedWood), new TagFilledCondition<>(creosote)), location(folder + "treated_wood"));
 
     // farmers delight - cast dough with a small discount to make numbers work out nicer
-    ResourceLocation dough = ResourceLocation.fromNamespaceAndPath("farmersdelight", "wheat_dough");
+    ResourceLocation dough = ResourceLocation.fromNamespaceAndPath(ModIds.FARMERS_DELIGHT, "wheat_dough");
     ItemCastingRecipeBuilder.tableRecipe(ItemOutput.fromItem(FakeRegistryEntry.item(dough)))
       .setCast(Items.WHEAT, true)
       .setFluid(Tags.Fluids.WATER, 250)
@@ -2358,13 +2357,12 @@ public class SmelteryRecipeProvider extends BaseRecipeProvider implements ISmelt
     int goldPerBlock = FluidValues.NUGGET;
 
     // ID helpers
-    String ceramics = "ceramics";
     String ceramicsFolder = folder + ModIds.CERAMICS + "/";
     Function<String,Item> ceramicsItem = name -> FakeRegistryEntry.item(ResourceLocation.fromNamespaceAndPath(ModIds.CERAMICS, name));
     Function<String,Ingredient> ceramicsInput = name -> Ingredient.of(ceramicsItem.apply(name));
     Function<String,Ingredient> ceramicsTag = name -> Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath(ModIds.CERAMICS, name)));
     Function<String,ItemOutput> ceramicsResult = name -> ItemOutput.fromItem(ceramicsItem.apply(name));
-    RecipeOutput ceramicsOutput = output.withConditions(new ModLoadedCondition(ceramics));
+    RecipeOutput ceramicsOutput = output.withConditions(new ModLoadedCondition(ModIds.CERAMICS));
 
     // fill clay and cracked clay buckets
     ContainerFillingRecipeBuilder.tableRecipe(ceramicsItem.apply("empty_clay_bucket"), FluidType.BUCKET_VOLUME)

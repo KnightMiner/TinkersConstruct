@@ -29,6 +29,7 @@ import slimeknights.tconstruct.library.materials.definition.MaterialManager;
 import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierManager;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.plugin.ModIds;
 
 import static slimeknights.mantle.Mantle.commonResource;
 import static slimeknights.tconstruct.TConstruct.getResource;
@@ -232,9 +233,9 @@ public class TinkerTags {
     // misc compat
     public static final TagKey<Block> BUDDING = common("budding");
     // ceramics compat
-    public static final TagKey<Block> CISTERN_CONNECTIONS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("ceramics", "cistern_connections"));
+    public static final TagKey<Block> CISTERN_CONNECTIONS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(ModIds.CERAMICS, "cistern_connections"));
     // create compat
-    public static final TagKey<Block> CREATE_ROOTS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("create", "roots"));
+    public static final TagKey<Block> CREATE_ROOTS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(ModIds.CREATE, "roots"));
 
     /** Makes a tag in the tinkers domain */
     private static TagKey<Block> local(String name) {
@@ -517,7 +518,7 @@ public class TinkerTags {
     /** Tag of trophies from bosses, to grant an additional upgrade slot to tools. Meant for Twilight Forest boss trophies, but suppose you can add other bosses that are not easily farmed. */
     public static final TagKey<Item> BOSS_TROPHIES = local("boss_trophies");
     /** Create tree attachments */
-    public static final TagKey<Item> TREE_ATTACHMENTS = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("create", "tree_attachments"));
+    public static final TagKey<Item> TREE_ATTACHMENTS = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(ModIds.CREATE, "tree_attachments"));
 
     /** Fluids in this tag won't show in JEI */
     public static final TagKey<Item> HIDDEN_IN_RECIPE_VIEWERS = hiddenFromRecipeViewers(Registries.ITEM);

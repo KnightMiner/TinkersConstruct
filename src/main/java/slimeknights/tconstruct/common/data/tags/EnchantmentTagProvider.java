@@ -11,6 +11,7 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.Nullable;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
+import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 import slimeknights.tconstruct.tools.data.ModifierIds;
 
@@ -32,8 +33,8 @@ public class EnchantmentTagProvider extends TagsProvider<Enchantment> {
     modifierTag(ModifierIds.stepUp, "cyclic:step");
     modifierTag(ModifierIds.soulbound, "ensorcellation:soulbound", "enderzoology:soulbound");
     modifierTag(ModifierIds.trueshot, "ensorcellation:trueshot");
-    modifierTag(ModifierIds.fiery, "twilightforest:fire_react");
-    modifierTag(ModifierIds.freezing, "twilightforest:chill_aura");
+    modifierTag(ModifierIds.fiery, ModIds.TWILIGHT_FOREST + ":fire_react");
+    modifierTag(ModifierIds.freezing, ModIds.TWILIGHT_FOREST + ":chill_aura");
 
     // defense
     modifierTag(ModifierIds.knockbackResistance, "cyclic:steady");
@@ -48,7 +49,7 @@ public class EnchantmentTagProvider extends TagsProvider<Enchantment> {
     modifierTag(ModifierIds.multishot, "cyclic:multishot", "ensorcellation:volley");
     modifierTag(ModifierIds.reach, "cyclic:reach", "ensorcellation:reach");
     modifierTag(ModifierIds.tilling, "ensorcellation:tilling");
-    modifierTag(ModifierIds.reflecting, "parry:rebound");
+    modifierTag(ModifierIds.reflecting,  ModIds.PARRY + ":rebound");
   }
 
   /** Creates a builder for a tag for the given modifier */

@@ -1860,7 +1860,7 @@ public class ModifierRecipeProvider extends BaseRecipeProvider {
                          .setMaxLevel(1).checkTraitLevel()
                          .saveSalvage(topConsumer, prefix(ModifierIds.theOneProbe, compatSalvage))
                          .save(topConsumer, prefix(ModifierIds.theOneProbe, compatFolder));
-    RecipeOutput headlightConsumer = output.withConditions(modLoaded(ModIds.HEADLIGHT_COMPONENT.getNamespace()));
+    RecipeOutput headlightConsumer = output.withConditions(modLoaded(ModIds.HEADLIGHT));
     DataComponentType<Integer> headlightComponent = FakeRegistryEntry.component(ModIds.HEADLIGHT_COMPONENT, Codec.INT);
     BiConsumer<Ingredient,Integer> headlight = (ingredient, light) -> {
       SwappableModifierRecipeBuilder builder = SwappableModifierRecipeBuilder.modifier(ModifierIds.headlight, new SwappableDataComponent<>(headlightComponent, light));

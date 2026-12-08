@@ -19,7 +19,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -216,7 +215,7 @@ public class ToolClientEvents extends ClientEventBase {
       TinkerItemProperties.registerCrossbowProperties(TinkerTools.warPick);
       TinkerItemProperties.registerToolProperties(TinkerTools.battlesign);
       TinkerItemProperties.registerToolProperties(TinkerTools.swasher);
-      if (ModList.get().isLoaded("twilightforest")) {
+      if (TinkerTools.minotaurAxe.isBound()) {
         TinkerItemProperties.registerToolProperties(TinkerTools.minotaurAxe);
       }
       // armor
@@ -274,7 +273,7 @@ public class ToolClientEvents extends ClientEventBase {
     registerItemColors(colors, TinkerTools.warPick);
     registerItemColors(colors, TinkerTools.battlesign);
     registerItemColors(colors, TinkerTools.swasher);
-    if (ModList.get().isLoaded("twilightforest")) {
+    if (TinkerTools.minotaurAxe.isBound()) {
       registerItemColors(colors, TinkerTools.minotaurAxe);
     }
     // armor
