@@ -374,6 +374,11 @@ public class BlockTagProvider extends BlockTagProviderExtension {
 
     // gauges
     this.tag(MantleTags.Blocks.ATTACHED_GAUGES).add(TinkerSmeltery.copperGauge.get(), TinkerSmeltery.obsidianGauge.get());
+    // these block entities don't fully sync the fluid to client, so show simplified information
+    tag(MantleTags.Blocks.HIDES_GAUGE_AMOUNT).add(
+      TinkerSmeltery.searedFaucet.get(), TinkerSmeltery.scorchedFaucet.get(),
+      TinkerSmeltery.searedChannel.get(), TinkerSmeltery.scorchedChannel.get()
+    );
 
     // structure tags
     // melter supports the heater as a tank
