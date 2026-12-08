@@ -1,6 +1,9 @@
 package slimeknights.tconstruct.library;
 
 import com.mojang.serialization.Codec;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntImmutableList;
+import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.TextColor;
@@ -11,6 +14,7 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -46,6 +50,8 @@ import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.tools.modules.durability.OverburnModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.BulkQuiverModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.TrickQuiverModule;
+
+import java.util.function.Function;
 
 /** Handles registration of data components and data attachments added by Tinkers. */
 public class TinkerData {
@@ -152,6 +158,12 @@ public class TinkerData {
   public static final DeferredDataComponent<ResourceMap<SlotType>> MODIFIER_SLOT_TYPE = DATA_COMPONENTS.registerPersistent("modifier_slot_type", ResourceMap.codec(SlotType.CODEC), ResourceMap.streamCodec(SlotType.STREAM_CODEC));
   /** Map of modifier ID to capacity bar values. Used on modifiers such as stoneshield to store current amount. */
   public static final DeferredDataComponent<ResourceMap<Integer>> MODIFIER_CAPACITY = DATA_COMPONENTS.registerPersistent("modifier_capacity", ResourceMap.codec(ExtraCodecs.NON_NEGATIVE_INT), ResourceMap.streamCodec(ByteBufCodecs.VAR_INT));
+  /** Map of modifier ID to inventory slots. Used in {@link slimeknights.tconstruct.library.tools.capability.inventory.InventoryModule}. */
+  public static final DeferredDataComponent<ResourceMap<ItemContainerContents>> MODIFIER_INVENTORY = DATA_COMPONENTS.registerPersistent("modifier_inventory", ResourceMap.codec(ItemContainerContents.CODEC), ResourceMap.streamCodec(ItemContainerContents.STREAM_CODEC));
+  /** Map of modifier ID to integer lists for cooking times. This may change frequently, so advised to use a different data component for infrequently changing lists. Used in {@link slimeknights.tconstruct.tools.modules.SmeltingModule} notably. */
+  public static final DeferredDataComponent<ResourceMap<IntList>> INVENTORY_TIMES = DATA_COMPONENTS.registerPersistent("inventory_times",
+    ResourceMap.codec(Codec.INT_STREAM.xmap(IntImmutableList::toList, IntList::intStream)),
+    ResourceMap.streamCodec(ByteBufCodecs.collection(i -> (IntList) new IntArrayList(i), ByteBufCodecs.VAR_INT, 256).map(IntImmutableList::new, Function.identity())));
 
 
   // modifier sets

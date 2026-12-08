@@ -1,13 +1,14 @@
 package slimeknights.tconstruct.library.tools.capability.inventory;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntStack;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentHolder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.SlotAccess;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.neoforge.common.MutableDataComponentHolder;
 import slimeknights.mantle.data.loadable.field.LoadableField;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
@@ -22,6 +24,7 @@ import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.data.predicate.item.ItemPredicate;
 import slimeknights.mantle.registration.object.IdAwareObject;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.IntRange;
 import slimeknights.tconstruct.library.json.LevelingInt;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
@@ -41,16 +44,14 @@ import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 import slimeknights.tconstruct.library.tools.capability.inventory.ToolInventoryCapability.InventoryModifierHook;
 import slimeknights.tconstruct.library.tools.capability.inventory.ToolInventoryCapability.StackMatch;
-import slimeknights.tconstruct.library.tools.nbt.IModDataView;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
+import slimeknights.tconstruct.library.tools.component.CollectionComponent;
+import slimeknights.tconstruct.library.tools.component.ResourceMap;
 import slimeknights.tconstruct.library.tools.stack.ToolContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.VolatileBuilder;
 
 import javax.annotation.Nullable;
-import java.util.BitSet;
 import java.util.List;
-import java.util.function.BiFunction;
 import java.util.function.Predicate;
 
 @Getter
@@ -58,12 +59,8 @@ import java.util.function.Predicate;
 @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public class InventoryModule implements ModifierModule, InventoryModifierHook, VolatileDataModifierHook, ValidateModifierHook, ModifierRemovalHook, ModuleWithKey, ConditionalModule<ToolContext>, SlotStackModifierHook {
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<InventoryModule>defaultHooks(ToolInventoryCapability.HOOK, ModifierHooks.VOLATILE_DATA, ModifierHooks.VALIDATE, ModifierHooks.REMOVE, ModifierHooks.SLOT_STACK);
-  /** Mod Data NBT mapper to get a compound list */
-  public static final BiFunction<CompoundTag,String,ListTag> GET_COMPOUND_LIST = (nbt, name) -> nbt.getList(name, Tag.TAG_COMPOUND);
   /** Error for if the container has items preventing modifier removal */
   private static final Component HAS_ITEMS = TConstruct.makeTranslation("modifier", "inventory_cannot_remove");
-  /** NBT key to store the slot for a stack */
-  public static final String TAG_SLOT = "Slot";
   // fields
   protected static final LoadableField<LevelingInt, InventoryModule> SLOTS_FIELD = LevelingInt.LOADABLE.requiredField("slots", InventoryModule::slots);
   protected static final LoadableField<LevelingInt, InventoryModule> LIMIT_FIELD = LevelingInt.LOADABLE.defaultField("limit", LevelingInt.flat(64), InventoryModule::slotLimit);
@@ -137,66 +134,43 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
 
   /* Inventory */
 
+  /** Gets the current contents object from the tool */
+  private ItemContainerContents getContents(DataComponentHolder tool, ModifierEntry modifier) {
+    return ResourceMap.get(tool, TinkerData.MODIFIER_INVENTORY).getOrDefault(getKey(modifier), ItemContainerContents.EMPTY);
+  }
+
+  /** Gets the item in the given contents, returning {@link ItemStack#EMPTY} if the index is invalid. */
+  public static ItemStack getStackFromContents(ItemContainerContents contents, int slot) {
+    if (slot < contents.getSlots()) {
+      return contents.getStackInSlot(slot);
+    }
+    return ItemStack.EMPTY;
+  }
+
   @Override
   public ItemStack getStack(ToolStackView tool, ModifierEntry modifier, int slot) {
-    IModDataView modData = tool.getPersistentData();
-    ResourceLocation key = getKey(modifier.getModifier());
-    if (slot < getSlots(tool, modifier) && modData.contains(key, Tag.TAG_LIST)) {
-      ListTag list = tool.getPersistentData().get(key, GET_COMPOUND_LIST);
-      for (int i = 0; i < list.size(); i++) {
-        CompoundTag compound = list.getCompound(i);
-        if (compound.getInt(TAG_SLOT) == slot) {
-          return ItemStack.of(compound);
-        }
-      }
+    if (slot >= 0 && slot < getSlots(tool, modifier)) {
+      return getStackFromContents(getContents(tool, modifier), slot);
     }
     return ItemStack.EMPTY;
   }
 
   @Override
   public void setStack(ToolStackView tool, ModifierEntry modifier, int slot, ItemStack stack) {
-    if (slot < getSlots(tool, modifier)) {
-      ListTag list;
-      ModDataNBT modData = tool.getPersistentData();
-      // if the tag exists, fetch it
-      ResourceLocation key = getKey(modifier.getModifier());
-      int insertIndex = 0;
-      if (modData.contains(key, Tag.TAG_LIST)) {
-        list = modData.get(key, GET_COMPOUND_LIST);
-        // first, try to find an existing stack in the slot
-        for (int i = 0; i < list.size(); i++) {
-          CompoundTag compound = list.getCompound(i);
-          int listSlot = compound.getInt(TAG_SLOT);
-          if (listSlot == slot) {
-            if (stack.isEmpty()) {
-              list.remove(i);
-            } else {
-              compound.getAllKeys().clear();
-              writeStack(stack, slot, compound);
-            }
-            return;
-          // try to keep the stacks in order by inserting after the last slot smaller than the target
-          } else if (listSlot < slot) {
-            insertIndex = i + 1;
-          }
-        }
-      } else if (stack.isEmpty()) {
-        // nothing to do if empty
-        return;
-      } else {
-        list = new ListTag();
-        modData.put(key, list);
-      }
+    int slots = getSlots(tool, modifier);
+    if (slot >= 0 && slot < slots) {
+      // fetch current inventory
+      ResourceMap<ItemContainerContents> map = ResourceMap.get(tool, TinkerData.MODIFIER_INVENTORY);
+      ResourceLocation key = getKey(modifier);
+      ItemContainerContents contents = map.getOrDefault(key, ItemContainerContents.EMPTY);
 
-      // list did not contain the slot, so add it
-      if (!stack.isEmpty()) {
-        CompoundTag compound = writeStack(stack, slot, new CompoundTag());
-        // if out of bounds, just put at the end. Shouldn't happen
-        if (insertIndex > list.size()) {
-          list.add(compound);
-        } else {
-          list.add(insertIndex, compound);
-        }
+      // if the stack is unchanged, take no action. This notably also compares size
+      if (!ItemStack.matches(stack, getStackFromContents(contents, slot))) {
+        // ensure we have space for all desired stacks and all existing stacks
+        NonNullList<ItemStack> list = NonNullList.withSize(Math.max(slots, contents.getSlots()), ItemStack.EMPTY);
+        contents.copyInto(list);
+        list.set(slot, stack);
+        tool.set(TinkerData.MODIFIER_INVENTORY, map.withForced(key, ItemContainerContents.fromItems(list)));
       }
     }
   }
@@ -209,33 +183,51 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
   public Component validate(ToolStackView tool, ModifierEntry modifier) {
     // don't validate if the module is not running
     if (condition.tool().matches(tool) && validationLevel.test(modifier.getLevel())) {
-      IModDataView persistentData = tool.getPersistentData();
-      ResourceLocation key = getKey(modifier.getModifier());
+      ResourceMap<ItemContainerContents> map = ResourceMap.get(tool, TinkerData.MODIFIER_INVENTORY);
+      ResourceLocation key = getKey(modifier);
+      ItemContainerContents contents = map.getOrDefault(key, ItemContainerContents.EMPTY);
+
+      // if new size is less than current size, need to do something
       int maxSlots = getSlots(tool, modifier);
-      if (persistentData.contains(key, Tag.TAG_LIST)) {
-        ListTag listNBT = persistentData.get(key, GET_COMPOUND_LIST);
-        if (!listNBT.isEmpty()) {
-          if (maxSlots == 0) {
-            return HAS_ITEMS;
-          }
-          // first, see whether we have any available slots
-          BitSet freeSlots = new BitSet(maxSlots);
-          freeSlots.set(0, maxSlots, true);
-          for (int i = 0; i < listNBT.size(); i++) {
-            freeSlots.set(listNBT.getCompound(i).getInt(TAG_SLOT), false);
-          }
-          for (int i = 0; i < listNBT.size(); i++) {
-            CompoundTag compoundNBT = listNBT.getCompound(i);
-            if (compoundNBT.getInt(TAG_SLOT) >= maxSlots) {
-              int free = freeSlots.stream().findFirst().orElse(-1);
-              if (free == -1) {
-                return HAS_ITEMS;
-              } else {
-                freeSlots.set(free, false);
-                compoundNBT.putInt(TAG_SLOT, free);
-              }
+      int currentSlots = contents.getSlots();
+      if (currentSlots > maxSlots) {
+        // new size of 0 means we want nothing. No need to recreate, just clear it out
+        if (maxSlots == 0) {
+          for (int i = 0; i < currentSlots; i++) {
+            if (!contents.getStackInSlot(i).isEmpty()) {
+              return HAS_ITEMS;
             }
           }
+          // nothing found? we can clear the map
+          CollectionComponent.set(tool, TinkerData.MODIFIER_INVENTORY, map.without(key));
+        } else {
+          // start building the new list
+          NonNullList<ItemStack> list = NonNullList.withSize(maxSlots, ItemStack.EMPTY);
+          // will be decreasing the inventory size, find all available space for any slots that would be removed
+          IntStack freeSlots = new IntArrayList(maxSlots);
+          // loop in reverse order so that slots get inserted into earlier positions first
+          // functionally same as just using a queue, but slightly more optimal
+          for (int i = maxSlots - 1; i >= 0; i--) {
+            ItemStack stack = contents.getStackInSlot(i);
+            if (stack.isEmpty()) {
+              freeSlots.push(i);
+            } else {
+              list.set(i, stack);
+            }
+          }
+          // loop over overflow, placing it in the first available free slot
+          for (int i = maxSlots; i < currentSlots; i++) {
+            ItemStack stack = contents.getStackInSlot(i);
+            if (!stack.isEmpty()) {
+              // no free slots remaining? error
+              if (freeSlots.isEmpty()) {
+                return HAS_ITEMS;
+              }
+              list.set(freeSlots.popInt(), stack);
+            }
+          }
+          // update data on the tool
+          tool.set(TinkerData.MODIFIER_INVENTORY, map.withForced(key, ItemContainerContents.fromItems(list)));
         }
       }
     }
@@ -245,53 +237,35 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
   @Nullable
   @Override
   public Component onRemoved(ToolStackView tool, ModifierHolder modifier) {
-    // if we currently have item data, then return an error
-    ModDataNBT persistentData = tool.getPersistentData();
+    // if we currently have any items, then return an error
     ResourceLocation key = getKey(modifier);
-    if (persistentData.contains(key, Tag.TAG_LIST) && !persistentData.get(key, GET_COMPOUND_LIST).isEmpty()) {
-      return HAS_ITEMS;
+    ResourceMap<ItemContainerContents> map = ResourceMap.get(tool, TinkerData.MODIFIER_INVENTORY);
+    ItemContainerContents contents = map.getOrDefault(key, ItemContainerContents.EMPTY);
+    for (int i = 0; i < contents.getSlots(); i++) {
+      if (!contents.getStackInSlot(i).isEmpty()) {
+        return HAS_ITEMS;
+      }
     }
-    // remove the data key, should be empty
-    persistentData.remove(key);
+    // remove the map now that we know its empty
+    CollectionComponent.set(tool, TinkerData.MODIFIER_INVENTORY, map.without(key));
     return null;
   }
 
 
   /* Helpers */
 
-  /**
-   * Writes a stack to NBT, including the slot
-   * @param stack  Stack to write
-   * @param slot   Target slot
-   * @param compound  Tag to write to, use new for new tag
-   * @return Tag written to, same as {@code compound}.
-   */
-  public static CompoundTag writeStack(ItemStack stack, int slot, CompoundTag compound) {
-    stack.save(compound);
-    compound.putInt(TAG_SLOT, slot);
-    return compound;
-  }
-
   @Override
   public StackMatch findStack(ToolStackView tool, ModifierEntry modifier, Predicate<ItemStack> predicate) {
     // can save a lot of effort if we have no slots
-    int max = getSlots(tool, modifier);
-    if (max > 0) {
-      IModDataView persistentData = tool.getPersistentData();
-      ResourceLocation key = getKey(modifier.getModifier());
-      ListTag slots = persistentData.get(key, GET_COMPOUND_LIST);
-      if (!slots.isEmpty()) {
-        // search all slots for the first match
-        for (int i = 0; i < slots.size(); i++) {
-          CompoundTag compound = slots.getCompound(i);
-          // slot must be valid
-          int slot = compound.getInt(TAG_SLOT);
-          if (slot < max) {
-            ItemStack stack = ItemStack.of(compound);
-            if (!stack.isEmpty() && predicate.test(stack)) {
-              return new StackMatch(stack, slot);
-            }
-          }
+    int slots = getSlots(tool, modifier);
+    if (slots > 0) {
+      ItemContainerContents contents = getContents(tool, modifier);
+      // ensure we don't read out of bounds
+      int max = Math.min(slots, contents.getSlots());
+      for (int i = 0; i < max; i++) {
+        ItemStack stack = contents.getStackInSlot(i);
+        if (!stack.isEmpty() && predicate.test(stack)) {
+          return new StackMatch(stack, slots);
         }
       }
     }
@@ -300,29 +274,15 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
 
   @Override
   public List<ItemStack> getAllStacks(ToolStackView tool, ModifierEntry entry, List<ItemStack> stackList) {
-    // can save a lot of effort if we have no slots
-    int max = getSlots(tool, entry);
-    if (max > 0) {
-      IModDataView modData = tool.getPersistentData();
-      ResourceLocation key = getKey(entry.getModifier());
-      if (modData.contains(key, Tag.TAG_LIST)) {
-        ListTag list = modData.get(key, GET_COMPOUND_LIST);
-
-        // make sure the stacks are in order, NBT could store them in any order
-        ItemStack[] parsed = new ItemStack[max];
-        for (int i = 0; i < list.size(); i++) {
-          CompoundTag compound = list.getCompound(i);
-          // slot must be valid
-          int slot = compound.getInt(TAG_SLOT);
-          if (slot < max) {
-            parsed[slot] = ItemStack.of(compound);
-          }
-        }
-        // add stacks into the list
-        for (ItemStack stack : parsed) {
-          if (stack != null && !stack.isEmpty()) {
-            stackList.add(stack);
-          }
+    // can save effort if we have no slots
+    int slots = getSlots(tool, entry);
+    if (slots > 0) {
+      ItemContainerContents contents = getContents(tool, entry);
+      int max = Math.min(slots, contents.getSlots());
+      for (int i = 0; i < max; i++) {
+        ItemStack stack = contents.getStackInSlot(i);
+        if (!stack.isEmpty()) {
+          stackList.add(stack);
         }
       }
     }
@@ -372,7 +332,7 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
     }
 
     /** Sets the key */
-    public Builder key(ResourceLocation key) {
+    public Builder key(@Nullable ResourceLocation key) {
       this.key = key;
       return this;
     }

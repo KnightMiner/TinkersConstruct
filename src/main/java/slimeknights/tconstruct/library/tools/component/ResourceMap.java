@@ -82,6 +82,11 @@ public record ResourceMap<T>(Map<ResourceLocation,T> map) implements CollectionC
     if (Objects.equals(get(id), value)) {
       return this;
     }
+    return withForced(id, value);
+  }
+
+  /** Creates a copy of the map with the given id and value, always creating a copy. Use this when its verifiable the value changed. */
+  public ResourceMap<T> withForced(ResourceLocation id, T value) {
     Map<ResourceLocation,T> map = new HashMap<>(this.map);
     map.put(id, value);
     return create(map);
