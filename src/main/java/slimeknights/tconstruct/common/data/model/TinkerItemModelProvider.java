@@ -10,7 +10,7 @@ import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
 import net.neoforged.neoforge.client.model.generators.ModelFile.UncheckedModelFile;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
-import slimeknights.mantle.registration.object.ItemObject;
+import net.neoforged.neoforge.registries.DeferredItem;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.registration.object.CastItemObject;
 import slimeknights.tconstruct.gadgets.TinkerGadgets;
@@ -50,8 +50,8 @@ public class TinkerItemModelProvider extends ItemModelProvider {
     part(TinkerToolParts.bowGrip, "crossbow/body").offset(-2, -2);
     part(TinkerToolParts.bowstring);
     part(TinkerToolParts.arrowHead, "ammo/arrow_head").offset(-4, 3);
-    part(TinkerToolParts.arrowShaft, "ammo/arrow_shaft").offset(1, -1);;
-    part(TinkerToolParts.fletching, "ammo/arrow_feather").offset(4, -5);;
+    part(TinkerToolParts.arrowShaft, "ammo/arrow_shaft").offset(1, -1);
+    part(TinkerToolParts.fletching, "ammo/arrow_feather").offset(4, -5);
     // other
     part(TinkerToolParts.toolBinding);
     part(TinkerToolParts.toolHandle);
@@ -136,7 +136,6 @@ public class TinkerItemModelProvider extends ItemModelProvider {
     TinkerGadgets.armorStand.forEach((type, item) -> basicItem(item, "gadgets/" + type.name().toLowerCase(Locale.ROOT) + "_armor_stand"));
   }
 
-  @SuppressWarnings("deprecation") // no its not
   private ResourceLocation id(ItemLike item) {
     return BuiltInRegistries.ITEM.getKey(item.asItem());
   }
@@ -147,9 +146,8 @@ public class TinkerItemModelProvider extends ItemModelProvider {
   }
 
   /** Generated item with a texture */
-  @SuppressWarnings("removal")
   private ItemModelBuilder generated(ResourceLocation item, String texture) {
-    return generated(item, new ResourceLocation(item.getNamespace(), texture));
+    return generated(item, item.withPath(texture));
   }
 
   /** Generated item with a texture */
@@ -183,12 +181,12 @@ public class TinkerItemModelProvider extends ItemModelProvider {
   }
 
   /** Creates a part model with the given texture */
-  private MaterialModelBuilder<ItemModelBuilder> part(ItemObject<? extends MaterialItem> part, String texture) {
+  private MaterialModelBuilder<ItemModelBuilder> part(DeferredItem<? extends MaterialItem> part, String texture) {
     return part(part.getId(), texture);
   }
 
   /** Creates a part model in the parts folder */
-  private void part(ItemObject<? extends MaterialItem> part) {
+  private void part(DeferredItem<? extends MaterialItem> part) {
     part(part, "parts/" + part.getId().getPath());
   }
 
@@ -196,7 +194,7 @@ public class TinkerItemModelProvider extends ItemModelProvider {
   /** Creates models for the given cast object */
   private void cast(CastItemObject cast) {
     String name = cast.getName().getPath();
-    basicItem(cast.getId(), "cast/" + name);
+    basicItem(cast.id(), "cast/" + name);
     basicItem(cast.getSand(), "sand_cast/" + name);
     basicItem(cast.getRedSand(), "red_sand_cast/" + name);
   }

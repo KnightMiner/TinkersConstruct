@@ -7,7 +7,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import net.minecraft.world.item.ArmorItem;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
-import slimeknights.mantle.registration.object.EnumObject;
+import slimeknights.tconstruct.common.registration.object.EnumItem;
 import slimeknights.tconstruct.library.json.TinkerLoadables;
 import slimeknights.tconstruct.library.json.field.OptionallyNestedLoadable;
 import slimeknights.tconstruct.library.module.HookProvider;
@@ -143,7 +143,7 @@ public class PartStatsModule extends MaterialStatsModule implements ToolPartsHoo
     }
 
     /** Adds parts to the builder from the passed object */
-    public ArmorBuilder part(EnumObject<ArmorItem.Type, ? extends IToolPart> parts, float scale) {
+    public ArmorBuilder part(EnumItem<ArmorItem.Type, ? extends IToolPart> parts, float scale) {
       for (ArmorItem.Type slotType : slotTypes) {
         getBuilder(slotType).part(parts.get(slotType), scale);
       }

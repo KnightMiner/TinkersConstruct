@@ -49,7 +49,7 @@ import static net.minecraft.world.level.block.state.properties.BlockStatePropert
 import static net.neoforged.neoforge.client.model.generators.ModelProvider.BLOCK_FOLDER;
 import static slimeknights.tconstruct.TConstruct.getResource;
 
-@SuppressWarnings({"UnusedReturnValue", "SameParameterValue", "removal"})
+@SuppressWarnings({"UnusedReturnValue", "SameParameterValue"})
 public class TinkerBlockStateProvider extends BlockStateProvider {
   private final UncheckedModelFile GENERATED = new UncheckedModelFile("item/generated");
 
@@ -79,7 +79,7 @@ public class TinkerBlockStateProvider extends BlockStateProvider {
     ResourceLocation clearStainedGlass = getResource("block/clear_stained_glass");
     RenderType translucent = RenderType.translucent();
     for (GlassColor color : GlassColor.values()) {
-      glassBlock(TinkerCommons.clearStainedGlass.get(color), TinkerCommons.clearStainedGlassPane.get(color), "clear_glass/" + color.getSerializedName() + "/", clearStainedGlass, 0xFF000000 | color.getColor(), false, translucent);
+      glassBlock(TinkerCommons.clearStainedGlass.get(color), (IronBarsBlock) TinkerCommons.clearStainedGlassPane.get(color), "clear_glass/" + color.getSerializedName() + "/", clearStainedGlass, 0xFF000000 | color.getColor(), false, translucent);
     }
     glassBlock(TinkerCommons.soulGlass.get(), TinkerCommons.soulGlassPane.get(), "soul_glass/", getResource("block/soul_glass"), -1, false, translucent);
     // smeltery glass - share a common top texture
@@ -90,7 +90,7 @@ public class TinkerBlockStateProvider extends BlockStateProvider {
     glassBlock(TinkerSmeltery.scorchedSoulGlass.get(), TinkerSmeltery.scorchedSoulGlassPane.get(), "foundry/soul_glass/",
                getResource("block/foundry/soul_glass"), getResource("block/foundry/glass_top"), -1, true, translucent);
     // obsidian pane
-    ResourceLocation obsidian = new ResourceLocation("block/obsidian");
+    ResourceLocation obsidian = ResourceLocation.withDefaultNamespace("block/obsidian");
     paneBlock(TinkerCommons.obsidianPane.get(), "obsidian_pane/", obsidian, obsidian, false, -1, false, RenderType.solid());
 
     // shards
@@ -109,7 +109,7 @@ public class TinkerBlockStateProvider extends BlockStateProvider {
     basicBlock(TinkerSmeltery.scorchedLamp.get(), "block/foundry/scorched/lamp", blockTexture("foundry/scorched/lamp"));
 
     // heads
-    ModelFile skull = models().getExistingFile(new ResourceLocation("block/skull"));
+    ModelFile skull = models().getExistingFile(ResourceLocation.withDefaultNamespace("block/skull"));
     TinkerWorld.heads.forEach(head -> simpleBlock(head, skull));
     TinkerWorld.wallHeads.forEach(head -> simpleBlock(head, skull));
   }
@@ -142,7 +142,7 @@ public class TinkerBlockStateProvider extends BlockStateProvider {
 
   /** Creates all models for the given wood block object */
   protected void addWood(WoodBlockObject wood, boolean trapdoorOrientable, RenderType doorRenderType) {
-    String plankPath = wood.getId().getPath();
+    String plankPath = wood.id().getPath();
     String name = plankPath.substring(0, plankPath.length() - "_planks".length());
     String folder = "block/wood/" + name + "/"; // forge model providers do not prefix with block if you have / in the path
     // helper to get textures for wood, since we put them in a nice folder

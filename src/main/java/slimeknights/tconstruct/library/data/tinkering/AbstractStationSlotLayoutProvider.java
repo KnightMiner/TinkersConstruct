@@ -7,9 +7,9 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.neoforge.common.crafting.CraftingHelper;
-import net.neoforged.neoforge.common.crafting.conditions.ICondition;
-import slimeknights.mantle.data.GenericDataProvider;
+import net.neoforged.neoforge.common.conditions.ICondition;
+import slimeknights.mantle.data.GsonDataProvider;
+import slimeknights.mantle.util.JsonHelper;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
 import slimeknights.tconstruct.library.tools.layout.StationSlotLayout;
@@ -24,8 +24,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 /** Base data generator to generate station slot layouts */
-@SuppressWarnings("deprecation")  // just let me get item keys forge
-public abstract class AbstractStationSlotLayoutProvider extends GenericDataProvider {
+public abstract class AbstractStationSlotLayoutProvider extends GsonDataProvider {
 
   // TODO 1.21: rework these to have a bit more space between numbers
   /** Sort index for weapons */
@@ -71,7 +70,7 @@ public abstract class AbstractStationSlotLayoutProvider extends GenericDataProvi
 
   /** Defines the given ID as a general layout */
   protected StationSlotLayout.Builder definePattern(Pattern id) {
-    return define(id).icon(id);
+    return define(id.id()).icon(id);
   }
 
   /** Defines the given ID as a tool layout, sets icon and name */
@@ -102,7 +101,7 @@ public abstract class AbstractStationSlotLayoutProvider extends GenericDataProvi
     public JsonObject serialize() {
       JsonObject json = StationSlotLayoutLoader.GSON.toJsonTree(builder.build()).getAsJsonObject();
       if (!conditions.isEmpty()) {
-        json.add("conditions", CraftingHelper.serialize(conditions.toArray(ICondition[]::new)));
+        json.add("conditions", JsonHelper.serializeList(ICondition.CODEC, conditions));
       }
       return json;
     }

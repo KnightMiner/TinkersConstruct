@@ -1,4 +1,4 @@
-package slimeknights.tconstruct.tools.data;
+package slimeknights.tconstruct.tools.data.client;
 
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;

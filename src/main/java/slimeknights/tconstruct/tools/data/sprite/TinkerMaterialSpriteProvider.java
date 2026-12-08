@@ -33,7 +33,6 @@ public class TinkerMaterialSpriteProvider extends AbstractMaterialSpriteProvider
     return "Tinkers' Construct Materials";
   }
 
-  @SuppressWarnings("removal")
   @Override
   protected void addAllMaterials() {
     // unknown: just do a black border, make sure it stands out when data is missing
@@ -95,9 +94,9 @@ public class TinkerMaterialSpriteProvider extends AbstractMaterialSpriteProvider
     buildMaterial(MaterialIds.ice)
       .shieldCore().arrowHead()
       .transformer(GreyToSpriteTransformer.builderFromBlack()
-        .addTexture(63, new ResourceLocation("block/blue_ice"))
-        .addTexture(102, new ResourceLocation("block/packed_ice"))
-        .addTexture(140, new ResourceLocation("block/ice"))
+        .addTexture(63, ResourceLocation.withDefaultNamespace("block/blue_ice"))
+        .addTexture(102, ResourceLocation.withDefaultNamespace("block/packed_ice"))
+        .addTexture(140, ResourceLocation.withDefaultNamespace("block/ice"))
         .build());
     buildMaterial(MaterialIds.cactus)
       .ranged().arrowShaft().shieldCore().statType(WOOD)
@@ -408,7 +407,7 @@ public class TinkerMaterialSpriteProvider extends AbstractMaterialSpriteProvider
     for (DyeColor color : DyeColor.values()) {
       String name = color.getName();
       MaterialSpriteInfoBuilder builder = buildMaterial(MaterialVariantId.create(MaterialIds.wool, name));
-      builder.fallbacks("wool").arrowHead().cuirass().transformer(transformerFromSprite(new ResourceLocation("block/" + name + "_wool"), 0, 0));
+      builder.fallbacks("wool").arrowHead().cuirass().transformer(transformerFromSprite(ResourceLocation.withDefaultNamespace("block/" + name + "_wool"), 0, 0));
       if (color == DyeColor.WHITE) {
         builder.fletching();
       } else {

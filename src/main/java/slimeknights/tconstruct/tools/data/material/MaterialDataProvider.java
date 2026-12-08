@@ -2,7 +2,7 @@ package slimeknights.tconstruct.tools.data.material;
 
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.FluidTags;
-import net.neoforged.neoforge.common.crafting.conditions.OrCondition;
+import net.neoforged.neoforge.common.conditions.IConditionBuilder;
 import slimeknights.mantle.recipe.condition.TagFilledCondition;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.data.material.AbstractMaterialDataProvider;
@@ -10,7 +10,7 @@ import slimeknights.tconstruct.library.materials.MaterialId;
 
 import static slimeknights.mantle.Mantle.commonResource;
 
-public class MaterialDataProvider extends AbstractMaterialDataProvider {
+public class MaterialDataProvider extends AbstractMaterialDataProvider implements IConditionBuilder {
   public MaterialDataProvider(PackOutput packOutput) {
     super(packOutput);
   }
@@ -166,7 +166,7 @@ public class MaterialDataProvider extends AbstractMaterialDataProvider {
     material("platinum").redirect(MaterialIds.searedStone);
     material("tungsten")
       .redirect(MaterialIds.lead, tagExistsCondition("ingots/lead"))
-      .redirect(MaterialIds.invar, new OrCondition(tagExistsCondition("ingots/invar"), tagExistsCondition("ingots/nickel")))
+      .redirect(MaterialIds.invar, or(tagExistsCondition("ingots/invar"), tagExistsCondition("ingots/nickel")))
       .redirect(MaterialIds.iron);
   }
 

@@ -1,4 +1,4 @@
-package slimeknights.tconstruct.tools.data;
+package slimeknights.tconstruct.tools.data.client;
 
 import com.google.gson.JsonObject;
 import net.minecraft.data.PackOutput;
@@ -15,7 +15,6 @@ import static slimeknights.tconstruct.TConstruct.getResource;
 
 /**
  * Provider for tool models, mostly used for duplicating displays
- * TODO 1.21: move to {@link slimeknights.tconstruct.tools.data.client}
  */
 public class ToolItemModelProvider extends AbstractToolItemModelProvider {
   public ToolItemModelProvider(PackOutput packOutput, ExistingFileHelper existingFileHelper) {

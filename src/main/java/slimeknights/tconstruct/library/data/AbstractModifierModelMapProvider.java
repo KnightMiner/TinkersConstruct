@@ -10,6 +10,7 @@ import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.registries.DeferredItem;
 import org.jetbrains.annotations.Contract;
 import slimeknights.mantle.data.GenericDataProvider;
 import slimeknights.mantle.data.loadable.Loadables;
@@ -140,6 +141,16 @@ public abstract class AbstractModifierModelMapProvider extends GenericDataProvid
   /** Adds the given model to the tool variant */
   protected Builder tool(IdAwareObject tool, String variant) {
     return tool(tool.id(), variant);
+  }
+
+  /** Adds the given model to the tool */
+  protected Builder tool(DeferredItem<?> tool) {
+    return tool(tool.get());
+  }
+
+  /** Adds the given model to the tool variant */
+  protected Builder tool(DeferredItem<?> tool, String variant) {
+    return tool(tool.get(), variant);
   }
 
   /** Adds the given model to the tool */

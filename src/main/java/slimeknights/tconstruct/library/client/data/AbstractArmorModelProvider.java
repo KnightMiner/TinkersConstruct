@@ -4,6 +4,7 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.registries.DeferredItem;
 import slimeknights.mantle.data.GenericDataProvider;
 import slimeknights.mantle.registration.object.IdAwareObject;
 import slimeknights.tconstruct.library.client.armor.ArmorModelManager;
@@ -17,6 +18,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
 /** Data provider for armor models */
+@SuppressWarnings("SameParameterValue")  // API
 public abstract class AbstractArmorModelProvider extends GenericDataProvider {
   private final Map<ResourceLocation,ArmorModel> models = new HashMap<>();
 
@@ -49,11 +51,21 @@ public abstract class AbstractArmorModelProvider extends GenericDataProvider {
 
   /** Adds a model to the generator */
   protected void addModel(IdAwareObject name, ArmorTextureSupplier... layers) {
-    addModel(name.getId(), layers);
+    addModel(name.id(), layers);
   }
 
   /** Adds a model to the generator */
   protected void addModel(IdAwareObject name, Function<ResourceLocation,ArmorTextureSupplier[]> layers) {
-    addModel(name.getId(), layers.apply(name.getId()));
+    addModel(name.id(), layers);
+  }
+
+  /** Adds a model to the generator */
+  protected void addModel(DeferredItem<?> name, ArmorTextureSupplier... layers) {
+    addModel(name.getId(), layers);
+  }
+
+  /** Adds a model to the generator */
+  protected void addModel(DeferredItem<?> name, Function<ResourceLocation,ArmorTextureSupplier[]> layers) {
+    addModel(name.getId(), layers);
   }
 }
