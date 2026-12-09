@@ -60,7 +60,6 @@ import slimeknights.tconstruct.library.modifiers.hook.interaction.UsingToolModif
 import slimeknights.tconstruct.library.modifiers.hook.mining.BlockBreakModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.mining.BlockHarvestModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.mining.BreakSpeedModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.mining.HarvestEnchantmentsModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.mining.RemoveBlockModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.BowAmmoModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.LauncherHitModifierHook;
@@ -290,8 +289,6 @@ public class ModifierHooks {
 
   /** Hook to modify the results of a loot table */
   public static final ModuleHook<ProcessLootModifierHook> PROCESS_LOOT = register("process_loot", ProcessLootModifierHook.class, ProcessLootModifierHook.AllMerger::new, (tool, modifier, loot, context) -> {});
-  /** Hook for armor adding harvest enchantments to a held tool based on the tool's modifiers */
-  public static final ModuleHook<HarvestEnchantmentsModifierHook> HARVEST_ENCHANTMENTS = register("harvest_enchantments", HarvestEnchantmentsModifierHook.class, HarvestEnchantmentsModifierHook.AllMerger::new, (tool, modifier, context, equipment, slot, map) -> {});
   /** Hook for tools adding enchantments to a loot table. */
   public static final ModuleHook<EntityLootEnchantmentModifierHook> ENTITY_LOOT_ENCHANTMENT = register("entity_loot_enchantment", EntityLootEnchantmentModifierHook.class, EntityLootEnchantmentModifierHook.ComposeMerger::new, (tool, modifier, context, slot, enchantment, level) -> level);
   /** Hook for projectiles adding enchantments to a loot table. */

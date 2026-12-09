@@ -507,23 +507,20 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
     IJsonPredicate<Item> harvest = ItemPredicate.tag(HARVEST);
     IJsonPredicate<Item> armor = ItemPredicate.tag(WORN_ARMOR);
     Holder<Enchantment> silkTouch = registries.holderOrThrow(Enchantments.SILK_TOUCH);
-    buildModifier(ModifierIds.silky).levelDisplay(ModifierLevelDisplay.NO_LEVELS)
-      .addModule(EnchantmentModule.builder(silkTouch).toolItem(harvest).constant())
-      .addModule(EnchantmentModule.builder(silkTouch).toolItem(armor).armorHarvest(ARMOR_SLOTS));
+    buildModifier(ModifierIds.silky).levelDisplay(ModifierLevelDisplay.NO_LEVELS).addModule(EnchantmentModule.builder(silkTouch).toolItem(harvest).constant());
     buildModifier(TinkerModifiers.severing.id()).addModule(SeveringModule.INSTANCE);
     buildModifier(ModifierIds.experienced)
       .addModule(StatBoostModule.add(ToolStats.EXPERIENCE_BOOST).eachLevel(0.5f))
       .addModule(new ProjectileFloatModule(ModifierEvents.EXPERIENCE, LevelingValue.eachLevel(0.5f)))
       .addModule(AttributeModule.builder(MantleAttributes.EXPERIENCE_MULTIPLIER, Operation.ADD_MULTIPLIED_BASE).toolTag(ARMOR).eachLevel(0.25f));
     // lucky
-    Holder<Enchantment> fortune = registries.holderOrThrow(Enchantments.FORTUNE);
     Holder<Enchantment> looting = registries.holderOrThrow(Enchantments.LOOTING);
-    EnchantmentModule CONSTANT_FORTUNE = EnchantmentModule.builder(fortune).toolItem(harvest).constant();
+    EnchantmentModule CONSTANT_FORTUNE = EnchantmentModule.builder(registries.holderOrThrow(Enchantments.FORTUNE)).toolItem(harvest).constant();
     EnchantmentModule CONSTANT_LOOTING = EnchantmentModule.builder(looting).toolItem(ItemPredicate.tag(MELEE)).constant();
     StatBoostModule SEA_LUCK = StatBoostModule.add(ToolStats.SEA_LUCK).eachLevel(1);
     // applies to worn armor to keep off melting pans
     AttributeModule ARMOR_LUCK = AttributeModule.builder(Attributes.LUCK, Operation.ADD_VALUE).toolItem(armor).eachLevel(1);
-    EnchantmentModule ARMOR_FORTUNE = EnchantmentModule.builder(fortune).toolItem(armor).armorHarvest(ARMOR_SLOTS);
+    AttributeModule ARMOR_FORTUNE = AttributeModule.builder(MantleAttributes.FORTUNE_BOOST, Operation.ADD_VALUE).toolItem(armor).slots(ARMOR_SLOTS).eachLevel(1);
     AttributeModule ARMOR_LOOTING = AttributeModule.builder(MantleAttributes.LOOTING_BOOST, Operation.ADD_VALUE).toolItem(armor).slots(ARMOR_SLOTS).eachLevel(1);
     // this is baked into looting on held tools, but armor requires adding separately
     AttributeModule ARMOR_EQUIPMENT = AttributeModule.builder(MantleAttributes.EQUIPMENT_DROP_CHANCE_BOOST, Operation.ADD_VALUE).toolItem(armor).slots(ARMOR_SLOTS).eachLevel(1);
@@ -1647,8 +1644,8 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       .addModule(AttributeModule.builder(MantleAttributes.EQUIPMENT_DROP_CHANCE_BOOST, Operation.ADD_VALUE).flat(1))
       .addModule(AttributeModule.builder(MantleAttributes.EXPERIENCE_MULTIPLIER, Operation.ADD_MULTIPLIED_BASE).minLevel(2).flat(0.25f));
     buildModifier(ModifierIds.fortunate).levelDisplay(twoLevels)
-      .addModule(EnchantmentModule.builder(fortune).level(LevelingInt.ONE).armorHarvest(ARMOR_SLOTS))
-      .addModule(AttributeModule.builder(Attributes.LUCK, Operation.ADD_VALUE).toolTag(TinkerTags.Items.ARMOR).flat(1))
+      .addModule(AttributeModule.builder(MantleAttributes.FORTUNE_BOOST, Operation.ADD_VALUE).flat(1))
+      .addModule(AttributeModule.builder(Attributes.LUCK, Operation.ADD_VALUE).flat(1))
       .addModule(AttributeModule.builder(MantleAttributes.LOOTING_BOOST, Operation.ADD_VALUE).minLevel(2).flat(1))
       .addModule(AttributeModule.builder(MantleAttributes.EQUIPMENT_DROP_CHANCE_BOOST, Operation.ADD_VALUE).minLevel(2).flat(1));
     buildModifier(ModifierIds.entwined)

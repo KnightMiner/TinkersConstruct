@@ -34,7 +34,6 @@ import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.behavior.EnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.combat.EntityLootEnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.mining.BlockHarvestModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.mining.HarvestEnchantmentsModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileEnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.modifiers.modules.util.BooleanPredicate;
@@ -47,7 +46,6 @@ import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.component.SetComponent;
 import slimeknights.tconstruct.library.tools.context.EntityLootContext;
-import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.context.ToolHarvestContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
@@ -91,14 +89,15 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
   class Builder extends ModuleBuilder.Stack<Builder> {
     private final Holder<Enchantment> enchantment;
     private LevelingInt level = LevelingInt.LEVEL;
+    /** Block predicate for {@link Conditional} */
     private IJsonPredicate<BlockState> block = BlockPredicate.ANY;
-    /** Holder predicate for {@link EntityLoot} and {@link ArmorHarvest} */
+    /** Holder predicate for {@link EntityLoot} and {@link Conditional} */
     private IJsonPredicate<LivingEntity> holder = LivingEntityPredicate.ANY;
     /** Target predicate for {@link EntityLoot} and {@link ProjectileLoot} */
     private IJsonPredicate<LivingEntity> target = LivingEntityPredicate.ANY;
     /** Damage source predicate for {@link EntityLoot} and {@link ProjectileLoot} */
     private IJsonPredicate<DamageSource> damageSource = DamageSourcePredicate.ANY;
-    /** Applicable slots for {@link EntityLoot} and {@link ArmorHarvest} */
+    /** Applicable slots for {@link EntityLoot} */
     private EquipmentSlot[] slots = EquipmentSlot.values();
 
     /** Sets the level in the builder */
@@ -120,30 +119,8 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
      * @param key  Key to use for checking conditions, needs to be unique. Recommend suffixing the modifier ID (using the modifier ID will conflict with incremental)
      * @return  Module instance
      */
-    public MainHandHarvest mainHandHarvest(ResourceLocation key) {
-      return new MainHandHarvest(enchantment, level, condition, key, block, holder);
-    }
-
-    /**
-     * Creates a new armor harvest module
-     * @param slots  Slots to allow this to run
-     * @return  Module instance
-     */
-    public ArmorHarvest armorHarvest(EquipmentSlot... slots) {
-      if (slots.length == 0) {
-        throw new IllegalArgumentException("Must have at least 1 slot");
-      }
-      // immutable set preserves insertion order
-      Set<EquipmentSlot> set = ImmutableSet.copyOf(slots);
-      if (set.contains(EquipmentSlot.MAINHAND)) {
-        throw new IllegalArgumentException("Cannot create armor harvest for the main hand slot");
-      }
-      return new ArmorHarvest(enchantment, level, condition, set, block, holder);
-    }
-
-    /** Creates a new armor harvest module with the default slots */
-    public ArmorHarvest armorHarvest() {
-      return armorHarvest(HarvestEnchantmentsModifierHook.APPLICABLE_SLOTS);
+    public Conditional conditional(ResourceLocation key) {
+      return new Conditional(enchantment, level, condition, key, block, holder);
     }
 
     /** Creates a new entity loot module with the given slot matching */
@@ -207,15 +184,14 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
 
   /**
    * Enchantment module that can condition on the block mined or the entity mining.
-   * Exists as {@link HarvestEnchantmentsModifierHook} does not currently run on the main hand. TODO 1.21: update it to run on mainhand.
    */
-  record MainHandHarvest(Holder<Enchantment> enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, ResourceLocation conditionFlag, IJsonPredicate<BlockState> block, IJsonPredicate<LivingEntity> holder) implements EnchantmentModule, EnchantmentModifierHook, BlockHarvestModifierHook {
-    private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<MainHandHarvest>defaultHooks(ModifierHooks.ENCHANTMENTS, ModifierHooks.BLOCK_HARVEST);
-    public static final RecordLoadable<MainHandHarvest> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD, ModifierCondition.TOOL_FIELD, Loadables.RESOURCE_LOCATION.requiredField("condition_flag", MainHandHarvest::conditionFlag), BLOCK, HOLDER, MainHandHarvest::new);
+  record Conditional(Holder<Enchantment> enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, ResourceLocation conditionFlag, IJsonPredicate<BlockState> block, IJsonPredicate<LivingEntity> holder) implements EnchantmentModule, EnchantmentModifierHook, BlockHarvestModifierHook {
+    private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<Conditional>defaultHooks(ModifierHooks.ENCHANTMENTS, ModifierHooks.BLOCK_HARVEST);
+    public static final RecordLoadable<Conditional> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD, ModifierCondition.TOOL_FIELD, Loadables.RESOURCE_LOCATION.requiredField("condition_flag", Conditional::conditionFlag), BLOCK, HOLDER, Conditional::new);
 
-    /** @apiNote use {@link Builder#mainHandHarvest(ResourceLocation)} */
+    /** @apiNote use {@link Builder#conditional(ResourceLocation)} */
     @Internal
-    public MainHandHarvest {}
+    public Conditional {}
 
     @Override
     public void startHarvest(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context) {
@@ -251,37 +227,7 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
     }
 
     @Override
-    public RecordLoadable<MainHandHarvest> getLoader() {
-      return LOADER;
-    }
-  }
-
-  /**
-   * Enchantment module that can condition on the block mined or the entity mining on armor. Requires the harvesting be done with a tinker tool.
-   * TODO 1.21: rename to conditional harvest. The slot filter lets us avoid double applying to a constant enchantment harvest tool.
-   */
-  record ArmorHarvest(Holder<Enchantment> enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, Set<EquipmentSlot> slots, IJsonPredicate<BlockState> block, IJsonPredicate<LivingEntity> holder) implements EnchantmentModule, HarvestEnchantmentsModifierHook {
-    private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<ArmorHarvest>defaultHooks(ModifierHooks.HARVEST_ENCHANTMENTS);
-    public static final RecordLoadable<ArmorHarvest> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD, ModifierCondition.TOOL_FIELD, TinkerLoadables.EQUIPMENT_SLOT_SET.requiredField("slots", ArmorHarvest::slots), BLOCK, HOLDER, ArmorHarvest::new);
-
-    /** @apiNote use {@link Builder#armorHarvest(EquipmentSlot...)} */
-    @Internal
-    public ArmorHarvest {}
-
-    @Override
-    public void updateHarvestEnchantments(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context, EquipmentContext equipment, EquipmentSlot slot, ItemEnchantments.Mutable enchantments) {
-      if (slots.contains(slot) && condition.matches(tool, modifier) && block.matches(context.getState()) && holder.matches(context.getLiving())) {
-        EnchantmentModifierHook.addEnchantment(enchantments, enchantment, getLevel(modifier));
-      }
-    }
-
-    @Override
-    public List<ModuleHook<?>> getDefaultHooks() {
-      return DEFAULT_HOOKS;
-    }
-
-    @Override
-    public RecordLoadable<ArmorHarvest> getLoader() {
+    public RecordLoadable<Conditional> getLoader() {
       return LOADER;
     }
   }

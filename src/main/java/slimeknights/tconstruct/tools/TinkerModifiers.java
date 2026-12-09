@@ -522,8 +522,7 @@ public final class TinkerModifiers extends TinkerModule {
       ModifierModule.LOADER.register(getResource("stat_tooltip"), StatTooltipModule.LOADER);
       // enchantment
       ModifierModule.LOADER.register(getResource("constant_enchantment"), EnchantmentModule.Constant.LOADER);
-      ModifierModule.LOADER.register(getResource("main_hand_harvest_enchantment"), EnchantmentModule.MainHandHarvest.LOADER);
-      ModifierModule.LOADER.register(getResource("armor_harvest_enchantment"), EnchantmentModule.ArmorHarvest.LOADER);
+      ModifierModule.LOADER.register(getResource("conditional_enchantment"), EnchantmentModule.Conditional.LOADER);
       ModifierModule.LOADER.register(getResource("entity_loot_enchantment"), EnchantmentModule.EntityLoot.LOADER);
       ModifierModule.LOADER.register(getResource("projectile_enchantment"), EnchantmentModule.ProjectileLoot.LOADER);
       // mining
