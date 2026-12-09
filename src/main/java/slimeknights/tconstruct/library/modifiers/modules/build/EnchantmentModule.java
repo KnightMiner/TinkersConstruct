@@ -6,10 +6,13 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.mantle.data.loadable.Loadables;
@@ -39,18 +42,17 @@ import slimeknights.tconstruct.library.tools.context.ToolHarvestContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /** Modules that add enchantments to a tool. */
 public interface EnchantmentModule extends ModifierModule, LevelingIntModule, ConditionalModule<ToolStackView> {
   /* Common fields */
-  LoadableField<Enchantment,EnchantmentModule> ENCHANTMENT = Loadables.ENCHANTMENT.requiredField("name", EnchantmentModule::enchantment);
+  LoadableField<Holder<Enchantment>,EnchantmentModule> ENCHANTMENT = Loadables.ENCHANTMENT.requiredField("name", EnchantmentModule::enchantment);
   LoadableField<IJsonPredicate<BlockState>,EnchantmentModule> BLOCK = BlockPredicate.LOADER.defaultField("block", EnchantmentModule::block);
   LoadableField<IJsonPredicate<LivingEntity>,EnchantmentModule> HOLDER = LivingEntityPredicate.LOADER.defaultField("holder", EnchantmentModule::holder);
 
   /** Gets the enchantment for this module */
-  Enchantment enchantment();
+  Holder<Enchantment> enchantment();
 
   /** Gets the block predicate, will be {@link BlockPredicate#ANY} for {@link Constant} */
   default IJsonPredicate<BlockState> block() {
@@ -65,7 +67,7 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
   /**
    * Creates a builder for a constant enchantment
    */
-  static Builder builder(Enchantment enchantment) {
+  static Builder builder(Holder<Enchantment> enchantment) {
     return new Builder(enchantment);
   }
 
@@ -77,7 +79,7 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
   @Accessors(fluent = true)
   @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
   class Builder extends ModuleBuilder.Stack<Builder> {
-    private final Enchantment enchantment;
+    private final Holder<Enchantment> enchantment;
     private LevelingInt level = LevelingInt.LEVEL;
     private IJsonPredicate<BlockState> block = BlockPredicate.ANY;
     private IJsonPredicate<LivingEntity> holder = LivingEntityPredicate.ANY;
@@ -135,22 +137,22 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
   class Constant implements EnchantmentModule, EnchantmentModifierHook {
     private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<Constant>defaultHooks(ModifierHooks.ENCHANTMENTS);
     public static final RecordLoadable<Constant> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD, ModifierCondition.TOOL_FIELD, Constant::new);
-    private final Enchantment enchantment;
+    private final Holder<Enchantment> enchantment;
     private final LevelingInt level;
     private final ModifierCondition<ToolStackView> condition;
 
     @Override
-    public int updateEnchantmentLevel(ToolStackView tool, ModifierEntry modifier, Enchantment enchantment, int level) {
-      if (enchantment == this.enchantment() && condition().matches(tool, modifier)) {
+    public int updateEnchantmentLevel(ToolStackView tool, ModifierEntry modifier, Holder<Enchantment> enchantment, int level) {
+      if (enchantment.equals(this.enchantment()) && condition().matches(tool, modifier)) {
         level += getLevel(modifier);
       }
       return level;
     }
 
     @Override
-    public void updateEnchantments(ToolStackView tool, ModifierEntry modifier, Map<Enchantment,Integer> map) {
+    public void updateEnchantments(ToolStackView tool, ModifierEntry modifier, HolderLookup.RegistryLookup<Enchantment> lookup, ItemEnchantments.Mutable enchantments) {
       if (condition().matches(tool, modifier)) {
-        EnchantmentModifierHook.addEnchantment(map, this.enchantment(), getLevel(modifier));
+        EnchantmentModifierHook.addEnchantment(enchantments, this.enchantment(), getLevel(modifier));
       }
     }
 
@@ -169,7 +171,7 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
    * Enchantment module that can condition on the block mined or the entity mining.
    * Exists as {@link HarvestEnchantmentsModifierHook} does not currently run on the main hand. TODO 1.21: update it to run on mainhand.
    */
-  record MainHandHarvest(Enchantment enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, ResourceLocation conditionFlag, IJsonPredicate<BlockState> block, IJsonPredicate<LivingEntity> holder) implements EnchantmentModule, EnchantmentModifierHook, BlockHarvestModifierHook {
+  record MainHandHarvest(Holder<Enchantment> enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, ResourceLocation conditionFlag, IJsonPredicate<BlockState> block, IJsonPredicate<LivingEntity> holder) implements EnchantmentModule, EnchantmentModifierHook, BlockHarvestModifierHook {
     private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<MainHandHarvest>defaultHooks(ModifierHooks.ENCHANTMENTS, ModifierHooks.BLOCK_HARVEST);
     public static final RecordLoadable<MainHandHarvest> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD, ModifierCondition.TOOL_FIELD, Loadables.RESOURCE_LOCATION.requiredField("condition_flag", MainHandHarvest::conditionFlag), BLOCK, HOLDER, MainHandHarvest::new);
 
@@ -191,17 +193,17 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
     }
 
     @Override
-    public int updateEnchantmentLevel(ToolStackView tool, ModifierEntry modifier, Enchantment enchantment, int level) {
-      if (enchantment == this.enchantment() && SetComponent.get(tool, TinkerData.TRANSIENT_FLAGS).contains(conditionFlag)) {
+    public int updateEnchantmentLevel(ToolStackView tool, ModifierEntry modifier, Holder<Enchantment> enchantment, int level) {
+      if (enchantment.equals(this.enchantment) && SetComponent.get(tool, TinkerData.TRANSIENT_FLAGS).contains(conditionFlag)) {
         level += getLevel(modifier);
       }
       return level;
     }
 
     @Override
-    public void updateEnchantments(ToolStackView tool, ModifierEntry modifier, Map<Enchantment,Integer> map) {
+    public void updateEnchantments(ToolStackView tool, ModifierEntry modifier, HolderLookup.RegistryLookup<Enchantment> lookup, ItemEnchantments.Mutable enchantments) {
       if (SetComponent.get(tool, TinkerData.TRANSIENT_FLAGS).contains(conditionFlag)) {
-        EnchantmentModifierHook.addEnchantment(map, this.enchantment(), getLevel(modifier));
+        EnchantmentModifierHook.addEnchantment(enchantments, this.enchantment, getLevel(modifier));
       }
     }
 
@@ -220,7 +222,7 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
    * Enchantment module that can condition on the block mined or the entity mining on armor. Requires the harvesting be done with a tinker tool.
    * TODO 1.21: rename to conditional harvest. The slot filter lets us avoid double applying to a constant enchantment harvest tool.
    */
-  record ArmorHarvest(Enchantment enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, Set<EquipmentSlot> slots, IJsonPredicate<BlockState> block, IJsonPredicate<LivingEntity> holder) implements EnchantmentModule, HarvestEnchantmentsModifierHook {
+  record ArmorHarvest(Holder<Enchantment> enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, Set<EquipmentSlot> slots, IJsonPredicate<BlockState> block, IJsonPredicate<LivingEntity> holder) implements EnchantmentModule, HarvestEnchantmentsModifierHook {
     private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<ArmorHarvest>defaultHooks(ModifierHooks.HARVEST_ENCHANTMENTS);
     public static final RecordLoadable<ArmorHarvest> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD, ModifierCondition.TOOL_FIELD, TinkerLoadables.EQUIPMENT_SLOT_SET.requiredField("slots", ArmorHarvest::slots), BLOCK, HOLDER, ArmorHarvest::new);
 
@@ -229,9 +231,9 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
     public ArmorHarvest {}
 
     @Override
-    public void updateHarvestEnchantments(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context, EquipmentContext equipment, EquipmentSlot slot, Map<Enchantment,Integer> map) {
+    public void updateHarvestEnchantments(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context, EquipmentContext equipment, EquipmentSlot slot, ItemEnchantments.Mutable enchantments) {
       if (slots.contains(slot) && condition.matches(tool, modifier) && block.matches(context.getState()) && holder.matches(context.getLiving())) {
-        EnchantmentModifierHook.addEnchantment(map, enchantment, getLevel(modifier));
+        EnchantmentModifierHook.addEnchantment(enchantments, enchantment, getLevel(modifier));
       }
     }
 

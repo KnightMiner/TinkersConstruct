@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.modules.interaction;
 
+import net.minecraft.core.Holder;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -8,6 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.IForgeShearable;
@@ -38,6 +40,7 @@ import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.utils.Util;
 
 import java.util.List;
+import java.util.Optional;
 
 /** Module implementing shearing on kamas, scythes, and swords */
 public record ShearsModule(float flatBonus, float perLevelBonus, float expandedBonus, ModifierCondition<ToolStackView> condition) implements ModifierModule, EntityInteractionModifierHook, ItemAbilityModifierHook, ConditionalModule<ToolStackView> {
@@ -117,7 +120,12 @@ public record ShearsModule(float flatBonus, float perLevelBonus, float expandedB
     // use looting instead of fortune, as that is our hook with entity access
     // modifier can always use tags or the nullable parameter to distinguish if needed
     LootingContext context = new LootingContext(player, target, null, Util.getSlotType(hand));
-    int looting = LootingModifierHook.getLooting(tool, context, player.getItemInHand(hand).getEnchantmentLevel(Enchantments.MOB_LOOTING));
+    int looting = 0;
+    Optional<Holder.Reference<Enchantment>> enchantment = player.level().registryAccess().holder(Enchantments.LOOTING);
+    if (enchantment.isPresent()) {
+      looting = player.getItemInHand(hand).getEnchantmentLevel(enchantment.get());
+    }
+    looting = LootingModifierHook.getLooting(tool, context, looting);
     looting = ArmorLootingModifierHook.getLooting(tool, context, looting);
     Level world = player.getCommandSenderWorld();
     if (shearEntity(stack, tool, world, player, target, looting)) {
