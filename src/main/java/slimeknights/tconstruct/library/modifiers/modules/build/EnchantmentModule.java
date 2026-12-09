@@ -21,6 +21,7 @@ import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.data.predicate.block.BlockPredicate;
 import slimeknights.mantle.data.predicate.entity.LivingEntityPredicate;
 import slimeknights.mantle.util.LogicHelper;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.LevelingInt;
 import slimeknights.tconstruct.library.json.TinkerLoadables;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
@@ -36,6 +37,7 @@ import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition.
 import slimeknights.tconstruct.library.modifiers.modules.util.ModuleBuilder;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
+import slimeknights.tconstruct.library.tools.component.SetComponent;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.context.ToolHarvestContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
@@ -221,19 +223,19 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
     @Override
     public void startHarvest(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context) {
       if (condition.matches(tool, modifier) && block.matches(context.getState()) && holder.matches(context.getLiving())) {
-        tool.getPersistentData().putBoolean(conditionFlag, true);
+        SetComponent.add(tool, TinkerData.TRANSIENT_FLAGS, conditionFlag);
       }
       BlockHarvestModifierHook.super.startHarvest(tool, modifier, context);
     }
 
     @Override
     public void finishHarvest(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context, int harvested) {
-      tool.getPersistentData().remove(conditionFlag);
+      SetComponent.remove(tool, TinkerData.TRANSIENT_FLAGS, conditionFlag);
     }
 
     @Override
     public int updateEnchantmentLevel(ToolStackView tool, ModifierEntry modifier, Enchantment enchantment, int level) {
-      if (enchantment == this.enchantment() && tool.getPersistentData().getBoolean(conditionFlag)) {
+      if (enchantment == this.enchantment() && SetComponent.get(tool, TinkerData.TRANSIENT_FLAGS).contains(conditionFlag)) {
         level += getLevel(modifier);
       }
       return level;
@@ -241,7 +243,7 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
 
     @Override
     public void updateEnchantments(ToolStackView tool, ModifierEntry modifier, Map<Enchantment,Integer> map) {
-      if (tool.getPersistentData().getBoolean(conditionFlag)) {
+      if (SetComponent.get(tool, TinkerData.TRANSIENT_FLAGS).contains(conditionFlag)) {
         EnchantmentModifierHook.addEnchantment(map, this.enchantment(), getLevel(modifier));
       }
     }

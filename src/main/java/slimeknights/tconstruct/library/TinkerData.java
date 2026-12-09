@@ -165,6 +165,10 @@ public class TinkerData {
     ResourceMap.codec(Codec.INT_STREAM.xmap(IntImmutableList::toList, IntList::intStream)),
     ResourceMap.streamCodec(ByteBufCodecs.collection(i -> (IntList) new IntArrayList(i), ByteBufCodecs.VAR_INT, 256).map(IntImmutableList::new, Function.identity())));
 
+  // transient data
+  /** Set of resource locations used for temporary behavior flags in some modifiers. Not persisted on the tool during NBT serialization. */
+  public static final DeferredDataComponent<SetComponent<ResourceLocation>> TRANSIENT_FLAGS = DATA_COMPONENTS.registerTransient("transient_flags", SetComponent.streamCodec(ResourceLocation.STREAM_CODEC));
+
 
   // modifier sets
   /** Modifiers in this set will be hidden from {@link slimeknights.tconstruct.library.client.model.tools.ToolModel} */
