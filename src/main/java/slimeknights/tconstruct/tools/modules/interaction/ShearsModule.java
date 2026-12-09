@@ -1,6 +1,5 @@
 package slimeknights.tconstruct.tools.modules.interaction;
 
-import net.minecraft.core.Holder;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -9,21 +8,17 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.IForgeShearable;
+import net.neoforged.neoforge.common.IShearable;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
-import net.neoforged.neoforge.eventbus.api.Event.Result;
+import net.neoforged.neoforge.common.util.TriState;
 import slimeknights.mantle.data.loadable.primitive.FloatLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.tconstruct.library.events.TinkerToolEvent.ToolShearEvent;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.behavior.ItemAbilityModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.combat.ArmorLootingModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.combat.LootingModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.EntityInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.InteractionSource;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
@@ -32,15 +27,12 @@ import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition.
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.component.VolatileIntegers;
-import slimeknights.tconstruct.library.tools.context.LootingContext;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
-import slimeknights.tconstruct.library.utils.Util;
 
 import java.util.List;
-import java.util.Optional;
 
 /** Module implementing shearing on kamas, scythes, and swords */
 public record ShearsModule(float flatBonus, float perLevelBonus, float expandedBonus, ModifierCondition<ToolStackView> condition) implements ModifierModule, EntityInteractionModifierHook, ItemAbilityModifierHook, ConditionalModule<ToolStackView> {
@@ -89,19 +81,18 @@ public record ShearsModule(float flatBonus, float perLevelBonus, float expandedB
    * @param world the current world
    * @param player the current player
    * @param entity the entity to try to shear
-   * @param fortune the fortune to apply to the sheared entity
    * @return if the sheering of the entity was performed or not
    */
-  private static boolean shearEntity(ItemStack itemStack, ToolStackView tool, Level world, Player player, Entity entity, int fortune) {
+  private static boolean shearEntity(ItemStack itemStack, ToolStackView tool, Level world, Player player, Entity entity) {
     // event to override entity shearing
-    Result result = new ToolShearEvent(itemStack, tool, world, player, entity, fortune).fire();
-    if (result != Result.DEFAULT) {
-      return result == Result.ALLOW;
+    TriState result = new ToolShearEvent(itemStack, tool, world, player, entity).fire();
+    if (!result.isDefault()) {
+      return result.isTrue();
     }
-    // fallback to forge shearable
-    if (entity instanceof IForgeShearable target && target.isShearable(itemStack, world, entity.blockPosition())) {
+    // fallback to neo shearable
+    if (entity instanceof IShearable target && target.isShearable(player, itemStack, world, entity.blockPosition())) {
       if (!world.isClientSide) {
-        target.onSheared(player, itemStack, world, entity.blockPosition(), fortune)
+        target.onSheared(player, itemStack, world, entity.blockPosition())
           .forEach(stack -> ModifierUtil.dropItem(entity, stack));
       }
       return true;
@@ -116,19 +107,8 @@ public record ShearsModule(float flatBonus, float perLevelBonus, float expandedB
     }
     EquipmentSlot slotType = source.getSlot(hand);
     ItemStack stack = player.getItemBySlot(slotType);
-
-    // use looting instead of fortune, as that is our hook with entity access
-    // modifier can always use tags or the nullable parameter to distinguish if needed
-    LootingContext context = new LootingContext(player, target, null, Util.getSlotType(hand));
-    int looting = 0;
-    Optional<Holder.Reference<Enchantment>> enchantment = player.level().registryAccess().holder(Enchantments.LOOTING);
-    if (enchantment.isPresent()) {
-      looting = player.getItemInHand(hand).getEnchantmentLevel(enchantment.get());
-    }
-    looting = LootingModifierHook.getLooting(tool, context, looting);
-    looting = ArmorLootingModifierHook.getLooting(tool, context, looting);
     Level world = player.getCommandSenderWorld();
-    if (shearEntity(stack, tool, world, player, target, looting)) {
+    if (shearEntity(stack, tool, world, player, target)) {
       boolean broken = ToolDamageUtil.damageAnimated(tool, 1, player, slotType, modifier.id());
       player.swing(hand);
       player.sweepAttack();
@@ -141,7 +121,7 @@ public record ShearsModule(float flatBonus, float perLevelBonus, float expandedB
         if (expanded > 0) {
           for (LivingEntity aoeTarget : player.getCommandSenderWorld().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(expanded, 0.25D, expanded))) {
             if (aoeTarget != player && aoeTarget != target && (!(aoeTarget instanceof ArmorStand) || !((ArmorStand)aoeTarget).isMarker())) {
-              if (shearEntity(stack, tool, world, player, aoeTarget, looting)) {
+              if (shearEntity(stack, tool, world, player, aoeTarget)) {
                 broken = ToolDamageUtil.damageAnimated(tool, 1, player, slotType, modifier.id());
                 runShearHook(tool, player, aoeTarget, false);
                 if (broken) {

@@ -2,6 +2,7 @@ package slimeknights.tconstruct.library.events;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.Setter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -13,9 +14,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.TriState;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.InteractionSource;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 
@@ -84,24 +86,31 @@ public abstract class TinkerToolEvent extends Event {
   /**
    * Event fired when a kama or scythe tries to shear an entity
    */
-  @HasResult
   @Getter
   public static class ToolShearEvent extends TinkerToolEvent {
     private final Level world;
     private final Player player;
     private final Entity target;
-    private final int fortune;
-    public ToolShearEvent(ItemStack stack, ToolStackView tool, Level world, Player player, Entity target, int fortune) {
+    /**
+     * Determines if shearing is allowed.
+     * <ul>
+     *   <li>{@link TriState#TRUE} means you performed shearing in the event and the tool should take damage and trigger any events.</li>
+     *   <li>{@link TriState#FALSE} means shearing is prevented. The tool will act like the entity is not shearable.</li>
+     *   <li>{@link TriState#DEFAULT} will run the default logic with Neo's interface.</li>
+     * </ul>
+     */
+    @Setter
+    private TriState canShear = TriState.DEFAULT;
+    public ToolShearEvent(ItemStack stack, ToolStackView tool, Level world, Player player, Entity target) {
       super(stack, tool);
       this.world = world;
       this.player = player;
       this.target = target;
-      this.fortune = fortune;
     }
 
     /** Fires this event and posts the result */
-    public Result fire() {
-      MinecraftForge.EVENT_BUS.post(this);
+    public TriState fire() {
+      return NeoForge.EVENT_BUS.post(this).getCanShear();
       return this.getResult();
     }
   }
