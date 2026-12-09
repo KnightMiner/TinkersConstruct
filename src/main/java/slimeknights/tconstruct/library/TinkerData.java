@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.armortrim.ArmorTrim;
@@ -78,7 +79,7 @@ public class TinkerData {
   public static final DeferredAttachment<FluidStack> PROJECTILE_FLUID = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(() -> FluidStack.EMPTY).serialize(FluidStack.OPTIONAL_CODEC).sync(FluidStack.OPTIONAL_STREAM_CODEC));
   /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */
   public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(() -> ItemStack.EMPTY));
-  /** Stores the last slot used to attack, to ensure looting runs from the proper slot. See {@link slimeknights.tconstruct.library.tools.helper.ModifierLootingHandler}. */
+  /** Stores the last slot used to attack, to ensure looting runs from the proper slot. See {@link slimeknights.tconstruct.library.tools.helper.ModifierUtil#getLootingSlot(LivingEntity)}. */
   public static final DeferredAttachment<EquipmentSlot> LOOTING_SLOT = ATTACHMENTS.registerType("looting_slot", () -> AttachmentType.builder(() -> EquipmentSlot.MAINHAND));
 
 

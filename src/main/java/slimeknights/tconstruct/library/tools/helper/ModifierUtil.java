@@ -204,6 +204,20 @@ public final class ModifierUtil {
     return null;
   }
 
+  /**
+   * Sets the hand used for looting, so the tool is fetched from the proper slot.
+   * @param entity    Player to set
+   * @param slotType  Slot type
+   */
+  public static void setLootingSlot(LivingEntity entity, EquipmentSlot slotType) {
+    entity.setData(TinkerData.LOOTING_SLOT, slotType);
+  }
+
+  /** Gets the slot to use for looting */
+  public static EquipmentSlot getLootingSlot(@Nullable LivingEntity entity) {
+    return entity != null ? entity.getData(TinkerData.LOOTING_SLOT) : EquipmentSlot.MAINHAND;
+  }
+
   /** Interface used for {@link #foodConsumer} */
   public interface FoodConsumer {
     /** Called when food is eaten to notify compat that food was eaten */

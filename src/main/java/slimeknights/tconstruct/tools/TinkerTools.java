@@ -107,7 +107,6 @@ import slimeknights.tconstruct.library.tools.definition.module.mining.OneClickBr
 import slimeknights.tconstruct.library.tools.definition.module.weapon.CircleWeaponAttack;
 import slimeknights.tconstruct.library.tools.definition.module.weapon.ParticleWeaponAttack;
 import slimeknights.tconstruct.library.tools.definition.module.weapon.SweepWeaponAttack;
-import slimeknights.tconstruct.library.tools.helper.ModifierLootingHandler;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolBuildHandler;
 import slimeknights.tconstruct.library.tools.item.IModifiable;
@@ -159,7 +158,6 @@ public final class TinkerTools extends TinkerModule {
   public TinkerTools() {
     SlotType.init();
     BlockSideHitListener.init();
-    ModifierLootingHandler.init();
     RandomMaterial.init();
   }
 

@@ -83,7 +83,6 @@ import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
 import slimeknights.tconstruct.library.tools.component.VolatileIntegers;
-import slimeknights.tconstruct.library.tools.helper.ModifierLootingHandler;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem.BallistaFilter;
@@ -233,7 +232,7 @@ public class ModifierEvents {
       multiplier += projectileBoost;
     // being -1 means no projectile was involved, so boost by held tool
     } else if (player != null) {
-      ToolStack tool = Modifier.getHeldTool(player, ModifierLootingHandler.getLootingSlot(player));
+      ToolStack tool = Modifier.getHeldTool(player, ModifierUtil.getLootingSlot(player));
       if (tool != null) {
         multiplier += ConditionalStatModifierHook.getModifiedStat(tool, player, ToolStats.EXPERIENCE_BOOST);
       }

@@ -35,8 +35,8 @@ import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.tools.context.ToolAttackContext;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 
 import javax.annotation.Nullable;
@@ -207,7 +207,7 @@ public class ToolAttackUtil {
     // set hand for proper looting context
     LivingEntity attackerLiving = context.getAttacker();
     EquipmentSlot sourceSlot = context.getSlotType();
-    ModifierLootingHandler.setLootingSlot(attackerLiving, sourceSlot);
+    ModifierUtil.setLootingSlot(attackerLiving, sourceSlot);
 
     // if knockback is below the vanilla amount, we need to prevent knockback, the remainder will be applied later
     AttributeInstance knockbackModifier = null;
@@ -227,7 +227,7 @@ public class ToolAttackUtil {
     boolean didHit = targetEntity.hurt(context.makeDamageSource(), damage);
 
     // reset hand to make sure we don't mess with vanilla tools
-    ModifierLootingHandler.setLootingSlot(attackerLiving, EquipmentSlot.MAINHAND);
+    ModifierUtil.setLootingSlot(attackerLiving, EquipmentSlot.MAINHAND);
     // reset knockback if needed
     enableKnockback(knockbackModifier);
 

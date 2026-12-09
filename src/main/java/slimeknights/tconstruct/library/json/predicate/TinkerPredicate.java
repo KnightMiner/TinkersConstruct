@@ -14,6 +14,7 @@ import slimeknights.mantle.client.TooltipKey;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.data.predicate.block.BlockPredicate;
 import slimeknights.mantle.data.predicate.damage.DamageSourcePredicate;
+import slimeknights.mantle.data.predicate.entity.EntityPredicate;
 import slimeknights.mantle.data.predicate.entity.LivingEntityPredicate;
 import slimeknights.mantle.data.predicate.fluid.FluidPredicate;
 import slimeknights.mantle.data.predicate.item.ItemPredicate;
@@ -75,6 +76,11 @@ public class TinkerPredicate {
   @Deprecated(forRemoval = true)
   public static boolean matches(IJsonPredicate<LivingEntity> predicate, @Nullable Entity entity) {
     return predicate == LivingEntityPredicate.ANY || entity instanceof LivingEntity living && predicate.matches(living);
+  }
+
+  /** Helper for dealing with the common case of matching a nullable entity in a predicate. */
+  public static boolean matchesEntity(IJsonPredicate<Entity> predicate, @Nullable Entity entity) {
+    return predicate == EntityPredicate.ANY || entity != null && predicate.matches(entity);
   }
 
   /** Checks if the condition matches in a tooltip context */

@@ -20,11 +20,11 @@ import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
-import slimeknights.tconstruct.library.tools.helper.ModifierLootingHandler;
+import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.DummyToolStack;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nonnull;
 
@@ -71,7 +71,7 @@ public class ModifierLootModifier extends LootModifier {
       // requires a melee damage source, the held tool is not responsible for kills it did not make such as explosions
       DamageSource damageSource = context.getParamOrNull(LootContextParams.DAMAGE_SOURCE);
       if (damageSource != null && damageSource.is(TinkerTags.DamageTypes.LOOT_MODIFIER_WHITELIST) && context.getParamOrNull(LootContextParams.ATTACKING_ENTITY) instanceof LivingEntity living) {
-        stack = living.getItemBySlot(ModifierLootingHandler.getLootingSlot(living));
+        stack = living.getItemBySlot(ModifierUtil.getLootingSlot(living));
       }
     }
     // hopefully one of the two worked

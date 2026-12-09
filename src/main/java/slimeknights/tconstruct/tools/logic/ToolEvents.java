@@ -3,6 +3,7 @@ package slimeknights.tconstruct.tools.logic;
 import com.google.common.collect.Multiset;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -20,8 +21,11 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BeehiveBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -33,9 +37,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.enchanting.EnchantedBlockLootEvent;
+import net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.living.LivingAttackEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -43,10 +50,10 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingTickEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHurtEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.eventbus.api.EventPriority;
 import slimeknights.mantle.data.predicate.damage.DamageSourcePredicate;
 import slimeknights.mantle.network.PacketHelper;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.common.TinkerDamageTypes;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.config.Config;
 import slimeknights.tconstruct.library.TinkerAttributes;
@@ -59,6 +66,7 @@ import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.modifiers.hook.armor.ModifyDamageModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.armor.OnAttackedModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.armor.ProtectionModifierHook;
+import slimeknights.tconstruct.library.modifiers.hook.combat.EntityLootEnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.mining.BreakSpeedContext;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileHitModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.armor.MobDisguiseModule;
@@ -66,6 +74,7 @@ import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
+import slimeknights.tconstruct.library.tools.context.BlockLootContext;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.context.EquipmentIterator.EquipmentEntry;
 import slimeknights.tconstruct.library.tools.context.ToolAttackContext;
@@ -574,5 +583,95 @@ public class ToolEvents {
         }
       }
     }
+  }
+
+  /**
+   * Applies the looting bonus for modifiers.
+   * High priority as we overwrite looting values from vanilla in a couple cases, but mod effects that globally boost looting (like Mantle) should still boost us.
+   */
+  @SubscribeEvent(priority = EventPriority.HIGH)
+  static void onEntityLootEnchantment(EnchantedEntityLootEvent event) {
+    // must be an attacker with our tool
+    DamageSource damageSource = event.getDamageSource();
+    LivingEntity target = event.getEntity();
+    Holder<Enchantment> enchantment = event.getEnchantment();
+
+    // bleeding kills use the level of the effect
+    if (damageSource.is(TinkerDamageTypes.BLEEDING)) {
+      // bleeding only cares about looting
+      if (enchantment.is(Enchantments.LOOTING)) {
+        event.setEnchantmentLevel(Math.max(0, TinkerEffects.getAmplifier(target, TinkerEffects.bleeding)));
+      }
+      return;
+    }
+
+    // otherwise, use the proper tool
+    int level = event.getEnchantmentLevel();
+    boolean wasProjectile = false;
+    if (damageSource.getDirectEntity() instanceof Projectile projectile) {
+      ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
+      // no modifiers mean its not a projectile we fired, so just defer to dumb vanilla behavior of whatever looting
+      if (!modifiers.isEmpty()) {
+        wasProjectile = true;
+        // reset level to 0, don't care about the main tool
+        for (ModifierEntry entry : modifiers) {
+          level = entry.getHook(ModifierHooks.PROJECTILE_ENCHANTMENT).projectileEnchantmentLevel(projectile, modifiers, entry, target, damageSource, enchantment, level);
+        }
+      }
+    }
+    // not an arrow? means the held tool is to blame
+    Entity source = damageSource.getEntity();
+    if (source instanceof LivingEntity holder) {
+      // determine who is in charge of the looting, assuming it's not already claimed by the projectile
+      EquipmentSlot slotType = null;
+      // the base looting level is handled by a constant enchantment module
+      // but that only works if it's in the main hand, correct it for being in another slot
+      if (!wasProjectile) {
+        slotType = ModifierUtil.getLootingSlot(holder);
+        ItemStack held = holder.getItemBySlot(slotType);
+        if (held.is(TinkerTags.Items.MODIFIABLE) && slotType != EquipmentSlot.MAINHAND) {
+          level = held.getEnchantmentLevel(enchantment);
+        }
+      }
+
+      // iterate the context for conditional levels
+      level = EntityLootEnchantmentModifierHook.getEnchantmentLevel(holder, slotType, target, damageSource, enchantment, level);
+    }
+    // update the level, may be from equipment or projectiles
+    // on the chance neither ran, this should result in no change
+    event.setEnchantmentLevel(Math.max(0, level));
+  }
+
+  /** Applies the fortune bonus for modifiers */
+  @SubscribeEvent
+  static void onBlockLootEnchantment(EnchantedBlockLootEvent event) {
+    ItemStack stack = event.getTool();
+    LevelAccessor world = event.getLevel();
+    BlockPos pos = event.getPos();
+    BlockState state = event.getState();
+    Entity entity = event.getEntity();
+    Holder<Enchantment> enchantment = event.getEnchantment();
+    int level = event.getEnchantmentLevel();
+    // start by running the tool hook - separate as we may not have an entity
+    if (!stack.isEmpty() && stack.is(TinkerTags.Items.MODIFIABLE)) {
+      ToolStackView tool = ToolStack.from(stack);
+      for (ModifierEntry entry : tool.getModifiers()) {
+        level = entry.getHook(ModifierHooks.BLOCK_LOOT_ENCHANTMENT).lootEnchantmentLevel(tool, entry, world, pos, state, entity, enchantment, level);
+      }
+    }
+    // if the entity is living, run the entity hook
+    if (entity instanceof LivingEntity holder) {
+      BlockLootContext context = new BlockLootContext(stack, pos, state, holder);
+      for (EquipmentSlot slot : EquipmentSlot.values()) {
+        ToolStackView tool = context.getToolInSlot(slot);
+        if (tool != null) {
+          for (ModifierEntry entry : tool.getModifiers()) {
+            level = entry.getHook(ModifierHooks.ARMOR_BLOCK_LOOT_ENCHANTMENT).lootEnchantmentLevel(tool, entry, context, slot, enchantment, level);
+          }
+        }
+      }
+    }
+    // update the event level - ensure non-negative
+    event.setEnchantmentLevel(Math.max(0, level));
   }
 }
