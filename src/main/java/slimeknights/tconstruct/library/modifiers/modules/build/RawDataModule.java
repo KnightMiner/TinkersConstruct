@@ -47,10 +47,21 @@ public record RawDataModule(DataComponentPatch components, ModifierCondition<Too
     return single(type.get(), value);
   }
 
+  /** Removes all components added by this module from the tool */
+  private void removeComponents(ToolStackView tool) {
+    for (Map.Entry<DataComponentType<?>,?> entry : components.entrySet()) {
+      tool.remove(entry.getKey());
+    }
+  }
+
   @Override
   public void addRawData(ToolStackView tool, ModifierEntry modifier) {
     if (condition.matches(tool, modifier)) {
       tool.applyComponents(components);
+    } else {
+      // remove components if the condition isn't currently true
+      // TODO: if another modifier also adds this component this currently conflicts. Is there a way to remove pre-modifier change that works with material traits?
+      removeComponents(tool);
     }
   }
 
@@ -58,9 +69,7 @@ public record RawDataModule(DataComponentPatch components, ModifierCondition<Too
   @Override
   public Component onRemoved(ToolStackView tool, ModifierHolder modifier) {
     // remove regardless of condition, it might be false because of other removed modifiers
-    for (Map.Entry<DataComponentType<?>,?> entry : components.entrySet()) {
-      tool.remove(entry.getKey());
-    }
+    removeComponents(tool);
     return null;
   }
 
