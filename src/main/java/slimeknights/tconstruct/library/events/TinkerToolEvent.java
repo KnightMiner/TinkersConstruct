@@ -32,9 +32,10 @@ public abstract class TinkerToolEvent extends Event {
   }
 
   /**
-   * Event fired when a kama tries to harvest a crop. Set result to {@link Result#ALLOW} if you handled the harvest yourself. Set the result to {@link Result#DENY} if the block cannot be harvested.
+   * Event fired when a kama tries to harvest a crop.
+   * Set result to {@link TriState#TRUE} if you handled the harvest yourself.
+   * Set the result to {@link TriState#FALSE} if the block cannot be harvested.
    */
-  @HasResult
   @Getter
   public static class ToolHarvestEvent extends TinkerToolEvent {
     /** Item context, note this is the original context, so some information (such as position) may not be accurate */
@@ -43,6 +44,16 @@ public abstract class TinkerToolEvent extends Event {
     private final BlockState state;
     private final BlockPos pos;
     private final InteractionSource source;
+    /**
+     * Result of the event. Set as follows:
+     * <ul>
+     *   <li>{@link TriState#TRUE} if you handled the harvest yourself and wish for the tool to proceed as successful.</li>
+     *   <li>{@link TriState#FALSE} to prevent default harvesting.</li>
+     *   <li>{@link TriState#DEFAULT} to allow standard harvesting to proceed.</li>
+     * </ul>
+     */
+    @Setter
+    private TriState allowHarvest = TriState.DEFAULT;
 
     public ToolHarvestEvent(ToolStackView tool, UseOnContext context, ServerLevel world, BlockState state, BlockPos pos, InteractionSource source) {
       super(getItem(context, source), tool);
@@ -77,9 +88,8 @@ public abstract class TinkerToolEvent extends Event {
     }
 
     /** Fires this event and posts the result */
-    public Result fire() {
-      NeoForge.EVENT_BUS.post(this);
-      return this.getResult();
+    public TriState fire() {
+      return NeoForge.EVENT_BUS.post(this).getAllowHarvest();
     }
   }
 
@@ -111,7 +121,6 @@ public abstract class TinkerToolEvent extends Event {
     /** Fires this event and posts the result */
     public TriState fire() {
       return NeoForge.EVENT_BUS.post(this).getCanShear();
-      return this.getResult();
     }
   }
 }
