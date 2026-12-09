@@ -9,7 +9,6 @@ import slimeknights.tconstruct.library.json.variable.VariableFormula;
 import slimeknights.tconstruct.library.json.variable.VariableFormulaLoadable;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -27,20 +26,20 @@ public record PowerFormula(ModifierFormula formula, List<PowerVariable> variable
   }
 
   /** Builds the arguments from the context */
-  private float[] getArguments(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, @Nullable Projectile projectile, @Nullable EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target, double damage, float multiplier) {
+  private float[] getArguments(ModifierEntries modifiers, ModifierEntry modifier, @Nullable Projectile projectile, @Nullable EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target, double damage, float multiplier) {
     int size = variables.size();
     float[] arguments = new float[3 + size];
     arguments[ModifierFormula.LEVEL] = formula.processLevel(modifier);
     arguments[ModifierFormula.VALUE] = (float) damage;
     arguments[ModifierFormula.MULTIPLIER] = multiplier;
     for (int i = 0; i < size; i++) {
-      arguments[3+i] = variables.get(i).getValue(modifiers, persistentData, modifier, projectile, hit, attacker, target);
+      arguments[3+i] = variables.get(i).getValue(modifiers, modifier, projectile, hit, attacker, target);
     }
     return arguments;
   }
 
   /** Runs this formula */
-  public float apply(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, @Nullable Projectile projectile, @Nullable EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target, double damage, float multiplier) {
-    return formula.apply(getArguments(modifiers, persistentData, modifier, projectile, hit, attacker, target, damage, multiplier));
+  public float apply(ModifierEntries modifiers, ModifierEntry modifier, @Nullable Projectile projectile, @Nullable EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target, double damage, float multiplier) {
+    return formula.apply(getArguments(modifiers, modifier, projectile, hit, attacker, target, damage, multiplier));
   }
 }

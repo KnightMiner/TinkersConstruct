@@ -9,7 +9,6 @@ import slimeknights.tconstruct.library.tools.component.ModifierSlots;
 import slimeknights.tconstruct.library.tools.component.StatMultipliers;
 import slimeknights.tconstruct.library.tools.component.StatValues;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 
 /**
@@ -71,12 +70,6 @@ public interface ToolStackView extends ToolContext, MutableDataComponentHolder {
 
   /** Gets volatile slot counts from the tool. This data is volatile and will reset stat rebuild. */
   ModifierSlots getVolatileSlots();
-
-  @Deprecated(forRemoval = true)
-  @Override
-  default ModDataNBT getPersistentData() {
-    return new ModDataNBT();
-  }
 
 
   /* Helpers */

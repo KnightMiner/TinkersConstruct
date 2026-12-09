@@ -26,9 +26,9 @@ public record PersistentDataPowerVariable(ResourceLocation key, float fallback) 
   }
 
   @Override
-  public float getValue(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, @Nullable Projectile projectile, @Nullable EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target) {
+  public float getValue(ModifierEntries modifiers, ModifierEntry modifier, @Nullable Projectile projectile, @Nullable EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target) {
     if (projectile != null) {
-      return persistentData.getFloat(key);
+      return ModDataNBT.get(projectile).getFloat(key);
     }
     return fallback;
   }

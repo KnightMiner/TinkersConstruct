@@ -115,9 +115,9 @@ public record ConditionalPowerModule(EntityTargetPredicate target, IJsonPredicat
           multiplier *= persistentData.getFloat(BOW_MULTIPLIER);
         }
         if (projectile instanceof AbstractArrow arrow) {
-          arrow.setBaseDamage(formula.apply(modifiers, persistentData, modifier, projectile, hit, attacker, target, arrow.getBaseDamage(), multiplier));
+          arrow.setBaseDamage(formula.apply(modifiers, modifier, projectile, hit, attacker, target, arrow.getBaseDamage(), multiplier));
         } else if (projectile instanceof ProjectileWithPower withPower) {
-          withPower.setPower(formula.apply(modifiers, persistentData, modifier, projectile, hit, attacker, target, withPower.getPower(), multiplier));
+          withPower.setPower(formula.apply(modifiers, modifier, projectile, hit, attacker, target, withPower.getPower(), multiplier));
         }
       }
     }
@@ -127,7 +127,7 @@ public record ConditionalPowerModule(EntityTargetPredicate target, IJsonPredicat
   @Override
   public float modifySlingForce(ToolStackView tool, ModifierEntry modifier, LivingEntity holder, LivingEntity target, ModifierEntry slingSource, float force, float multiplier) {
     if (modifierLevel.test(modifier.getLevel()) && ToolStats.PROJECTILE_DAMAGE.supports(tool.getItem()) && this.holder.matches(holder) && this.target.matches(target)) {
-      return formula.apply(tool.getModifiers(), tool.getPersistentData(), modifier, null, null, holder, target, force, multiplier * tool.getMultiplier(ToolStats.PROJECTILE_DAMAGE));
+      return formula.apply(tool.getModifiers(), modifier, null, null, holder, target, force, multiplier * tool.getMultiplier(ToolStats.PROJECTILE_DAMAGE));
     }
     return force;
   }
@@ -149,7 +149,7 @@ public record ConditionalPowerModule(EntityTargetPredicate target, IJsonPredicat
 
   @Override
   public float computeTooltipValue(ToolStackView tool, ModifierEntry entry, @Nullable Player player) {
-    return formula.apply(tool.getModifiers(), tool.getPersistentData(), entry, null, null, player, null, 1, tool.getMultiplier(ToolStats.PROJECTILE_DAMAGE));
+    return formula.apply(tool.getModifiers(), entry, null, null, player, null, 1, tool.getMultiplier(ToolStats.PROJECTILE_DAMAGE));
   }
 
 
