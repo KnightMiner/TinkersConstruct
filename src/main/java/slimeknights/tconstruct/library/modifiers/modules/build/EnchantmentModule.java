@@ -47,6 +47,7 @@ import slimeknights.tconstruct.library.modifiers.modules.util.LevelingIntModule;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition.ConditionalModule;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModuleBuilder;
+import slimeknights.tconstruct.library.modifiers.util.ModuleWithKey;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
@@ -146,11 +147,16 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
      * @param key  Key to use for checking conditions, needs to be unique.
      * @return  Module instance
      */
-    public Conditional conditional(ResourceLocation key) {
+    public Conditional conditional(@Nullable ResourceLocation key) {
       if (target != LivingEntityPredicate.ANY || damageSource != DamageSourcePredicate.ANY) {
         throw new IllegalStateException("Cannot build a block loot enchantment module with target or damage source conditions");
       }
       return new Conditional(enchantment, level, condition, key, block, holder);
+    }
+
+    /** Creates a new main hand harvest module using the modifier ID as the key. Useful for {@link Enchantments#SILK_TOUCH} which does not fire other hooks. */
+    public Conditional conditional() {
+      return conditional(null);
     }
 
     /** Creates a new block loot module with the entity matching. Useful for {@link Enchantments#FORTUNE}. */
@@ -234,9 +240,9 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
   }
 
   /** Enchantment module that can condition on the block mined or the entity mining. Works on any harvest enchantment including silktouch. */
-  record Conditional(Holder<Enchantment> enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, ResourceLocation conditionFlag, IJsonPredicate<BlockState> block, IJsonPredicate<LivingEntity> holder) implements EnchantmentModule, EnchantmentModifierHook, BlockHarvestModifierHook {
+  record Conditional(Holder<Enchantment> enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, @Nullable ResourceLocation key, IJsonPredicate<BlockState> block, IJsonPredicate<LivingEntity> holder) implements EnchantmentModule, EnchantmentModifierHook, BlockHarvestModifierHook, ModuleWithKey {
     private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<Conditional>defaultHooks(ModifierHooks.ENCHANTMENTS, ModifierHooks.BLOCK_HARVEST);
-    public static final RecordLoadable<Conditional> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD, ModifierCondition.TOOL_FIELD, Loadables.RESOURCE_LOCATION.requiredField("condition_flag", Conditional::conditionFlag), BLOCK, HOLDER, Conditional::new);
+    public static final RecordLoadable<Conditional> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD, ModifierCondition.TOOL_FIELD, KEY_FIELD, BLOCK, HOLDER, Conditional::new);
 
     /** @apiNote use {@link Builder#conditional(ResourceLocation)} */
     @Internal
@@ -245,19 +251,19 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
     @Override
     public void startHarvest(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context) {
       if (condition.matches(tool, modifier) && block.matches(context.getState()) && holder.matches(context.getLiving())) {
-        SetComponent.add(tool, TinkerData.TRANSIENT_FLAGS, conditionFlag);
+        SetComponent.add(tool, TinkerData.TRANSIENT_FLAGS, getKey(modifier));
       }
       BlockHarvestModifierHook.super.startHarvest(tool, modifier, context);
     }
 
     @Override
     public void finishHarvest(ToolStackView tool, ModifierEntry modifier, ToolHarvestContext context, int harvested) {
-      SetComponent.remove(tool, TinkerData.TRANSIENT_FLAGS, conditionFlag);
+      SetComponent.remove(tool, TinkerData.TRANSIENT_FLAGS, getKey(modifier));
     }
 
     @Override
     public int updateEnchantmentLevel(ToolStackView tool, ModifierEntry modifier, Holder<Enchantment> enchantment, int level) {
-      if (enchantment.equals(this.enchantment) && SetComponent.get(tool, TinkerData.TRANSIENT_FLAGS).contains(conditionFlag)) {
+      if (enchantment.equals(this.enchantment) && SetComponent.get(tool, TinkerData.TRANSIENT_FLAGS).contains(getKey(modifier))) {
         level += getLevel(modifier);
       }
       return level;
@@ -265,7 +271,7 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
 
     @Override
     public void updateEnchantments(ToolStackView tool, ModifierEntry modifier, HolderLookup.RegistryLookup<Enchantment> lookup, ItemEnchantments.Mutable enchantments) {
-      if (SetComponent.get(tool, TinkerData.TRANSIENT_FLAGS).contains(conditionFlag)) {
+      if (SetComponent.get(tool, TinkerData.TRANSIENT_FLAGS).contains(getKey(modifier))) {
         EnchantmentModifierHook.addEnchantment(enchantments, this.enchantment, getLevel(modifier));
       }
     }
