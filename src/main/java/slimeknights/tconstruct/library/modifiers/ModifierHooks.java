@@ -39,9 +39,8 @@ import slimeknights.tconstruct.library.modifiers.hook.build.RawDataModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.build.ToolStatsModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.build.ValidateModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.build.VolatileDataModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.combat.ArmorLootingModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.combat.DamageDealtModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.combat.LootingModifierHook;
+import slimeknights.tconstruct.library.modifiers.hook.combat.EntityLootEnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.combat.MeleeDamageModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.combat.MeleeHitModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.combat.MonsterMeleeHitModifierHook;
@@ -65,6 +64,7 @@ import slimeknights.tconstruct.library.modifiers.hook.mining.HarvestEnchantments
 import slimeknights.tconstruct.library.modifiers.hook.mining.RemoveBlockModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.BowAmmoModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.LauncherHitModifierHook;
+import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileEnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileFuseModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileHitModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileShootModifierHook;
@@ -290,12 +290,12 @@ public class ModifierHooks {
 
   /** Hook to modify the results of a loot table */
   public static final ModuleHook<ProcessLootModifierHook> PROCESS_LOOT = register("process_loot", ProcessLootModifierHook.class, ProcessLootModifierHook.AllMerger::new, (tool, modifier, loot, context) -> {});
-  /** Hook for a tool boosting the looting value */
-  public static final ModuleHook<LootingModifierHook> WEAPON_LOOTING = register("weapon_looting", LootingModifierHook.class, LootingModifierHook.ComposeMerger::new, (tool, modifier, context, looting) -> looting);
-  /** Hook for leggings boosting the tool's looting level */
-  public static final ModuleHook<ArmorLootingModifierHook> ARMOR_LOOTING = register("armor_looting", ArmorLootingModifierHook.class, ArmorLootingModifierHook.ComposeMerger::new, (tool, modifier, context, equipment, slot, looting) -> looting);
   /** Hook for armor adding harvest enchantments to a held tool based on the tool's modifiers */
   public static final ModuleHook<HarvestEnchantmentsModifierHook> HARVEST_ENCHANTMENTS = register("harvest_enchantments", HarvestEnchantmentsModifierHook.class, HarvestEnchantmentsModifierHook.AllMerger::new, (tool, modifier, context, equipment, slot, map) -> {});
+  /** Hook for tools adding enchantments to a loot table. */
+  public static final ModuleHook<EntityLootEnchantmentModifierHook> ENTITY_LOOT_ENCHANTMENT = register("entity_loot_enchantment", EntityLootEnchantmentModifierHook.class, EntityLootEnchantmentModifierHook.ComposeMerger::new, (tool, modifier, context, slot, enchantment, level) -> level);
+  /** Hook for projectiles adding enchantments to a loot table. */
+  public static final ModuleHook<ProjectileEnchantmentModifierHook> PROJECTILE_ENCHANTMENT = register("harvest_enchantments", ProjectileEnchantmentModifierHook.class, ProjectileEnchantmentModifierHook.ComposeMerger::new, (projectile, modifiers, modifier, target, damageSource, enchantment, level) -> level);
 
 
   /* Harvest */

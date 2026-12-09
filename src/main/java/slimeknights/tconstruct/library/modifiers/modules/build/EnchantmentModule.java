@@ -9,8 +9,11 @@ import lombok.experimental.Accessors;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,6 +23,8 @@ import slimeknights.mantle.data.loadable.field.LoadableField;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.data.predicate.block.BlockPredicate;
+import slimeknights.mantle.data.predicate.damage.DamageSourcePredicate;
+import slimeknights.mantle.data.predicate.entity.EntityPredicate;
 import slimeknights.mantle.data.predicate.entity.LivingEntityPredicate;
 import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.LevelingInt;
@@ -27,16 +32,21 @@ import slimeknights.tconstruct.library.json.TinkerLoadables;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.behavior.EnchantmentModifierHook;
+import slimeknights.tconstruct.library.modifiers.hook.combat.EntityLootEnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.mining.BlockHarvestModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.mining.HarvestEnchantmentsModifierHook;
+import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileEnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
+import slimeknights.tconstruct.library.modifiers.modules.util.BooleanPredicate;
 import slimeknights.tconstruct.library.modifiers.modules.util.LevelingIntModule;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition.ConditionalModule;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModuleBuilder;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
+import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.component.SetComponent;
+import slimeknights.tconstruct.library.tools.context.EntityLootContext;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.context.ToolHarvestContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
@@ -82,7 +92,14 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
     private final Holder<Enchantment> enchantment;
     private LevelingInt level = LevelingInt.LEVEL;
     private IJsonPredicate<BlockState> block = BlockPredicate.ANY;
+    /** Holder predicate for {@link EntityLoot} and {@link ArmorHarvest} */
     private IJsonPredicate<LivingEntity> holder = LivingEntityPredicate.ANY;
+    /** Target predicate for {@link EntityLoot} and {@link ProjectileLoot} */
+    private IJsonPredicate<LivingEntity> target = LivingEntityPredicate.ANY;
+    /** Damage source predicate for {@link EntityLoot} and {@link ProjectileLoot} */
+    private IJsonPredicate<DamageSource> damageSource = DamageSourcePredicate.ANY;
+    /** Applicable slots for {@link EntityLoot} and {@link ArmorHarvest} */
+    private EquipmentSlot[] slots = EquipmentSlot.values();
 
     /** Sets the level in the builder */
     public Builder level(LevelingInt level) {
@@ -127,6 +144,27 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
     /** Creates a new armor harvest module with the default slots */
     public ArmorHarvest armorHarvest() {
       return armorHarvest(HarvestEnchantmentsModifierHook.APPLICABLE_SLOTS);
+    }
+
+    /** Creates a new entity loot module with the given slot matching */
+    public EntityLoot entityLoot(BooleanPredicate matchSlot) {
+      if (block != BlockPredicate.ANY) {
+        throw new IllegalStateException("Cannot build a entity loot enchantment module with block conditions");
+      }
+      return new EntityLoot(enchantment, level, condition, ImmutableSet.copyOf(slots), holder, target, damageSource, matchSlot);
+    }
+
+    /** Creates a new projectile loot module with the entity predicate */
+    public ProjectileLoot projectileLoot(IJsonPredicate<Entity> projectile) {
+      if (block != BlockPredicate.ANY || holder != LivingEntityPredicate.ANY) {
+        throw new IllegalStateException("Cannot build a projectile loot enchantment module with block or holder conditions");
+      }
+      return new ProjectileLoot(enchantment, level, projectile, target, damageSource);
+    }
+
+    /** Creates a new projectile loot module */
+    public ProjectileLoot projectileLoot() {
+      return projectileLoot(EntityPredicate.ANY);
     }
   }
 
@@ -245,6 +283,76 @@ public interface EnchantmentModule extends ModifierModule, LevelingIntModule, Co
     @Override
     public RecordLoadable<ArmorHarvest> getLoader() {
       return LOADER;
+    }
+  }
+
+  /** Enchantment applying during {@link net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent}. */
+  record EntityLoot(Holder<Enchantment> enchantment, LevelingInt level, ModifierCondition<ToolStackView> condition, Set<EquipmentSlot> slots, IJsonPredicate<LivingEntity> holder, IJsonPredicate<LivingEntity> target, IJsonPredicate<DamageSource> damageSource, BooleanPredicate matchSlot) implements EnchantmentModule, EntityLootEnchantmentModifierHook {
+    private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<EntityLoot>defaultHooks(ModifierHooks.ENTITY_LOOT_ENCHANTMENT);
+    public static final RecordLoadable<EntityLoot> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD, ModifierCondition.TOOL_FIELD,
+      TinkerLoadables.EQUIPMENT_SLOT_SET.requiredField("slots", EntityLoot::slots),
+      HOLDER, LivingEntityPredicate.LOADER.defaultField("target", EntityLoot::target),
+      DamageSourcePredicate.LOADER.defaultField("damage_source", EntityLoot::damageSource),
+      BooleanPredicate.LOADABLE.defaultField("match_slot", BooleanPredicate.ALWAYS, false, EntityLoot::matchSlot),
+      EntityLoot::new);
+
+    /** @apiNote use {@link Builder#entityLoot(BooleanPredicate)} */
+    @Internal
+    public EntityLoot {}
+
+    @Override
+    public List<ModuleHook<?>> getDefaultHooks() {
+      return DEFAULT_HOOKS;
+    }
+
+    @Override
+    public RecordLoadable<EntityLoot> getLoader() {
+      return LOADER;
+    }
+
+    @Override
+    public int lootEnchantmentLevel(ToolStackView tool, ModifierEntry modifier, EntityLootContext context, EquipmentSlot slot, Holder<Enchantment> enchantment, int level) {
+      if (this.enchantment.equals(enchantment) && condition.matches(tool, modifier) && matchSlot.test(slot == context.getLootingSlot()) && slots.contains(slot) && holder.matches(context.getEntity()) && damageSource.matches(context.getDamageSource()) && target.matches(context.getEntity())) {
+        level += getLevel(modifier);
+      }
+      return level;
+    }
+  }
+
+  /** Enchantment applying during {@link net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent}. */
+  record ProjectileLoot(Holder<Enchantment> enchantment, LevelingInt level, IJsonPredicate<Entity> projectile, IJsonPredicate<LivingEntity> target, IJsonPredicate<DamageSource> damageSource) implements EnchantmentModule, ProjectileEnchantmentModifierHook {
+    private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<EntityLoot>defaultHooks(ModifierHooks.ENTITY_LOOT_ENCHANTMENT);
+    public static final RecordLoadable<ProjectileLoot> LOADER = RecordLoadable.create(ENCHANTMENT, LevelingIntModule.FIELD,
+      EntityPredicate.LOADER.defaultField("projectile", ProjectileLoot::projectile),
+      LivingEntityPredicate.LOADER.defaultField("target", ProjectileLoot::target),
+      DamageSourcePredicate.LOADER.defaultField("damage_source", ProjectileLoot::damageSource),
+      ProjectileLoot::new);
+
+    /** @apiNote use {@link Builder#projectileLoot(IJsonPredicate)} */
+    @Internal
+    public ProjectileLoot {}
+
+    @Override
+    public List<ModuleHook<?>> getDefaultHooks() {
+      return DEFAULT_HOOKS;
+    }
+
+    @Override
+    public RecordLoadable<ProjectileLoot> getLoader() {
+      return LOADER;
+    }
+
+    @Override
+    public ModifierCondition<ToolStackView> condition() {
+      return ModifierCondition.ANY_TOOL;
+    }
+
+    @Override
+    public int projectileEnchantmentLevel(Projectile projectile, ModifierEntries modifiers, ModifierEntry modifier, LivingEntity target, DamageSource damageSource, Holder<Enchantment> enchantment, int level) {
+      if (this.enchantment.equals(enchantment) && this.projectile.matches(projectile) && this.target.matches(target) && this.damageSource.matches(damageSource)) {
+        level += getLevel(modifier);
+      }
+      return level;
     }
   }
 }

@@ -9,7 +9,6 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.behavior.EnchantmentModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.combat.LootingModifierHook;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.context.ToolHarvestContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
@@ -21,7 +20,7 @@ import java.util.Collection;
  * Modifier hook implementing bonus enchantments from a tool, applied directly before block break.
  * Does not run on the main hand as there is a more efficient approach, see {@link EnchantmentModifierHook.SingleHarvestEnchantment} for an example of how to do that.
  * TODO: strongly consider removing this hook; the new events replace most usages which also now works on vanilla tools.
- * @see LootingModifierHook
+ * @see slimeknights.tconstruct.library.modifiers.hook.combat.EntityLootEnchantmentModifierHook
  */
 public interface HarvestEnchantmentsModifierHook {
   /** Slots that can use this hook, for mainhand its more efficient to instead use {@link BlockHarvestModifierHook} and {@link slimeknights.tconstruct.library.modifiers.hook.behavior.EnchantmentModifierHook} */

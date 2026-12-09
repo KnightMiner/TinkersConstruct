@@ -1,129 +1,111 @@
 package slimeknights.tconstruct.library.tools.helper;
 
+import net.minecraft.core.Holder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LootingLevelEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
+import net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.tconstruct.common.TinkerDamageTypes;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.TinkerEffects;
-import slimeknights.tconstruct.library.modifiers.hook.combat.ArmorLootingModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.combat.LootingModifierHook;
+import slimeknights.tconstruct.library.modifiers.ModifierEntry;
+import slimeknights.tconstruct.library.modifiers.ModifierHooks;
+import slimeknights.tconstruct.library.modifiers.hook.combat.EntityLootEnchantmentModifierHook;
 import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
-import slimeknights.tconstruct.library.tools.context.LootingContext;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
-import slimeknights.tconstruct.library.tools.stack.DummyToolStack;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
-import slimeknights.tconstruct.library.tools.stack.ToolStack;
 
 import javax.annotation.Nullable;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Logic to handle the looting event for all main tinker tools
  */
 public class ModifierLootingHandler {
-  /** If contained in the set, they should use the offhand for looting */
-  private static final Map<UUID,EquipmentSlot> LOOTING_OFFHAND = new HashMap<>();
   private static boolean init = false;
 
-  /** Initializies this listener */
+  /** Initializes this listener */
+  @Internal
   public static void init() {
     if (init) {
       return;
     }
     init = true;
-    // we overwrite looting values from vanilla in a couple cases, but mod effects that globally boost looting should still boost us
+    // we overwrite looting values from vanilla in a couple cases, but mod effects that globally boost looting (like Mantle) should still boost us
     NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ModifierLootingHandler::onLooting);
-    NeoForge.EVENT_BUS.addListener(ModifierLootingHandler::onLeaveServer);
   }
 
   /**
-   * Sets the hand used for looting, so the tool is fetched from the proper context
+   * Sets the hand used for looting, so the tool is fetched from the proper slot.
    * @param entity    Player to set
    * @param slotType  Slot type
    */
   public static void setLootingSlot(LivingEntity entity, EquipmentSlot slotType) {
-    if (slotType == EquipmentSlot.MAINHAND) {
-      LOOTING_OFFHAND.remove(entity.getUUID());
-    } else {
-      LOOTING_OFFHAND.put(entity.getUUID(), slotType);
-    }
+    entity.setData(TinkerData.LOOTING_SLOT, slotType);
   }
 
   /** Gets the slot to use for looting */
   public static EquipmentSlot getLootingSlot(@Nullable LivingEntity entity) {
-    return entity != null ? LOOTING_OFFHAND.getOrDefault(entity.getUUID(), EquipmentSlot.MAINHAND) : EquipmentSlot.MAINHAND;
+    return entity != null ? entity.getData(TinkerData.LOOTING_SLOT) : EquipmentSlot.MAINHAND;
   }
 
   /** Applies the looting bonus for modifiers */
-  private static void onLooting(LootingLevelEvent event) {
+  private static void onLooting(EnchantedEntityLootEvent event) {
     // must be an attacker with our tool
     DamageSource damageSource = event.getDamageSource();
-    if (damageSource == null) {
-      return;
-    }
     LivingEntity target = event.getEntity();
+    Holder<Enchantment> enchantment = event.getEnchantment();
 
-    // bleeding kills use the level of the effect for looting
+    // bleeding kills use the level of the effect
     if (damageSource.is(TinkerDamageTypes.BLEEDING)) {
-      event.setLootingLevel(Math.max(0, TinkerEffects.getAmplifier(target, TinkerEffects.bleeding)));
+      // bleeding only cares about looting
+      if (enchantment.is(Enchantments.LOOTING)) {
+        event.setEnchantmentLevel(Math.max(0, TinkerEffects.getAmplifier(target, TinkerEffects.bleeding)));
+      }
       return;
     }
 
     // otherwise, use the proper tool
-    Entity source = damageSource.getEntity();
-    if (source instanceof LivingEntity holder) {
-      Entity direct = damageSource.getDirectEntity();
-      int level = event.getLootingLevel();
-
-      // determine who is in charge of the looting
-      LootingContext context;
-      ToolStackView tool = null;
-      if (direct instanceof Projectile) {
-        // need to build a context from the relevant capabilities to use the modifier
-        ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(direct);
-        context = new LootingContext(holder, target, damageSource, null);
-        // no modifiers means its not a projectile we fired, so just defer to dumb vanilla behavior of whatever looting
-        // since we don't set the enchantment on our tools, our looting modifiers won't set anything here anyways
-        if (!modifiers.isEmpty()) {
-          ModDataNBT persistentData = ModDataNBT.get(direct);
-          level = LootingModifierHook.getLooting(new DummyToolStack(Items.AIR, modifiers, persistentData), context, 0);
-        }
-      } else {
-        // not an arrow? means the held tool is to blame
-        EquipmentSlot slotType = getLootingSlot(holder);
-        context = new LootingContext(holder, target, damageSource, slotType);
-        ItemStack held = holder.getItemBySlot(slotType);
-
-        // if its modifiable, let it increase the level
-        if (held.is(TinkerTags.Items.MODIFIABLE)) {
-          tool = ToolStack.from(held);
-          level = LootingModifierHook.getLooting(tool, context, level);
-        } else if (slotType != EquipmentSlot.MAINHAND) {
-          // if it's not modifiable, yet we have a lot marked to blame for looting, ignore the event value
-          level = 0;
+    int level = event.getEnchantmentLevel();
+    boolean wasProjectile = false;
+    if (damageSource.getDirectEntity() instanceof Projectile projectile) {
+      ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
+      // no modifiers mean its not a projectile we fired, so just defer to dumb vanilla behavior of whatever looting
+      if (!modifiers.isEmpty()) {
+        wasProjectile = true;
+        // reset level to 0, don't care about the main tool
+        for (ModifierEntry entry : modifiers) {
+          level = entry.getHook(ModifierHooks.PROJECTILE_ENCHANTMENT).projectileEnchantmentLevel(projectile, modifiers, entry, target, damageSource, enchantment, level);
         }
       }
-      // boost looting with armor regardless, hopefully you did not switch your pants mid arrow firing
-      level = ArmorLootingModifierHook.getLooting(tool, context, level);
-      // we allow the hook to return negatives to cancel out looting, so ensure its at least 0
-      event.setLootingLevel(Math.max(level, 0));
     }
-  }
+    // not an arrow? means the held tool is to blame
+    Entity source = damageSource.getEntity();
+    if (source instanceof LivingEntity holder) {
+      // determine who is in charge of the looting, assuming it's not already claimed by the projectile
+      EquipmentSlot slotType = null;
+      // the base looting level is handled by a constant enchantment module
+      // but that only works if it's in the main hand, correct it for being in another slot
+      if (!wasProjectile) {
+        slotType = getLootingSlot(holder);
+        ItemStack held = holder.getItemBySlot(slotType);
+        if (held.is(TinkerTags.Items.MODIFIABLE) && slotType != EquipmentSlot.MAINHAND) {
+          level = held.getEnchantmentLevel(enchantment);
+        }
+      }
 
-  /** Called when a player leaves the server to clear the face */
-  private static void onLeaveServer(PlayerLoggedOutEvent event) {
-    LOOTING_OFFHAND.remove(event.getEntity().getUUID());
+      // iterate the context for conditional levels
+      level = EntityLootEnchantmentModifierHook.getEnchantmentLevel(holder, slotType, target, damageSource, enchantment, level);
+    }
+    // update the level, may be from equipment or projectiles
+    // on the chance neither ran, this should result in no change
+    event.setEnchantmentLevel(Math.max(0, level));
   }
 }

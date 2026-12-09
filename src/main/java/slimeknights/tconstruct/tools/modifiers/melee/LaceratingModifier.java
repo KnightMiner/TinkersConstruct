@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.modifiers.melee;
 
+import net.minecraft.core.Holder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -8,6 +9,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.EntityHitResult;
 import slimeknights.mantle.util.CombatHelper;
 import slimeknights.tconstruct.common.TinkerDamageTypes;
@@ -17,15 +20,14 @@ import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.armor.OnAttackedModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.combat.ArmorLootingModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.combat.LootingModifierHook;
+import slimeknights.tconstruct.library.modifiers.hook.behavior.EnchantmentModifierHook;
+import slimeknights.tconstruct.library.modifiers.hook.combat.EntityLootEnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.combat.MeleeHitModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.combat.MonsterMeleeHitModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileHitModifierHook;
 import slimeknights.tconstruct.library.module.ModuleHookMap.Builder;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
-import slimeknights.tconstruct.library.tools.context.LootingContext;
 import slimeknights.tconstruct.library.tools.context.ToolAttackContext;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.DummyToolStack;
@@ -33,27 +35,31 @@ import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.tools.modules.armor.CounterModule;
 
 import javax.annotation.Nullable;
+import java.util.Optional;
 
 public class LaceratingModifier extends Modifier implements ProjectileHitModifierHook, MeleeHitModifierHook, MonsterMeleeHitModifierHook.RedirectAfter, OnAttackedModifierHook {
   /** Applies the effect to the target */
   private static void applyEffect(ToolStackView tool, @Nullable LivingEntity holder, LivingEntity target, int level, @Nullable EquipmentSlot slot) {
     // determine looting
     int looting = 0;
-    DamageSource source = CombatHelper.damageSource(TinkerDamageTypes.BLEEDING, target);
-    if (holder != null) {
-      LootingContext context = new LootingContext(holder, target, source, slot);
-      // fetch slot looting for the melee hook
-      looting = LootingModifierHook.getLooting(tool, context, looting);
-      // fetch armor looting
-      looting = ArmorLootingModifierHook.getLooting(null, context, looting);
+    // need the enchantment to query the tool
+    Optional<Holder.Reference<Enchantment>> optional = target.registryAccess().holder(Enchantments.LOOTING);
+    if (optional.isPresent()) {
+      Holder<Enchantment> enchantment = optional.get();
+      // base looting level
+      looting = EnchantmentModifierHook.getEnchantmentLevel(tool, enchantment);
+      // equipment looting level
+      if (holder != null) {
+        DamageSource source = CombatHelper.damageSource(TinkerDamageTypes.BLEEDING, target);
+        looting = EntityLootEnchantmentModifierHook.getEnchantmentLevel(holder, slot, target, source, enchantment, looting);
+      }
     }
-
-    // 81 ticks will do about 4 damage
     applyEffect(target, level, looting, holder);
   }
 
   /** Applies the effect to the target */
   private static void applyEffect(LivingEntity target, int level, int looting, @Nullable Entity cause) {
+    // 81 ticks will do about 4 damage
     int duration = level * 2 * 20;
     MobEffectInstance existing = target.getEffect(TinkerEffects.bleeding);
     if (existing != null && existing.getAmplifier() == looting) {

@@ -2,6 +2,7 @@ package slimeknights.tconstruct.library.modifiers.hook.behavior;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -58,6 +59,21 @@ public interface EnchantmentModifierHook {
   static int getEnchantmentLevel(ItemStack stack, Holder<Enchantment> enchantment) {
     int level = EnchantmentHelper.getTagEnchantmentLevel(enchantment, stack);
     ToolStackView tool = ToolStack.from(stack);
+    for (ModifierEntry entry : tool.getModifierList()) {
+      level = entry.getHook(ModifierHooks.ENCHANTMENTS).updateEnchantmentLevel(tool, entry, enchantment, level);
+    }
+    // we allow hooks to return negative, such as to cancel out an enchantment
+    return Math.max(level, 0);
+  }
+
+  /**
+   * Gets the enchantment level for the given tool
+   * @param tool         Tool instance
+   * @param enchantment  Enchantment to query
+   * @return  Enchantment level
+   */
+  static int getEnchantmentLevel(ToolStackView tool, Holder<Enchantment> enchantment) {
+    int level = tool.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).getLevel(enchantment);
     for (ModifierEntry entry : tool.getModifierList()) {
       level = entry.getHook(ModifierHooks.ENCHANTMENTS).updateEnchantmentLevel(tool, entry, enchantment, level);
     }

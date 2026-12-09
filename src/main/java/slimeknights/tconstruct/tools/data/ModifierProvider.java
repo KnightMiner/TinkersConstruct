@@ -146,7 +146,6 @@ import slimeknights.tconstruct.library.modifiers.modules.capacity.OverslimeModul
 import slimeknights.tconstruct.library.modifiers.modules.combat.ConditionalMeleeDamageModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.ConditionalPowerModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.KnockbackModule;
-import slimeknights.tconstruct.library.modifiers.modules.combat.LootingModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.MobEffectModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.ProjectileExplosionModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.SlingForceModule;
@@ -518,19 +517,21 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       .addModule(AttributeModule.builder(MantleAttributes.EXPERIENCE_MULTIPLIER, Operation.ADD_MULTIPLIED_BASE).toolTag(ARMOR).eachLevel(0.25f));
     // lucky
     Holder<Enchantment> fortune = registries.holderOrThrow(Enchantments.FORTUNE);
+    Holder<Enchantment> looting = registries.holderOrThrow(Enchantments.LOOTING);
     EnchantmentModule CONSTANT_FORTUNE = EnchantmentModule.builder(fortune).toolItem(harvest).constant();
+    EnchantmentModule CONSTANT_LOOTING = EnchantmentModule.builder(looting).toolItem(ItemPredicate.tag(MELEE)).constant();
     StatBoostModule SEA_LUCK = StatBoostModule.add(ToolStats.SEA_LUCK).eachLevel(1);
     // applies to worn armor to keep off melting pans
-    AttributeModule ARMOR_LUCK = AttributeModule.builder(Attributes.LUCK, Operation.ADD_VALUE).toolTag(WORN_ARMOR).eachLevel(1);
-    // TODO: should switch this to the attributes and remove armor hook?
+    AttributeModule ARMOR_LUCK = AttributeModule.builder(Attributes.LUCK, Operation.ADD_VALUE).toolItem(armor).eachLevel(1);
     EnchantmentModule ARMOR_FORTUNE = EnchantmentModule.builder(fortune).toolItem(armor).armorHarvest(ARMOR_SLOTS);
+    AttributeModule ARMOR_LOOTING = AttributeModule.builder(MantleAttributes.LOOTING_BOOST, Operation.ADD_VALUE).toolItem(armor).slots(ARMOR_SLOTS).eachLevel(1);
+    // this is baked into looting on held tools, but armor requires adding separately
+    AttributeModule ARMOR_EQUIPMENT = AttributeModule.builder(MantleAttributes.EQUIPMENT_DROP_CHANCE_BOOST, Operation.ADD_VALUE).toolItem(armor).slots(ARMOR_SLOTS).eachLevel(1);
+    EnchantmentModule PROJECTILE_LOOTING = EnchantmentModule.builder(looting).projectileLoot();
     // note chestplates will have both modules, but will get ignored due to setting the looting slot
-    // the air check on weapon looting is for projectiles which use an item of air in their tool context
-    LootingModule WEAPON_LOOTING = LootingModule.builder().toolItem(ItemPredicate.or(ItemPredicate.set(Items.AIR), ItemPredicate.tag(MELEE))).weapon();
-    LootingModule ARMOR_LOOTING = LootingModule.builder().toolItem(armor).armor(ARMOR_SLOTS);
-    buildModifier(ModifierIds.luck).levelDisplay(new UniqueForLevels(3)).addModules(CONSTANT_FORTUNE, ARMOR_FORTUNE, WEAPON_LOOTING, ARMOR_LOOTING, SEA_LUCK, ARMOR_LUCK);
+    buildModifier(ModifierIds.luck).levelDisplay(new UniqueForLevels(3)).addModules(CONSTANT_FORTUNE, ARMOR_FORTUNE, CONSTANT_LOOTING, ARMOR_LOOTING, PROJECTILE_LOOTING, ARMOR_EQUIPMENT, SEA_LUCK, ARMOR_LUCK);
     buildModifier(ModifierIds.fortune).addModules(CONSTANT_FORTUNE, ARMOR_FORTUNE, SEA_LUCK, ARMOR_LUCK);
-    buildModifier(ModifierIds.looting).addModules(WEAPON_LOOTING, ARMOR_LOOTING);
+    buildModifier(ModifierIds.looting).addModules(CONSTANT_LOOTING, ARMOR_LOOTING, PROJECTILE_LOOTING, ARMOR_EQUIPMENT);
 
 
     /// attack
@@ -1642,12 +1643,14 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
     // traits - slimeboots
     UniqueForLevels twoLevels = new UniqueForLevels(2, false);
     buildModifier(ModifierIds.looter).levelDisplay(twoLevels)
-      .addModule(LootingModule.builder().level(LevelingInt.ONE).armor(ARMOR_SLOTS))
+      .addModule(AttributeModule.builder(MantleAttributes.LOOTING_BOOST, Operation.ADD_VALUE).flat(1))
+      .addModule(AttributeModule.builder(MantleAttributes.EQUIPMENT_DROP_CHANCE_BOOST, Operation.ADD_VALUE).flat(1))
       .addModule(AttributeModule.builder(MantleAttributes.EXPERIENCE_MULTIPLIER, Operation.ADD_MULTIPLIED_BASE).minLevel(2).flat(0.25f));
     buildModifier(ModifierIds.fortunate).levelDisplay(twoLevels)
       .addModule(EnchantmentModule.builder(fortune).level(LevelingInt.ONE).armorHarvest(ARMOR_SLOTS))
       .addModule(AttributeModule.builder(Attributes.LUCK, Operation.ADD_VALUE).toolTag(TinkerTags.Items.ARMOR).flat(1))
-      .addModule(LootingModule.builder().minLevel(2).level(LevelingInt.ONE).armor(ARMOR_SLOTS));
+      .addModule(AttributeModule.builder(MantleAttributes.LOOTING_BOOST, Operation.ADD_VALUE).minLevel(2).flat(1))
+      .addModule(AttributeModule.builder(MantleAttributes.EQUIPMENT_DROP_CHANCE_BOOST, Operation.ADD_VALUE).minLevel(2).flat(1));
     buildModifier(ModifierIds.entwined)
       .levelDisplay(ModifierLevelDisplay.SINGLE_LEVEL)
       // boots: +15% movement speed

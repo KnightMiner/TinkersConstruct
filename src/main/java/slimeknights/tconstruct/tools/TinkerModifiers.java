@@ -141,7 +141,6 @@ import slimeknights.tconstruct.library.modifiers.modules.capacity.TimeToCapacity
 import slimeknights.tconstruct.library.modifiers.modules.combat.ConditionalMeleeDamageModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.ConditionalPowerModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.KnockbackModule;
-import slimeknights.tconstruct.library.modifiers.modules.combat.LootingModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.MeleeAttributeModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.MobEffectModule;
 import slimeknights.tconstruct.library.modifiers.modules.combat.ProjectileExplosionModule;
@@ -525,8 +524,8 @@ public final class TinkerModifiers extends TinkerModule {
       ModifierModule.LOADER.register(getResource("constant_enchantment"), EnchantmentModule.Constant.LOADER);
       ModifierModule.LOADER.register(getResource("main_hand_harvest_enchantment"), EnchantmentModule.MainHandHarvest.LOADER);
       ModifierModule.LOADER.register(getResource("armor_harvest_enchantment"), EnchantmentModule.ArmorHarvest.LOADER);
-      ModifierModule.LOADER.register(getResource("weapon_looting"), LootingModule.Weapon.LOADER);
-      ModifierModule.LOADER.register(getResource("armor_looting"), LootingModule.Armor.LOADER);
+      ModifierModule.LOADER.register(getResource("entity_loot_enchantment"), EnchantmentModule.EntityLoot.LOADER);
+      ModifierModule.LOADER.register(getResource("projectile_enchantment"), EnchantmentModule.ProjectileLoot.LOADER);
       // mining
       ModifierModule.LOADER.register(getResource("conditional_mining_speed"), ConditionalMiningSpeedModule.LOADER);
       // capacity
