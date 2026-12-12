@@ -1,11 +1,11 @@
 package slimeknights.tconstruct.tools.modules.combat;
 
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.neoforged.neoforge.common.Tags;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.data.loadable.record.SingletonLoader;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
@@ -16,14 +16,14 @@ import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.recipe.modifiers.severing.SeveringRecipe;
 import slimeknights.tconstruct.library.recipe.modifiers.severing.SeveringRecipeCache;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
+import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 
 import java.util.List;
 
 public enum SeveringModule implements ModifierModule, ProcessLootModifierHook {
   INSTANCE;
 
-  private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<SeveringModule>defaultHooks(ModifierHooks.PROCESS_LOOT);
+  private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<SeveringModule>defaultHooks(ModifierHooks.TOOL_LOOT, ModifierHooks.PROJECTILE_LOOT);
   public static final RecordLoadable<SeveringModule> LOADER = new SingletonLoader<>(INSTANCE);
 
   @Override
@@ -36,9 +36,8 @@ public enum SeveringModule implements ModifierModule, ProcessLootModifierHook {
     return DEFAULT_HOOKS;
   }
 
-  @SuppressWarnings("removal")
   @Override
-  public void processLoot(ToolStackView tool, ModifierEntry modifier, List<ItemStack> generatedLoot, LootContext context) {
+  public void processLoot(ModifierEntries modifiers, ModifierEntry modifier, List<ItemStack> generatedLoot, LootContext context) {
     // if no damage source, probably not a mob
     // otherwise blocks breaking (where THIS_ENTITY is the player) start dropping player heads
     if (!context.hasParam(LootContextParams.DAMAGE_SOURCE)) {
@@ -48,13 +47,14 @@ public enum SeveringModule implements ModifierModule, ProcessLootModifierHook {
     // must have an entity
     Entity entity = context.getParamOrNull(LootContextParams.THIS_ENTITY);
     if (entity != null) {
-      // ensure no head so far
-      if (generatedLoot.stream().noneMatch(stack -> stack.is(Tags.Items.HEADS))) {
+      // ensure no head so far - TODO: what if the recipe doesn't produce a head?
+      if (generatedLoot.stream().noneMatch(stack -> stack.is(ItemTags.SKULLS))) {
         // find proper recipe
         Level world = context.getLevel();
         List<SeveringRecipe> recipes = SeveringRecipeCache.findRecipe(world.getRecipeManager(), entity.getType());
         if (!recipes.isEmpty()) {
           float level = modifier.getEffectiveLevel();
+          // TODO: fire event?
           float looting = context.getLootingModifier();
           // deprecated method of doubling chances
           for (SeveringRecipe recipe : recipes) {

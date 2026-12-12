@@ -376,7 +376,7 @@ public class TinkerTags {
     /** Tools traded by the wandering trader. By default, just ancient, but you can add other stuff. Just remember recycling exists. */
     public static final TagKey<Item> TRADER_TOOLS = local("modifiable/wandering_trader");
 
-    /** Tools that can adjust the loot context for {@link slimeknights.tconstruct.library.modifiers.hook.behavior.ProcessLootModifierHook} */
+    /** Tools that can adjust the loot context for {@link slimeknights.tconstruct.library.modifiers.hook.behavior.ProcessToolLootModifierHook} */
     public static final TagKey<Item> LOOT_CAPABLE_TOOL = local("modifiable/loot_capable_tool");
     /** Anything that is used in the player's hand, mostly tools that support interaction, but other tools can be added directly */
     public static final TagKey<Item> HELD = local("modifiable/held");

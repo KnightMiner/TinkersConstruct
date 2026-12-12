@@ -6,7 +6,9 @@ import lombok.RequiredArgsConstructor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootContext;
 import slimeknights.mantle.data.loadable.Loadables;
@@ -20,8 +22,7 @@ import slimeknights.tconstruct.library.modifiers.hook.behavior.ProcessLootModifi
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.recipe.SingleItemContainer;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
+import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -32,15 +33,13 @@ import java.util.concurrent.ExecutionException;
 /** Module implementing autosmelt */
 @RequiredArgsConstructor
 public class AutosmeltModule implements ModifierModule, ProcessLootModifierHook {
-  private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<AutosmeltModule>defaultHooks(ModifierHooks.PROCESS_LOOT);
+  private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<AutosmeltModule>defaultHooks(ModifierHooks.TOOL_LOOT, ModifierHooks.PROJECTILE_LOOT);
   @SuppressWarnings("unchecked") // no way to check, its generics with no concrete value
   public static final RecordLoadable<AutosmeltModule> LOADER = RecordLoadable.create(
-    Loadables.RECIPE_TYPE.<RecipeType<? extends AbstractCookingRecipe>>flatXmap(type -> (RecipeType<? extends AbstractCookingRecipe>)type, type -> type)
+    Loadables.RECIPE_TYPE.<RecipeType<? extends AbstractCookingRecipe>>map(type -> (RecipeType<? extends AbstractCookingRecipe>)type, type -> type)
       .list(ArrayLoadable.COMPACT).requiredField("recipe_types", m -> m.recipeTypes),
     FloatLoadable.PERCENT.requiredField("extra_drop_chance", m -> m.extraDropChance),
     AutosmeltModule::new);
-  /** Inventory instance to use for recipe search */
-  private static final SingleItemContainer INVENTORY = new SingleItemContainer();
 
   private final List<RecipeType<? extends AbstractCookingRecipe>> recipeTypes;
   private final float extraDropChance;
@@ -72,16 +71,15 @@ public class AutosmeltModule implements ModifierModule, ProcessLootModifierHook 
    * @return  Furnace recipe
    */
   private Optional<? extends AbstractCookingRecipe> findRecipe(ItemStack stack, Level world) {
-    INVENTORY.setStack(stack);
     // try each recipe type to see if we have a recipe for any of them
     Optional<? extends AbstractCookingRecipe> recipe = Optional.empty();
+    SingleRecipeInput recipeInput = new SingleRecipeInput(stack);
     for (RecipeType<? extends AbstractCookingRecipe> recipeType : recipeTypes) {
-      recipe = world.getRecipeManager().getRecipeFor(recipeType, INVENTORY, world);
+      recipe = world.getRecipeManager().getRecipeFor(recipeType, recipeInput, world).map(RecipeHolder::value);
       if (recipe.isPresent()) {
         break;
       }
     }
-    INVENTORY.setStack(ItemStack.EMPTY);
     return recipe;
   }
 
@@ -93,8 +91,8 @@ public class AutosmeltModule implements ModifierModule, ProcessLootModifierHook 
    */
   @Nullable
   private AbstractCookingRecipe findCachedRecipe(ItemStack stack, Level world) {
-    // don't use the cache if there is a tag, prevent breaking NBT sensitive recipes
-    if (stack.hasTag()) {
+    // don't use the cache if there is custom data, prevent breaking NBT sensitive recipes
+    if (!stack.getComponentsPatch().isEmpty()) {
       return findRecipe(stack, world).orElse(null);
     }
     try {
@@ -118,9 +116,7 @@ public class AutosmeltModule implements ModifierModule, ProcessLootModifierHook 
     AbstractCookingRecipe recipe = findCachedRecipe(stack, world);
     if (recipe != null) {
       // fetch recipe result, may be input sensitive
-      INVENTORY.setStack(stack);
-      ItemStack output = recipe.assemble(INVENTORY, world.registryAccess());
-      INVENTORY.setStack(ItemStack.EMPTY);
+      ItemStack output = recipe.assemble(new SingleRecipeInput(stack), world.registryAccess());
       // scale the stack size based on the input size
       if (stack.getCount() > 1) {
         // recipe output is a copy, safe to modify
@@ -132,7 +128,7 @@ public class AutosmeltModule implements ModifierModule, ProcessLootModifierHook 
   }
 
   @Override
-  public void processLoot(ToolStackView tool, ModifierEntry modifier, List<ItemStack> generatedLoot, LootContext context) {
+  public void processLoot(ModifierEntries modifiers, ModifierEntry modifier, List<ItemStack> generatedLoot, LootContext context) {
     Level world = context.getLevel();
     if (!generatedLoot.isEmpty()) {
       ListIterator<ItemStack> iterator = generatedLoot.listIterator();

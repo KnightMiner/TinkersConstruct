@@ -7,7 +7,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -21,10 +20,7 @@ import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
-import slimeknights.tconstruct.library.tools.stack.DummyToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nonnull;
 
@@ -55,13 +51,9 @@ public class ModifierLootModifier extends LootModifier {
       if (context.getParamOrNull(LootContextParams.DIRECT_ATTACKING_ENTITY) instanceof Projectile projectile) {
         ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
 
-        // no need to build the dummy tool if we lack modifiers
-        if (!modifiers.isEmpty()) {
-          ModDataNBT persistentData = ModDataNBT.get(projectile);
-          ToolStackView dummyTool = new DummyToolStack(Items.AIR, modifiers, persistentData);
-          for (ModifierEntry entry : modifiers) {
-            entry.getHook(ModifierHooks.PROCESS_LOOT).processLoot(dummyTool, entry, generatedLoot, context);
-          }
+        // run hook for projectile to modify loot, mainly used for severing
+        for (ModifierEntry modifier : modifiers) {
+          modifier.getHook(ModifierHooks.PROJECTILE_LOOT).processLoot(projectile, modifiers, modifier, generatedLoot, context);
         }
         // don't run held item hook for projectiles, if you didn't put the modifier on the projectile we shouldn't count it
         return generatedLoot;
@@ -79,7 +71,7 @@ public class ModifierLootModifier extends LootModifier {
       ToolStack tool = ToolStack.from(stack);
       if (!tool.isBroken()) {
         for (ModifierEntry entry : tool.getModifierList()) {
-          entry.getHook(ModifierHooks.PROCESS_LOOT).processLoot(tool, entry, generatedLoot, context);
+          entry.getHook(ModifierHooks.TOOL_LOOT).processLoot(tool, entry, generatedLoot, context);
         }
       }
     }
