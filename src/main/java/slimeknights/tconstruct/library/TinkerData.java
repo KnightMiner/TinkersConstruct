@@ -1,10 +1,13 @@
 package slimeknights.tconstruct.library;
 
+import com.google.common.collect.HashMultiset;
+import com.google.common.collect.Multiset;
 import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntImmutableList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.TextColor;
@@ -12,6 +15,8 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Unit;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -88,6 +93,10 @@ public class TinkerData {
   // armor data
   /** Caches of max levels for modifiers. Not persistent, updated using {@link slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModifierHook}. */
   public static final DeferredAttachment<Map<ResourceLocation,ModifierMaxLevel>> MODIFIER_MAX_LEVEL = ATTACHMENTS.registerType("modifier_max_level", () -> AttachmentType.builder(e -> new HashMap<>()));
+  /** Current mob effects with immunity from {@link slimeknights.tconstruct.library.modifiers.modules.armor.EffectImmunityModule}. Count in set determines max level to cancel. */
+  public static final DeferredAttachment<Multiset<Holder<MobEffect>>> EFFECT_IMMUNITY = ATTACHMENTS.registerType("effect_immunity", () -> AttachmentType.builder(e -> HashMultiset.create()));
+  /** Mob type disguise from {@link slimeknights.tconstruct.library.modifiers.modules.armor.MobDisguiseModule}. Count in set determines visibility distance multiplier. */
+  public static final DeferredAttachment<Multiset<EntityType<?>>> DISGUISES = ATTACHMENTS.registerType("disguises", () -> AttachmentType.builder(e -> HashMultiset.create()));
   /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */
   public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(e -> ItemStack.EMPTY));
   /** Used in {@link slimeknights.tconstruct.tools.logic.DoubleJumpHandler} to keep track of how many times the player jumped in midair. */

@@ -73,7 +73,6 @@ import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.entity.ReusableProjectile;
 import slimeknights.tconstruct.library.modifiers.hook.build.ConditionalStatModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
-import slimeknights.tconstruct.library.modifiers.modules.armor.EffectImmunityModule;
 import slimeknights.tconstruct.library.modifiers.modules.technical.ArmorLevelModule;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
@@ -121,17 +120,12 @@ public class ModifierEvents {
   /** Prevents effects on the entity */
   @SubscribeEvent
   static void isPotionApplicable(MobEffectEvent.Applicable event) {
-    TinkerDataCapability.Holder data = TinkerDataCapability.getData(event.getEntity());
-    if (data != null) {
-      Multiset<Holder<MobEffect>> multiset = data.get(EffectImmunityModule.EFFECT_IMMUNITY);
-      if (multiset != null) {
-        // only grant immunity if the amount is high enough
-        MobEffectInstance effectInstance = event.getEffectInstance();
-        if (multiset.count(effectInstance.getEffect()) > effectInstance.getAmplifier()) {
-          event.setResult(Result.DENY);
-        }
-      }
-    };
+    Multiset<Holder<MobEffect>> multiset = event.getEntity().getData(TinkerData.EFFECT_IMMUNITY);
+    // only grant immunity if the amount is high enough
+    MobEffectInstance effectInstance = event.getEffectInstance();
+    if (multiset.count(effectInstance.getEffect()) > effectInstance.getAmplifier()) {
+      event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+    }
   }
 
   /** Causes more gold armor to drop */

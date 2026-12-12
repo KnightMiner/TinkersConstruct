@@ -56,6 +56,7 @@ import slimeknights.tconstruct.common.TinkerDamageTypes;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.config.Config;
 import slimeknights.tconstruct.library.TinkerAttributes;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.TinkerEffects;
 import slimeknights.tconstruct.library.events.TinkerToolEvent.ToolHarvestEvent;
 import slimeknights.tconstruct.library.json.predicate.EntityTargetPredicate;
@@ -68,9 +69,7 @@ import slimeknights.tconstruct.library.modifiers.hook.armor.ProtectionModifierHo
 import slimeknights.tconstruct.library.modifiers.hook.combat.EntityLootEnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.mining.BreakSpeedContext;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileHitModifierHook;
-import slimeknights.tconstruct.library.modifiers.modules.armor.MobDisguiseModule;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.context.BlockLootContext;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
@@ -488,18 +487,12 @@ public class ToolEvents {
     if (lookingEntity == null) {
       return;
     }
-    LivingEntity living = event.getEntity();
-    TinkerDataCapability.Holder data = TinkerDataCapability.getData(living);
-    if (data != null) {
-      // mob disguise
-      Multiset<EntityType<?>> disguises = data.get(MobDisguiseModule.DISGUISES);
-      if (disguises != null) {
-        int count = disguises.count(lookingEntity.getType());
-        if (count > 0) {
-          // halves the range per level
-          event.modifyVisibility(1 / Math.pow(2, count));
-        }
-      }
+    // mob disguise
+    Multiset<EntityType<?>> disguises = event.getEntity().getData(TinkerData.DISGUISES);
+    int count = disguises.count(lookingEntity.getType());
+    if (count > 0) {
+      // halves the range per level
+      event.modifyVisibility(1 / Math.pow(2, count));
     }
   }
 
