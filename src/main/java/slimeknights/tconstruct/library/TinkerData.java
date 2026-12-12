@@ -49,7 +49,6 @@ import slimeknights.tconstruct.library.tools.component.StatMultipliers;
 import slimeknights.tconstruct.library.tools.component.StatValues;
 import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem.BallistaFilter;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.tools.modules.durability.OverburnModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.BulkQuiverModule;
@@ -74,8 +73,6 @@ public class TinkerData {
     bus.addListener(FMLCommonSetupEvent.class, TinkerData::commonSetup);
   }
 
-  /** Handles modifiers storing extra tool data on entities. */
-  public static final DeferredAttachment<ModDataNBT> PERSISTENT_DATA = ATTACHMENTS.registerType("persistent_data", () -> AttachmentType.builder(ModDataNBT::new).serialize(ModDataNBT.CODEC).sync(ModDataNBT.STREAM_CODEC).copyOnDeath());
   /** Handles syncing the entity list for piggybackpacks */
   public static final DeferredAttachment<PiggybackHandler> PIGGYBACK_HANDLER = ATTACHMENTS.registerType("piggyback_handler", () -> AttachmentType.builder(PiggybackHandler::new));
  /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */

@@ -23,7 +23,6 @@ import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.context.ToolRebuildContext;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.RestrictedComponentMap;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
@@ -224,18 +223,6 @@ public interface IDisplayModifierRecipe extends IModifierRecipe, IDisplayTinkerS
     volatileBuilder.addToTool(stack);
 
     return output;
-  }
-
-  /* Gets a copy of the stack with the given modifiers */
-  @Deprecated(forRemoval = true)
-  static ItemStack withModifiers(ItemStack stack, List<ModifierEntry> modifierList, Consumer<ModDataNBT> persistentDataConsumer) {
-    return withModifiers(stack, 1, modifierList, persistentDataConsumer);
-  }
-
-  /* Gets a copy of the stack with the given modifiers */
-  @Deprecated(forRemoval = true)
-  static ItemStack withModifiers(ItemStack stack, int maxSize, List<ModifierEntry> modifierList, Consumer<ModDataNBT> persistentDataConsumer) {
-    return withModifiers(stack, maxSize, ModifierEntries.create(modifierList), s -> persistentDataConsumer.accept(new ModDataNBT()));
   }
 
 

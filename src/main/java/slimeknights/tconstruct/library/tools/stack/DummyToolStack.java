@@ -23,6 +23,10 @@ public class DummyToolStack implements ToolStackView {
   private final ModifierEntries modifiers;
   private final PatchedDataComponentMap components;
 
+  public DummyToolStack(Item item, ModifierEntries modifiers) {
+    this(item, modifiers, new PatchedDataComponentMap(item.components()));
+  }
+
   @Override
   public ToolDefinition getDefinition() {
     return ToolDefinition.EMPTY;

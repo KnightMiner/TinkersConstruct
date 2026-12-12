@@ -10,7 +10,6 @@ import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinitionData;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.DummyToolStack;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 import slimeknights.tconstruct.library.tools.stat.ModifierStatsBuilder;
@@ -41,7 +40,7 @@ public class TestHelper {
   /** Computes the stats for the given tool */
   public static ToolDefinitionStats buildStats(ToolDefinitionData data) {
     ModifierStatsBuilder builder = ModifierStatsBuilder.builder();
-    data.getHook(ToolHooks.TOOL_STATS).addToolStats(new DummyToolStack(Items.AIR, ModifierEntries.EMPTY, new ModDataNBT()), builder);
+    data.getHook(ToolHooks.TOOL_STATS).addToolStats(new DummyToolStack(Items.AIR, ModifierEntries.EMPTY), builder);
     StatMultipliers multipliers = builder.buildMultipliers();
     // cancel out multipliers on the base stats, as people expect base stats to be comparable to be usable in the modifier stats builder
     for (INumericToolStat<?> stat : multipliers.getContainedStats()) {

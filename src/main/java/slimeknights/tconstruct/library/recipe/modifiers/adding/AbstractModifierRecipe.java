@@ -3,8 +3,6 @@ package slimeknights.tconstruct.library.recipe.modifiers.adding;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.PatchedDataComponentMap;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -180,7 +178,7 @@ public abstract class AbstractModifierRecipe implements ITinkerStationRecipe, ID
    */
   public static List<SlotCount> getResultSlots(ModifierEntry result, Item item, @Nullable SwappableVariant variant) {
     // add variant info for the sake of rebalanced
-    ToolStackView tool = new DummyToolStack(item, ModifierEntries.EMPTY, new PatchedDataComponentMap(DataComponentMap.EMPTY));
+    ToolStackView tool = new DummyToolStack(item, ModifierEntries.EMPTY);
     if (variant != null) {
       variant.applyToTool(tool, result.getHolder());
     }

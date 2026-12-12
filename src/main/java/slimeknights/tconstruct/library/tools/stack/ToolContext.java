@@ -12,7 +12,6 @@ import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinitionData;
-import slimeknights.tconstruct.library.tools.nbt.IModDataView;
 
 import java.util.List;
 
@@ -112,17 +111,5 @@ public interface ToolContext extends DataComponentHolder {
    */
   default int getModifierLevel(Modifier modifier) {
     return getModifiers().getLevel(modifier.id());
-  }
-
-
-  /* Tool data */
-
-  /**
-   * Gets persistent modifier data from the tool.
-   * This data may be edited by modifiers and will persist when stats rebuild
-   */
-  @Deprecated(forRemoval = true)
-  default IModDataView getPersistentData() {
-    return IModDataView.EMPTY;
   }
 }
