@@ -125,7 +125,6 @@ import slimeknights.tconstruct.library.modifiers.modules.build.EnchantmentModule
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierRequirementsModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierSlotModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierTraitModule;
-import slimeknights.tconstruct.library.modifiers.modules.build.ProjectileFloatModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RarityModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RemoveComponentModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.SetStatModule;
@@ -192,7 +191,6 @@ import slimeknights.tconstruct.tools.TinkerModifiers;
 import slimeknights.tconstruct.tools.TinkerTools;
 import slimeknights.tconstruct.tools.data.material.MaterialIds;
 import slimeknights.tconstruct.tools.item.CrystalshotItem;
-import slimeknights.tconstruct.tools.logic.ModifierEvents;
 import slimeknights.tconstruct.tools.modules.AutosmeltModule;
 import slimeknights.tconstruct.tools.modules.CraftCountModule;
 import slimeknights.tconstruct.tools.modules.DamageOnUnequipModule;
@@ -231,6 +229,7 @@ import slimeknights.tconstruct.tools.modules.combat.DamageOnShootModule;
 import slimeknights.tconstruct.tools.modules.combat.FieryAttackModule;
 import slimeknights.tconstruct.tools.modules.combat.FreezingAttackModule;
 import slimeknights.tconstruct.tools.modules.combat.LifestealModule;
+import slimeknights.tconstruct.tools.modules.combat.ProjectileExperienceModule;
 import slimeknights.tconstruct.tools.modules.combat.SeveringModule;
 import slimeknights.tconstruct.tools.modules.combat.SpillingModule;
 import slimeknights.tconstruct.tools.modules.cosmetic.BannerModule;
@@ -510,8 +509,8 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
     buildModifier(ModifierIds.silky).levelDisplay(ModifierLevelDisplay.NO_LEVELS).addModule(EnchantmentModule.builder(silkTouch).toolItem(harvest).constant());
     buildModifier(TinkerModifiers.severing.id()).addModule(SeveringModule.INSTANCE);
     buildModifier(ModifierIds.experienced)
-      .addModule(StatBoostModule.add(ToolStats.EXPERIENCE_BOOST).eachLevel(0.5f))
-      .addModule(new ProjectileFloatModule(ModifierEvents.EXPERIENCE, LevelingValue.eachLevel(0.5f)))
+      .addModule(StatBoostModule.add(ToolStats.EXPERIENCE_MULTIPLIER).eachLevel(0.5f))
+      .addModule(new ProjectileExperienceModule(LevelingValue.eachLevel(0.5f)))
       .addModule(AttributeModule.builder(MantleAttributes.EXPERIENCE_MULTIPLIER, Operation.ADD_MULTIPLIED_BASE).toolTag(ARMOR).eachLevel(0.25f));
     // lucky
     Holder<Enchantment> looting = registries.holderOrThrow(Enchantments.LOOTING);

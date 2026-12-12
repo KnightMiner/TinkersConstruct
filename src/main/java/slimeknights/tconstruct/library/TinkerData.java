@@ -73,14 +73,18 @@ public class TinkerData {
   public static final DeferredAttachment<ModDataNBT> PERSISTENT_DATA = ATTACHMENTS.registerType("persistent_data", () -> AttachmentType.builder(ModDataNBT::new).serialize(ModDataNBT.CODEC).sync(ModDataNBT.STREAM_CODEC).copyOnDeath());
   /** Handles syncing the entity list for piggybackpacks */
   public static final DeferredAttachment<PiggybackHandler> PIGGYBACK_HANDLER = ATTACHMENTS.registerType("piggyback_handler", () -> AttachmentType.builder(PiggybackHandler::new));
-  /** Stores the current potion on a projectile, typically from arrows. Mirrors {@link DataComponents#POTION_CONTENTS} */
-  public static final DeferredAttachment<PotionContents> PROJECTILE_POTION = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(() -> PotionContents.EMPTY).serialize(PotionContents.CODEC).sync(PotionContents.STREAM_CODEC));
-  /** Stores the current fluid on a projectile as added by modifiers, used in {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule}. Note {@link slimeknights.tconstruct.fluids.entity.FluidEffectProjectile} uses its own internal field instead */
-  public static final DeferredAttachment<FluidStack> PROJECTILE_FLUID = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(() -> FluidStack.EMPTY).serialize(FluidStack.OPTIONAL_CODEC).sync(FluidStack.OPTIONAL_STREAM_CODEC));
-  /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */
-  public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(() -> ItemStack.EMPTY));
+ /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */
+  public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(e -> ItemStack.EMPTY));
   /** Stores the last slot used to attack, to ensure looting runs from the proper slot. See {@link slimeknights.tconstruct.library.tools.helper.ModifierUtil#getLootingSlot(LivingEntity)}. */
-  public static final DeferredAttachment<EquipmentSlot> LOOTING_SLOT = ATTACHMENTS.registerType("looting_slot", () -> AttachmentType.builder(() -> EquipmentSlot.MAINHAND));
+  public static final DeferredAttachment<EquipmentSlot> LOOTING_SLOT = ATTACHMENTS.registerType("looting_slot", () -> AttachmentType.builder(e -> EquipmentSlot.MAINHAND));
+
+  // projectile data
+  /** Stores the current potion on a projectile, typically from arrows. Mirrors {@link DataComponents#POTION_CONTENTS} */
+  public static final DeferredAttachment<PotionContents> PROJECTILE_POTION = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(e -> PotionContents.EMPTY).serialize(PotionContents.CODEC).sync(PotionContents.STREAM_CODEC));
+  /** Stores the current fluid on a projectile as added by modifiers, used in {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule}. Note {@link slimeknights.tconstruct.fluids.entity.FluidEffectProjectile} uses its own internal field instead */
+  public static final DeferredAttachment<FluidStack> PROJECTILE_FLUID = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(e -> FluidStack.EMPTY).serialize(FluidStack.OPTIONAL_CODEC).sync(FluidStack.OPTIONAL_STREAM_CODEC));
+  /** Multiplier for experience on an entity death. Set on projectiles by {@link slimeknights.tconstruct.tools.modules.combat.ProjectileExperienceModule}, and copied to entities on death. */
+  public static final DeferredAttachment<Float> EXPERIENCE_MULTIPLIER = ATTACHMENTS.registerType("experience_multiplier", () -> AttachmentType.builder(e -> 1f).serialize(ExtraCodecs.POSITIVE_FLOAT).sync(ByteBufCodecs.FLOAT));
 
 
   /* Storage */

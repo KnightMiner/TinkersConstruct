@@ -108,7 +108,7 @@ public class ToolStats {
   /** Movement speed percentage when using this item, applicable to charging tools, pulling back bows, and shield blocking among other actions */
   public static final FloatToolStat USE_ITEM_SPEED = register(new FloatToolStat(resourceId("use_item_speed"), 0xFF78A0CD, 0.2f, 0, 1, TinkerTags.Items.HELD));
   /** Amount to boost experience percentage */
-  public static final FloatToolStat EXPERIENCE_BOOST = registerConditional(new PercentToolStat(resourceId("experience_boost"), 0xFF59B057, 0, -1, 100, TinkerTags.Items.HELD));
+  public static final FloatToolStat EXPERIENCE_MULTIPLIER = registerConditional(new PercentToolStat(resourceId("experience_multiplier"), 0xFF59B057, 1, 0, 100, TinkerTags.Items.HELD));
 
   // melee
   /** Tools attack damage for melee */

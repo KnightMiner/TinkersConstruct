@@ -6,7 +6,6 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -78,7 +77,6 @@ import slimeknights.tconstruct.library.modifiers.modules.armor.EffectImmunityMod
 import slimeknights.tconstruct.library.modifiers.modules.technical.ArmorLevelModule;
 import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.TinkerDataKey;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
@@ -86,7 +84,6 @@ import slimeknights.tconstruct.library.tools.component.VolatileIntegers;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem.BallistaFilter;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.library.utils.SlimeBounceHandler;
@@ -98,12 +95,6 @@ import java.util.List;
 /** Events to implement modifier specific behaviors, such as those defined by {@link TinkerDataKeys}. General hooks will typically be in {@link ToolEvents} */
 @EventBusSubscriber(modid = TConstruct.MOD_ID)
 public class ModifierEvents {
-  /** Multiplier for experience drops from events */
-  private static final TinkerDataKey<Float> PROJECTILE_EXPERIENCE = TConstruct.createKey("projectile_experience");
-  // TODO: move following to TinkerDataKeys?
-  /** Volatile data float for amount of experience granted per level. Used by both projectiles and held tools. */
-  public static final ResourceLocation EXPERIENCE = TConstruct.getResource("experience");
-
   @SubscribeEvent
   static void onKnockback(LivingKnockBackEvent event) {
     LivingEntity entity = event.getEntity();
@@ -178,14 +169,12 @@ public class ModifierEvents {
   static void onLivingDeath(LivingDeathEvent event) {
     // if a projectile kills the target, mark the projectile level
     DamageSource source = event.getSource();
-    if (source != null && source.getDirectEntity() instanceof Projectile projectile) {
+    if (source.getDirectEntity() instanceof Projectile projectile) {
       ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
       if (!modifiers.isEmpty()) {
-        TinkerDataCapability.Holder data = TinkerDataCapability.getData(event.getEntity());
-        if (data != null) {
-          ModDataNBT projectileData = ModDataNBT.get(projectile);
-          data.put(PROJECTILE_EXPERIENCE, projectileData.getFloat(EXPERIENCE));
-        }
+        // copy the experience multiplier from arrow to entity
+        // if unset, this serves to prevent experience boosts from the held tool
+        event.getEntity().setData(TinkerData.EXPERIENCE_MULTIPLIER, projectile.getData(TinkerData.EXPERIENCE_MULTIPLIER));
       }
     }
     // this is the latest we can add slot markers to the items so we can return them to slots
@@ -220,21 +209,19 @@ public class ModifierEvents {
   static void onExperienceDrop(LivingExperienceDropEvent event) {
     // boost entity experience if they are under the effects of experienced
     LivingEntity entity = event.getEntity();
-    MobEffectInstance instance = entity.getEffect(TinkerEffects.experienced);
-    double multiplier = 1 + (instance != null ? instance.getAmplifier() : 0);
+    double multiplier = 1 + TinkerEffects.getLevel(entity, TinkerEffects.experienced);
 
     // always add armor boost, unfortunately no good way to stop shield stuff here
     Player player = event.getAttackingPlayer();
     // if the target was killed by an experienced arrow, use that level
-    TinkerDataCapability.Holder data = TinkerDataCapability.getData(entity);
-    Float projectileBoost = data != null ? data.get(PROJECTILE_EXPERIENCE) : null;
+    Float projectileBoost = entity.getExistingDataOrNull(TinkerData.EXPERIENCE_MULTIPLIER);
     if (projectileBoost != null) {
-      multiplier += projectileBoost;
+      multiplier *= projectileBoost;
     // being -1 means no projectile was involved, so boost by held tool
     } else if (player != null) {
       ToolStack tool = Modifier.getHeldTool(player, ModifierUtil.getLootingSlot(player));
       if (tool != null) {
-        multiplier += ConditionalStatModifierHook.getModifiedStat(tool, player, ToolStats.EXPERIENCE_BOOST);
+        multiplier *= ConditionalStatModifierHook.getModifiedStat(tool, player, ToolStats.EXPERIENCE_MULTIPLIER);
       }
     }
     event.setDroppedExperience((int) (event.getDroppedExperience() * multiplier));

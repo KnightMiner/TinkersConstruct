@@ -115,7 +115,6 @@ import slimeknights.tconstruct.library.modifiers.modules.build.EnchantmentModule
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierRequirementsModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierSlotModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierTraitModule;
-import slimeknights.tconstruct.library.modifiers.modules.build.ProjectileFloatModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RarityModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RawDataModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.RemoveComponentModule;
@@ -247,6 +246,7 @@ import slimeknights.tconstruct.tools.modules.combat.FieryArmorAttackModule;
 import slimeknights.tconstruct.tools.modules.combat.FieryAttackModule;
 import slimeknights.tconstruct.tools.modules.combat.FreezingAttackModule;
 import slimeknights.tconstruct.tools.modules.combat.LifestealModule;
+import slimeknights.tconstruct.tools.modules.combat.ProjectileExperienceModule;
 import slimeknights.tconstruct.tools.modules.combat.SeveringModule;
 import slimeknights.tconstruct.tools.modules.combat.SpillingModule;
 import slimeknights.tconstruct.tools.modules.cosmetic.BannerModule;
@@ -496,7 +496,6 @@ public final class TinkerModifiers extends TinkerModule {
       ModifierModule.LOADER.register(getResource("volatile_data"), VolatileDataModule.LOADER);
       ModifierModule.LOADER.register(getResource("volatile_flag"), VolatileFlagModule.LOADER);
       ModifierModule.LOADER.register(getResource("volatile_int"), VolatileIntModule.LOADER);
-      ModifierModule.LOADER.register(getResource("projectile_float"), ProjectileFloatModule.LOADER);
       ModifierModule.LOADER.register(getResource("remove_component"), RemoveComponentModule.LOADER);
       ModifierModule.LOADER.register(getResource("raw_data"), RawDataModule.LOADER);
       // combat
@@ -506,6 +505,7 @@ public final class TinkerModifiers extends TinkerModule {
       ModifierModule.LOADER.register(getResource("melee_attribute"), MeleeAttributeModule.LOADER);
       ModifierModule.LOADER.register(getResource("projectile_explosion"), ProjectileExplosionModule.LOADER);
       ModifierModule.LOADER.register(getResource("sling_force"), SlingForceModule.LOADER);
+      ModifierModule.LOADER.register(getResource("projectile_experience"), ProjectileExperienceModule.LOADER);
       // mob effect
       ModifierModule.LOADER.register(getResource("weapon_mob_effect"), MobEffectModule.Weapon.LOADER);
       ModifierModule.LOADER.register(getResource("counter_mob_effect"), MobEffectModule.ArmorCounter.LOADER);
