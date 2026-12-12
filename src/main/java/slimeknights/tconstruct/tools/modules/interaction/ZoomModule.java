@@ -1,4 +1,4 @@
-package slimeknights.tconstruct.tools.modules;
+package slimeknights.tconstruct.tools.modules.interaction;
 
 import lombok.Getter;
 import net.minecraft.sounds.SoundEvents;
@@ -8,7 +8,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.UseAnim;
-import net.neoforged.neoforge.common.util.LazyOptional;
 import slimeknights.mantle.client.TooltipKey;
 import slimeknights.mantle.data.loadable.mapping.SimpleRecordLoadable;
 import slimeknights.mantle.data.loadable.primitive.EnumLoadable;
@@ -23,8 +22,6 @@ import slimeknights.tconstruct.library.modifiers.hook.interaction.KeybindInterac
 import slimeknights.tconstruct.library.modifiers.hook.interaction.UsingToolModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
@@ -87,17 +84,12 @@ public enum ZoomModule implements ModifierModule, GeneralInteractionModifierHook
 
   /** Starts spyglass style zooming */
   private static void setZoom(ModifierEntry modifier, LivingEntity living, float amount) {
-    living.getCapability(TinkerDataCapability.CAPABILITY).ifPresent(data -> data.computeIfAbsent(TinkerDataKeys.FOV_MODIFIER).set(modifier.id(), amount));
-  }
-
-  /** Stops zooming */
-  private static void stopZoom(ModifierEntry modifier, LazyOptional<TinkerDataCapability.Holder> tinkerData) {
-    tinkerData.ifPresent(data -> data.computeIfAbsent(TinkerDataKeys.FOV_MODIFIER).remove(modifier.id()));
+    living.getData(TinkerData.FOV_MODIFIER).set(modifier.id(), amount);
   }
 
   /** Stops zooming */
   private static void stopZoom(ModifierEntry modifier, LivingEntity entity) {
-    stopZoom(modifier, entity.getCapability(TinkerDataCapability.CAPABILITY));
+    entity.getData(TinkerData.FOV_MODIFIER).remove(modifier.id());
   }
 
 
@@ -159,7 +151,7 @@ public enum ZoomModule implements ModifierModule, GeneralInteractionModifierHook
     if (context.getEntity().level().isClientSide) {
       ToolStackView replacement = context.getReplacementTool();
       if (replacement == null || replacement.getModifierLevel(modifier.getModifier()) == 0) {
-        stopZoom(modifier, context.getTinkerData());
+        stopZoom(modifier, context.getEntity());
       }
     }
   }

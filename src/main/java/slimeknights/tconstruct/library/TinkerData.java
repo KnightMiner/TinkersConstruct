@@ -40,6 +40,7 @@ import slimeknights.tconstruct.library.fluid.item.SimpleFluidContent;
 import slimeknights.tconstruct.library.materials.MaterialVariant;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
+import slimeknights.tconstruct.library.modifiers.data.FloatMultiplier;
 import slimeknights.tconstruct.library.modifiers.data.ModifierMaxLevel;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.combat.ConditionalPowerModule;
@@ -97,6 +98,11 @@ public class TinkerData {
   public static final DeferredAttachment<Multiset<Holder<MobEffect>>> EFFECT_IMMUNITY = ATTACHMENTS.registerType("effect_immunity", () -> AttachmentType.builder(e -> HashMultiset.create()));
   /** Mob type disguise from {@link slimeknights.tconstruct.library.modifiers.modules.armor.MobDisguiseModule}. Count in set determines visibility distance multiplier. */
   public static final DeferredAttachment<Multiset<EntityType<?>>> DISGUISES = ATTACHMENTS.registerType("disguises", () -> AttachmentType.builder(e -> HashMultiset.create()));
+
+  /** Multiplier for FOV clientside. See {@link slimeknights.tconstruct.tools.modules.FovModule} */
+  public static final DeferredAttachment<FloatMultiplier> FOV_MODIFIER = ATTACHMENTS.registerType("fov_modifier", () -> AttachmentType.builder(e -> new FloatMultiplier()));
+  /** FOV modifier that only applies when not disabled in the settings menu */
+  public static final DeferredAttachment<FloatMultiplier> SCALED_FOV_MODIFIER = ATTACHMENTS.registerType("scaled_fov_modifier", () -> AttachmentType.builder(e -> new FloatMultiplier()));
   /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */
   public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(e -> ItemStack.EMPTY));
   /** Used in {@link slimeknights.tconstruct.tools.logic.DoubleJumpHandler} to keep track of how many times the player jumped in midair. */

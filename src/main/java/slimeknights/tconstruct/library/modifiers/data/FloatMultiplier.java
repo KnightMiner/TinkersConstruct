@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.library.modifiers.data;
 
 import net.minecraft.resources.ResourceLocation;
+import slimeknights.mantle.registration.object.IdAwareObject;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -39,6 +40,11 @@ public class FloatMultiplier {
     }
   }
 
+  /** Sets the modifier for a key to the given value */
+  public void set(IdAwareObject key, float value) {
+    this.set(key.id(), value);
+  }
+
   /** Removes the modifier associated with the given key */
   public void remove(ResourceLocation key) {
     Float value = values.remove(key);
@@ -49,6 +55,11 @@ public class FloatMultiplier {
         calculatedValue /= value;
       }
     }
+  }
+
+  /** Removes the modifier associated with the given key */
+  public void remove(IdAwareObject key) {
+    remove(key.id());
   }
 
   /** Gets the value stored in the multiplier */

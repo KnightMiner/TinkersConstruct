@@ -3,7 +3,7 @@ package slimeknights.tconstruct.tools.modules;
 import net.minecraft.resources.ResourceLocation;
 import slimeknights.mantle.data.loadable.primitive.EnumLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
-import slimeknights.mantle.util.LogicHelper;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.LevelingValue;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
@@ -11,8 +11,6 @@ import slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModif
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
@@ -38,26 +36,20 @@ public record FovModule(LevelingValue value, FovAction action) implements Modifi
 
   /** Gets the key for the given context */
   private static ResourceLocation getKey(ModifierEntry modifier, EquipmentChangeContext context) {
-    return modifier.id().withSuffix('_' + context.getChangedSlot().getName());
+    return modifier.id().id().withSuffix('_' + context.getChangedSlot().getName());
   }
 
   @Override
   public void onEquip(ToolStackView tool, ModifierEntry modifier, EquipmentChangeContext context) {
     if (!tool.isBroken()) {
-      TinkerDataCapability.Holder data = LogicHelper.orElseNull(context.getTinkerData());
-      if (data != null) {
-        data.computeIfAbsent(TinkerDataKeys.FOV_MODIFIER).set(getKey(modifier, context), action.apply(value.compute(modifier.getEffectiveLevel())));
-      }
+      context.getEntity().getData(TinkerData.FOV_MODIFIER).set(getKey(modifier, context), action.apply(value.compute(modifier.getEffectiveLevel())));
     }
   }
 
   @Override
   public void onUnequip(ToolStackView tool, ModifierEntry modifier, EquipmentChangeContext context) {
     if (!tool.isBroken()) {
-      TinkerDataCapability.Holder data = LogicHelper.orElseNull(context.getTinkerData());
-      if (data != null) {
-        data.computeIfAbsent(TinkerDataKeys.FOV_MODIFIER).remove(getKey(modifier, context));
-      }
+      context.getEntity().getData(TinkerData.FOV_MODIFIER).remove(getKey(modifier, context));
     }
   }
 
