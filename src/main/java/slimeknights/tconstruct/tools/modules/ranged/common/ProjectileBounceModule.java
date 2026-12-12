@@ -1,7 +1,6 @@
 package slimeknights.tconstruct.tools.modules.ranged.common;
 
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -9,6 +8,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.tconstruct.common.Sounds;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.LevelingInt;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
@@ -45,8 +45,7 @@ public record ProjectileBounceModule(LevelingInt bounces) implements ModifierMod
 
   @Override
   public boolean onProjectileHitBlock(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, BlockHitResult hit, @Nullable LivingEntity owner) {
-    ResourceLocation key = modifier.id();
-    int bounces = persistentData.getInt(key);
+    int bounces = projectile.getData(TinkerData.PROJECTILE_BOUNCES);
     if (bounces < this.bounces.compute(modifier.getEffectiveLevel())) {
       Vec3 motion = projectile.getDeltaMovement();
       Axis axis = hit.getDirection().getAxis();
@@ -60,7 +59,7 @@ public record ProjectileBounceModule(LevelingInt bounces) implements ModifierMod
         projectile.xRotO = projectile.getXRot();
 
         // mark a bounce as happened, block future modifiers
-        persistentData.putInt(key, bounces + 1);
+        projectile.setData(TinkerData.PROJECTILE_BOUNCES, bounces + 1);
         if (!projectile.level().isClientSide) {
           projectile.playSound(Sounds.SLIMY_BOUNCE.getSound());
         }

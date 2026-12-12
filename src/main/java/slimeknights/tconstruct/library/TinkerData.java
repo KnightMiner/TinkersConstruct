@@ -85,6 +85,8 @@ public class TinkerData {
   public static final DeferredAttachment<FluidStack> PROJECTILE_FLUID = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(e -> FluidStack.EMPTY).serialize(FluidStack.OPTIONAL_CODEC).sync(FluidStack.OPTIONAL_STREAM_CODEC));
   /** Multiplier for experience on an entity death. Set on projectiles by {@link slimeknights.tconstruct.tools.modules.combat.ProjectileExperienceModule}, and copied to entities on death. */
   public static final DeferredAttachment<Float> EXPERIENCE_MULTIPLIER = ATTACHMENTS.registerType("experience_multiplier", () -> AttachmentType.builder(e -> 1f).serialize(ExtraCodecs.POSITIVE_FLOAT).sync(ByteBufCodecs.FLOAT));
+  /** Used in {@link slimeknights.tconstruct.tools.modules.ranged.common.ProjectileBounceModule} to keep track of how many times a projectile has bounced so far. */
+  public static final DeferredAttachment<Integer> PROJECTILE_BOUNCES = ATTACHMENTS.registerType("projectile_bounces", () -> AttachmentType.builder(e -> 0).serialize(ExtraCodecs.POSITIVE_INT).sync(ByteBufCodecs.VAR_INT));
 
 
   /* Storage */
