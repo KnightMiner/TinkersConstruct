@@ -26,7 +26,6 @@ import slimeknights.tconstruct.library.modifiers.hook.interaction.InteractionSou
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
@@ -94,9 +93,9 @@ public enum FishingModule implements ModifierModule, GeneralInteractionModifierH
           // apply material for the renderer
           hook.setMaterial(tool.getMaterial(tool.getOrDefault(TinkerData.HOOK_MATERIAL, 0)).id());
 
-          // copy tool data to the bobber for modifier hooks
+          // copy tool data to the bobber for modifier hooks - using setter directly as projectile won't have modifiers
           ModifierEntries modifiers = tool.getModifiers();
-          EntityModifierCapability.getCapability(hook).setModifiers(modifiers);
+          hook.setData(TinkerData.PROJECTILE_MODIFIERS, modifiers);
           // apply grapple or drill
           if (ModifierUtil.canPerformAction(tool, TinkerItemAbilities.GRAPPLE_HOOK)) {
             hook.setGrapple(ModifierUtil.canPerformAction(tool, TinkerItemAbilities.DRILL_ATTACK) ? GrappleType.DRILL : GrappleType.DASH);

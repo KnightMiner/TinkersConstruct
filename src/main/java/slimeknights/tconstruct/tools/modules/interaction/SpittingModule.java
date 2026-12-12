@@ -33,7 +33,6 @@ import slimeknights.tconstruct.library.modifiers.hook.interaction.KeybindInterac
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableLauncherItem;
@@ -110,8 +109,8 @@ public record SpittingModule(LevelingInt shots) implements ModifierModule, Gener
             Vector3f targetVector = entity.getViewVector(1.0f).toVector3f().rotate((new Quaternionf()).setAngleAxis(angle * Math.PI / 180F, upVector.x, upVector.y, upVector.z));
             spit.shoot(targetVector.x(), targetVector.y(), targetVector.z(), velocity, inaccuracy);
 
-            // store all modifiers on the spit
-            EntityModifierCapability.getCapability(spit).setModifiers(tool.getModifiers());
+            // store all modifiers on the spit - using setter directly as spit won't have modifiers
+            spit.setData(TinkerData.PROJECTILE_MODIFIERS, tool.getModifiers());
 
             // let modifiers set properties
             for (ModifierEntry entry : tool.getModifierList()) {

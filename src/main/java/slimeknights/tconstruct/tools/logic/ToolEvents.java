@@ -51,7 +51,6 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEv
 import net.neoforged.neoforge.event.entity.living.LivingHurtEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import slimeknights.mantle.data.predicate.damage.DamageSourcePredicate;
-import slimeknights.mantle.network.PacketHelper;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerDamageTypes;
 import slimeknights.tconstruct.common.TinkerTags;
@@ -71,7 +70,6 @@ import slimeknights.tconstruct.library.modifiers.hook.mining.BreakSpeedContext;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileHitModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.armor.MobDisguiseModule;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.context.BlockLootContext;
@@ -83,13 +81,11 @@ import slimeknights.tconstruct.library.tools.definition.module.mining.IsEffectiv
 import slimeknights.tconstruct.library.tools.helper.ArmorUtil;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.library.utils.BlockSideHitListener;
 import slimeknights.tconstruct.tools.TinkerModifiers;
-import slimeknights.tconstruct.tools.network.SyncProjectileModifiersPacket;
 
 import java.util.List;
 import java.util.Objects;
@@ -507,21 +503,11 @@ public class ToolEvents {
     }
   }
 
-  /** Syncs arrow modifier list to the client */
-  @SubscribeEvent
-  static void projectileSync(PlayerEvent.StartTracking event) {
-    // TODO: only sync if we actually have modifiers
-    Entity entity = event.getTarget();
-    if (entity instanceof Projectile) {
-      PacketHelper.sendToPlayer(event.getEntity(), new SyncProjectileModifiersPacket(entity));
-    }
-  }
-
   /** Implements projectile hit hook */
   @SubscribeEvent
   static void projectileHit(ProjectileImpactEvent event) {
     Projectile projectile = event.getProjectile();
-    ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
+    ModifierEntries modifiers = ModifierEntries.get(projectile);
     if (!modifiers.isEmpty()) {
       HitResult hit = event.getRayTraceResult();
       HitResult.Type type = hit.getType();
@@ -606,7 +592,7 @@ public class ToolEvents {
     int level = event.getEnchantmentLevel();
     boolean wasProjectile = false;
     if (damageSource.getDirectEntity() instanceof Projectile projectile) {
-      ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
+      ModifierEntries modifiers = ModifierEntries.get(projectile);
       // no modifiers mean its not a projectile we fired, so just defer to dumb vanilla behavior of whatever looting
       if (!modifiers.isEmpty()) {
         wasProjectile = true;

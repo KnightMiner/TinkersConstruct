@@ -32,7 +32,6 @@ import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.build.ConditionalStatModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.BowAmmoModifierHook;
-import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.component.SimpleItemContent;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
@@ -277,7 +276,7 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
 
         // just store all modifiers on the tool for simplicity
         ModifierEntries modifiers = tool.getModifiers();
-        EntityModifierCapability.getCapability(arrow).addModifiers(modifiers);
+        ModifierEntries.add(arrow, modifiers);
 
         // if infinite, skip pickup
         if (creative) {

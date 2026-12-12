@@ -27,6 +27,7 @@ import slimeknights.mantle.data.loadable.array.ArrayLoadable;
 import slimeknights.mantle.data.loadable.primitive.FloatLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.tconstruct.common.TinkerDamageTypes;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.TinkerEffects;
 import slimeknights.tconstruct.library.json.LevelingInt;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
@@ -44,7 +45,6 @@ import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition.
 import slimeknights.tconstruct.library.modifiers.modules.util.ModuleBuilder;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
@@ -171,7 +171,8 @@ public record FireballModule(List<FireballType> options, DamageTypePair damageTy
           builder.add(type.ammoModifiers);
           modifiers = builder.build();
         }
-        EntityModifierCapability.getCapability(projectile).setModifiers(modifiers);
+        // using setter directly as projectile won't have modifiers
+        projectile.setData(TinkerData.PROJECTILE_MODIFIERS, modifiers);
 
         // let modifiers set properties
         for (ModifierEntry entry : tool.getModifierList()) {

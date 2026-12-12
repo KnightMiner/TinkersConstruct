@@ -17,7 +17,6 @@ import slimeknights.mantle.loot.modifier.AbstractLootModifierBuilder.GenericLoot
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
-import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
@@ -49,7 +48,7 @@ public class ModifierLootModifier extends LootModifier {
       // if this loot is due to a projectile fired by one of our tools, then use that projectile as the loot source
       // prevents weirdness when held tool switches after firing a projectile
       if (context.getParamOrNull(LootContextParams.DIRECT_ATTACKING_ENTITY) instanceof Projectile projectile) {
-        ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
+        ModifierEntries modifiers = ModifierEntries.get(projectile);
 
         // run hook for projectile to modify loot, mainly used for severing
         for (ModifierEntry modifier : modifiers) {

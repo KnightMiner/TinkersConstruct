@@ -16,7 +16,6 @@ import slimeknights.tconstruct.library.modifiers.hook.ranged.ScheduledProjectile
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.utils.Schedule.Scheduler;
@@ -56,7 +55,7 @@ public record ProjectileFuseModule(SimpleParticleType particle, LevelingInt time
     if (task == 0 && !projectile.isRemoved()) {
       // alert other modifiers that the projectile is gone, lets some of them perform an early action
       // include bow modifiers here, as it adds a bit more flexibility
-      ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
+      ModifierEntries modifiers = ModifierEntries.get(projectile);
       for (ModifierEntry entry : modifiers) {
         entry.getHook(ModifierHooks.PROJECTILE_FUSE).onProjectileFuseFinish(modifiers, entry, ammo, projectile, arrow);
       }

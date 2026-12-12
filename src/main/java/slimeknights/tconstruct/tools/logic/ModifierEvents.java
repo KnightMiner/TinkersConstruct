@@ -75,7 +75,6 @@ import slimeknights.tconstruct.library.modifiers.hook.build.ConditionalStatModif
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.armor.EffectImmunityModule;
 import slimeknights.tconstruct.library.modifiers.modules.technical.ArmorLevelModule;
-import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
@@ -170,7 +169,7 @@ public class ModifierEvents {
     // if a projectile kills the target, mark the projectile level
     DamageSource source = event.getSource();
     if (source.getDirectEntity() instanceof Projectile projectile) {
-      ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
+      ModifierEntries modifiers = ModifierEntries.get(projectile);
       if (!modifiers.isEmpty()) {
         // copy the experience multiplier from arrow to entity
         // if unset, this serves to prevent experience boosts from the held tool

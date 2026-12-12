@@ -38,7 +38,6 @@ import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.build.ConditionalStatModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.BowAmmoModifierHook;
-import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.component.SimpleItemContent;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
@@ -268,7 +267,7 @@ public class ModifiableCrossbowItem extends ModifiableLauncherItem {
 
         // add modifiers to the projectile, will let us use them on impact
         ModifierEntries modifiers = tool.getModifiers();
-        EntityModifierCapability.getCapability(projectile).addModifiers(modifiers);
+        ModifierEntries.add(projectile, modifiers);
 
         // let modifiers set properties
         for (ModifierEntry entry : modifiers.modifiers()) {

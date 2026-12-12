@@ -87,6 +87,8 @@ public class TinkerData {
   public static final DeferredAttachment<Integer> JUMPS = ATTACHMENTS.registerType("jumps", () -> AttachmentType.builder(e -> 0).serialize(ExtraCodecs.POSITIVE_INT).sync(ByteBufCodecs.VAR_INT));
 
   // projectile data
+  /** Stores modifiers on a projectile. Will contain a combination of the launcher and projectile modifiers. For example, modifiable bows and modifiable arrows will combine. */
+  public static final DeferredAttachment<ModifierEntries> PROJECTILE_MODIFIERS = ATTACHMENTS.registerType("projectile_modifiers", () -> AttachmentType.builder(e -> ModifierEntries.EMPTY).serialize(ModifierEntries.CODEC).sync(ModifierEntries.STREAM_CODEC));
   /** Stores the current potion on a projectile, typically from arrows. Mirrors {@link DataComponents#POTION_CONTENTS} */
   public static final DeferredAttachment<PotionContents> PROJECTILE_POTION = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(e -> PotionContents.EMPTY).serialize(PotionContents.CODEC).sync(PotionContents.STREAM_CODEC));
   /** Stores the current fluid on a projectile as added by modifiers, used in {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule}. Note {@link slimeknights.tconstruct.fluids.entity.FluidEffectProjectile} uses its own internal field instead */

@@ -11,6 +11,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.tconstruct.library.TinkerData;
@@ -246,6 +247,30 @@ public class ModifierEntries implements Iterable<ModifierEntry>, CollectionCompo
       entry -> entry.withLevel(entry.getLevel() - level),
       null
     );
+  }
+
+
+  /* Projectile modifiers */
+
+  /** Gets the data or an empty instance if missing */
+  public static ModifierEntries get(Entity entity) {
+    return entity.getData(TinkerData.PROJECTILE_MODIFIERS);
+  }
+
+  /** Adds the given list of modifiers to the entity */
+  public static ModifierEntries add(Entity entity, ModifierEntries entries) {
+    // copy existing entries into the passed entries
+    ModifierEntries existing = get(entity);
+    // nothing passed? nothing to do
+    if (entries.isEmpty()) {
+      return existing;
+    }
+    if (!existing.isEmpty()) {
+      entries = builder().add(existing).add(entries).build();
+    }
+    // update on the tool
+    entity.setData(TinkerData.PROJECTILE_MODIFIERS, entries);
+    return entries;
   }
 
 
