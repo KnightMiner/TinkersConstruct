@@ -2,6 +2,7 @@ package slimeknights.tconstruct.library.tools.capability;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
@@ -28,8 +29,10 @@ import java.util.function.Supplier;
 
 /**
  * Capability to make it easy for Tinkers to store common data on the player, primarily used for armor
- * Data stored in this capability is not saved to NBT, most often its filled by the relevant equipment events
+ * Data stored in this capability is not saved to NBT, most often its filled by the relevant equipment events.
+ * @deprecated use non-serialized data attachments
  */
+@Deprecated(forRemoval = true)
 public class TinkerDataCapability {
   private TinkerDataCapability() {}
 
@@ -96,7 +99,7 @@ public class TinkerDataCapability {
   @RequiredArgsConstructor(staticName = "of")
   public static class TinkerDataKey<T> implements IdAwareObject {
     /** Name for debug */
-    @Getter
+    @Getter @Accessors(fluent = true)
     private final ResourceLocation id;
 
     @Override
@@ -126,6 +129,7 @@ public class TinkerDataCapability {
 
 
   /** Data class holding the tinker data */
+  @Deprecated(forRemoval = true)
   public static class Holder {
     private final Map<TinkerDataKey<?>, Object> data = new IdentityHashMap<>();
 

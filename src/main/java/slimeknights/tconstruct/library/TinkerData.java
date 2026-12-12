@@ -35,6 +35,7 @@ import slimeknights.tconstruct.library.fluid.item.SimpleFluidContent;
 import slimeknights.tconstruct.library.materials.MaterialVariant;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
+import slimeknights.tconstruct.library.modifiers.data.ModifierMaxLevel;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.combat.ConditionalPowerModule;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableString;
@@ -54,8 +55,10 @@ import slimeknights.tconstruct.tools.modules.durability.OverburnModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.BulkQuiverModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.TrickQuiverModule;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -75,14 +78,18 @@ public class TinkerData {
 
   /** Handles syncing the entity list for piggybackpacks */
   public static final DeferredAttachment<PiggybackHandler> PIGGYBACK_HANDLER = ATTACHMENTS.registerType("piggyback_handler", () -> AttachmentType.builder(PiggybackHandler::new));
- /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */
-  public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(e -> ItemStack.EMPTY));
   /** Stores the last slot used to attack, to ensure looting runs from the proper slot. See {@link slimeknights.tconstruct.library.tools.helper.ModifierUtil#getLootingSlot(LivingEntity)}. */
   public static final DeferredAttachment<EquipmentSlot> LOOTING_SLOT = ATTACHMENTS.registerType("looting_slot", () -> AttachmentType.builder(e -> EquipmentSlot.MAINHAND));
   /** Stores the position for returning to warp to */
   public static final DeferredAttachment<GlobalPos> RETURNING_TARGET = ATTACHMENTS.registerType("returning_target", () -> AttachmentType.<GlobalPos>builder(e -> {
     throw new UnsupportedOperationException("Returning target does not support #getData. Use #getExistingDataOrNull");
   }).serialize(GlobalPos.CODEC).sync(GlobalPos.STREAM_CODEC));
+
+  // armor data
+  /** Caches of max levels for modifiers. Not persistent, updated using {@link slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModifierHook}. */
+  public static final DeferredAttachment<Map<ResourceLocation,ModifierMaxLevel>> MODIFIER_MAX_LEVEL = ATTACHMENTS.registerType("modifier_max_level", () -> AttachmentType.builder(e -> new HashMap<>()));
+  /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */
+  public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(e -> ItemStack.EMPTY));
   /** Used in {@link slimeknights.tconstruct.tools.logic.DoubleJumpHandler} to keep track of how many times the player jumped in midair. */
   public static final DeferredAttachment<Integer> JUMPS = ATTACHMENTS.registerType("jumps", () -> AttachmentType.builder(e -> 0).serialize(ExtraCodecs.POSITIVE_INT).sync(ByteBufCodecs.VAR_INT));
 

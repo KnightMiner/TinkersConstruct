@@ -1,15 +1,21 @@
 package slimeknights.tconstruct.library.modifiers.data;
 
 import lombok.Getter;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
+import slimeknights.tconstruct.library.TinkerData;
+import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
 
 import javax.annotation.Nullable;
+import java.util.function.Function;
 
 /** Helper class to keep track the max modifier level in a modifier, floats, keeps track of max slot, and tracks all 6 slots */
 public class ModifierMaxLevel {
+  /** Cached constructor instance for {@link #get(LivingEntity, ResourceLocation)} */
+  private static final Function<ResourceLocation, ModifierMaxLevel> CONSTRUCTOR = id -> new ModifierMaxLevel();
+
   /** Level for each slot */
   private final float[] levels = new float[6];
   /** Max level across all slots */
@@ -43,15 +49,34 @@ public class ModifierMaxLevel {
     }
   }
 
-  /** Fetches the max stat level from the given living entity */
-  public static float getStat(LivingEntity living, TinkerDataCapability.ComputableDataKey<ModifierMaxLevel> key) {
-    TinkerDataCapability.Holder data = TinkerDataCapability.getData(living);
-    if (data != null) {
-      ModifierMaxLevel value = data.get(key);
-      if (value != null) {
-        return value.max;
-      }
-    }
-    return 0;
+  /** Gets the instance for the given modifier. */
+  public static ModifierMaxLevel get(LivingEntity entity, ResourceLocation modifier) {
+    return entity.getData(TinkerData.MODIFIER_MAX_LEVEL).computeIfAbsent(modifier, CONSTRUCTOR);
+  }
+
+  /** Gets the instance for the given modifier. */
+  public static ModifierMaxLevel get(LivingEntity entity, ModifierId modifier) {
+    return get(entity, modifier.id());
+  }
+
+  /** Updates the level for the given modifier. */
+  public static void set(LivingEntity entity, ResourceLocation modifier, EquipmentSlot slot, float level) {
+    get(entity, modifier).set(slot, level);
+  }
+
+  /** Updates the level for the given modifier. */
+  public static void set(LivingEntity entity, ModifierId modifier, EquipmentSlot slot, float level) {
+    set(entity, modifier.id(), slot, level);
+  }
+
+  /** Gets the max level for the given entity. */
+  public static float getLevel(LivingEntity entity, ResourceLocation modifier) {
+    ModifierMaxLevel instance = entity.getData(TinkerData.MODIFIER_MAX_LEVEL).get(modifier);
+    return instance == null ? 0 : instance.max;
+  }
+
+  /** Gets the max level for the given entity. */
+  public static float getLevel(LivingEntity entity, ModifierId modifier) {
+    return getLevel(entity, modifier.id());
   }
 }

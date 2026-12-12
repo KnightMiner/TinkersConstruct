@@ -22,7 +22,6 @@ import slimeknights.mantle.data.loadable.field.LoadableField;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.data.predicate.item.ItemPredicate;
-import slimeknights.mantle.registration.object.IdAwareObject;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.IntRange;
@@ -309,7 +308,7 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
 
   @Accessors(fluent = true)
   @Setter
-  public static class Builder extends ModuleBuilder.Context<Builder> {
+  public static class Builder extends ModuleBuilder.Context<Builder> implements ModuleWithKey.Builder<Builder> {
     @Nullable
     protected ResourceLocation key = null;
     protected LevelingInt slotLimit = LevelingInt.flat(64);
@@ -329,17 +328,6 @@ public class InventoryModule implements ModifierModule, InventoryModifierHook, V
       this.validationLevel = inventory.validationLevel;
       this.condition = inventory.condition;
       return this;
-    }
-
-    /** Sets the key */
-    public Builder key(@Nullable ResourceLocation key) {
-      this.key = key;
-      return this;
-    }
-
-    /** Sets the key */
-    public Builder key(IdAwareObject key) {
-      return key(key.id());
     }
 
     /** Sets the base slot limit */

@@ -3,6 +3,7 @@ package slimeknights.tconstruct.library.modifiers.util;
 import net.minecraft.resources.ResourceLocation;
 import slimeknights.mantle.data.loadable.field.LoadableField;
 import slimeknights.mantle.data.loadable.primitive.ResourceLocationLoadable;
+import slimeknights.mantle.registration.object.IdAwareObject;
 import slimeknights.tconstruct.library.modifiers.Modifier;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
@@ -46,4 +47,15 @@ public interface ModuleWithKey {
   /** Gets the key field from the record */
   @Nullable
   ResourceLocation key();
+
+  /** Builder helper */
+  interface Builder<B> {
+    /** Sets the key for this module. If unset, defaults to the modifier ID. */
+    B key(@Nullable ResourceLocation key);
+
+    /** Sets the key for this module. If unset, defaults to the modifier ID. */
+    default B key(IdAwareObject key) {
+      return key(key.id());
+    }
+  }
 }

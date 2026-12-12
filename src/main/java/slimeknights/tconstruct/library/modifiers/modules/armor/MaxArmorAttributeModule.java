@@ -23,45 +23,37 @@ import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.tconstruct.library.json.LevelingValue;
 import slimeknights.tconstruct.library.json.TinkerLoadables;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
-import slimeknights.tconstruct.library.modifiers.data.ModifierMaxLevel;
 import slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.display.TooltipModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.modifiers.modules.behavior.AttributeModule;
 import slimeknights.tconstruct.library.modifiers.modules.behavior.AttributeModule.TooltipStyle;
-import slimeknights.tconstruct.library.modifiers.modules.behavior.AttributeUniqueField;
 import slimeknights.tconstruct.library.modifiers.modules.technical.MaxArmorLevelModule;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModuleBuilder;
+import slimeknights.tconstruct.library.modifiers.util.ModuleWithKey;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.ComputableDataKey;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** Module that sets an attribute value on the entity based on the largest level equipped. TODO: tooltip value on max piece. */
-public record MaxArmorAttributeModule(ResourceLocation unique, Holder<Attribute> attribute, Operation operation, LevelingValue amount, ComputableDataKey<ModifierMaxLevel> maxLevel, boolean allowBroken, @Nullable TagKey<Item> heldTag, TooltipStyle tooltipStyle, ModifierCondition<ToolStackView> condition) implements EquipmentChangeModifierHook, ModifierModule, MaxArmorLevelModule, TooltipModifierHook {
+/** Module that sets an attribute value on the entity based on the largest level equipped. */
+public record MaxArmorAttributeModule(Holder<Attribute> attribute, Operation operation, LevelingValue amount, boolean allowBroken, @Nullable TagKey<Item> heldTag, TooltipStyle tooltipStyle, @Nullable ResourceLocation key, ModifierCondition<ToolStackView> condition) implements EquipmentChangeModifierHook, ModifierModule, MaxArmorLevelModule, TooltipModifierHook {
   public static final RecordLoadable<MaxArmorAttributeModule> LOADER = RecordLoadable.create(
-    new AttributeUniqueField<>(MaxArmorAttributeModule::unique),
     Loadables.ATTRIBUTE.requiredField("attribute", MaxArmorAttributeModule::attribute),
     TinkerLoadables.OPERATION.requiredField("operation", MaxArmorAttributeModule::operation),
     LevelingValue.LOADABLE.directField(MaxArmorAttributeModule::amount),
     BooleanLoadable.INSTANCE.defaultField("allow_broken", false, MaxArmorAttributeModule::allowBroken),
     Loadables.ITEM_TAG.nullableField("held_tag", MaxArmorAttributeModule::heldTag),
     TooltipStyle.LOADABLE.defaultField("tooltip_style", TooltipStyle.ATTRIBUTE, MaxArmorAttributeModule::tooltipStyle),
-    ModifierCondition.TOOL_FIELD,
+    ModuleWithKey.KEY_FIELD, ModifierCondition.TOOL_FIELD,
     MaxArmorAttributeModule::new);
 
   /** @apiNote Internal constructor, use {@link #builder(Holder, Operation)} */
   @Internal
   public MaxArmorAttributeModule {}
-
-  private MaxArmorAttributeModule(ResourceLocation unique, Holder<Attribute> attribute, Operation operation, LevelingValue amount, boolean allowBroken, @Nullable TagKey<Item> heldTag, TooltipStyle tooltipStyle, ModifierCondition<ToolStackView> condition) {
-    this(unique, attribute, operation, amount, MaxArmorLevelModule.createKey(Loadables.ATTRIBUTE.getKey(attribute)), allowBroken, heldTag, tooltipStyle, condition);
-  }
 
   @Override
   public RecordLoadable<MaxArmorAttributeModule> getLoader() {
@@ -74,13 +66,14 @@ public record MaxArmorAttributeModule(ResourceLocation unique, Holder<Attribute>
   }
 
   @Override
-  public void updateValue(ToolStackView tool, ModifierEntry modifier, EquipmentChangeContext context, TinkerDataCapability.Holder data, float newLevel, float oldLevel) {
+  public void updateValue(ToolStackView tool, ModifierEntry modifier, EquipmentChangeContext context, float newLevel, float oldLevel) {
     AttributeInstance instance = context.getEntity().getAttribute(attribute);
     if (instance != null) {
-      instance.removeModifier(unique);
+      ResourceLocation key = getKey(modifier);
+      instance.removeModifier(key);
       float attributeValue = amount.computeForLevel(newLevel);
       if (attributeValue != 0) {
-        instance.addTransientModifier(new AttributeModifier(unique, attributeValue, operation));
+        instance.addTransientModifier(new AttributeModifier(key, attributeValue, operation));
       }
     }
   }
@@ -90,7 +83,7 @@ public record MaxArmorAttributeModule(ResourceLocation unique, Holder<Attribute>
     if (MaxArmorLevelModule.shouldAddTooltip(this, tool, modifier, player)) {
       float value = amount.computeForLevel(modifier.getEffectiveLevel());
       if (value != 0) {
-        AttributeModule.addTooltip(modifier.getModifier(), attribute, operation, tooltipStyle, value, unique, player, tooltip);
+        AttributeModule.addTooltip(modifier.getModifier(), attribute, operation, tooltipStyle, value, getKey(modifier), player, tooltip);
       }
     }
   }
@@ -105,10 +98,10 @@ public record MaxArmorAttributeModule(ResourceLocation unique, Holder<Attribute>
   @Setter
   @Accessors(fluent = true)
   @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-  public static class Builder extends ModuleBuilder.Stack<Builder> implements LevelingValue.Builder<MaxArmorAttributeModule> {
+  public static class Builder extends ModuleBuilder.Stack<Builder> implements LevelingValue.Builder<MaxArmorAttributeModule>, ModuleWithKey.Builder<Builder> {
     private final Holder<Attribute> attribute;
     private final Operation operation;
-    protected ResourceLocation unique = null;
+    private ResourceLocation key = null;
     private boolean allowBroken = false;
     @Nullable
     private TagKey<Item> heldTag;
@@ -121,7 +114,7 @@ public record MaxArmorAttributeModule(ResourceLocation unique, Holder<Attribute>
 
     @Override
     public MaxArmorAttributeModule amount(float flat, float eachLevel) {
-      return new MaxArmorAttributeModule(unique, attribute, operation, new LevelingValue(flat, eachLevel), allowBroken, heldTag, tooltipStyle, condition);
+      return new MaxArmorAttributeModule(attribute, operation, new LevelingValue(flat, eachLevel), allowBroken, heldTag, tooltipStyle, key, condition);
     }
   }
 }
