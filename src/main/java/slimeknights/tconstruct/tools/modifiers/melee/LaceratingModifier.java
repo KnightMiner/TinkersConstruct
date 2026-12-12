@@ -8,7 +8,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.phys.EntityHitResult;
@@ -30,7 +29,6 @@ import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.context.ToolAttackContext;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
-import slimeknights.tconstruct.library.tools.stack.DummyToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.tools.modules.armor.CounterModule;
 
@@ -96,12 +94,18 @@ public class LaceratingModifier extends Modifier implements ProjectileHitModifie
       if (owner != null) {
         target.setLastHurtMob(owner);
       }
-      // can only use looting hook if we have an attacker living
-      if (attacker != null) {
-        applyEffect(new DummyToolStack(Items.AIR, modifiers, persistentData), attacker, target, modifier.getLevel(), null);
-      } else {
-        applyEffect(target, modifier.getLevel(), 0, projectile.getEffectSource());
+      // determine looting
+      int looting = 0;
+      // need the enchantment to query the hook
+      Optional<Holder.Reference<Enchantment>> optional = target.registryAccess().holder(Enchantments.LOOTING);
+      if (optional.isPresent()) {
+        Holder<Enchantment> enchantment = optional.get();
+        DamageSource source = CombatHelper.damageSource(TinkerDamageTypes.BLEEDING, target);
+        for (ModifierEntry entry : modifiers) {
+          looting = entry.getHook(ModifierHooks.PROJECTILE_ENCHANTMENT).projectileEnchantmentLevel(projectile, modifiers, entry, target, source, enchantment, looting);
+        }
       }
+      applyEffect(target, modifier.getLevel(), looting, projectile.getEffectSource());
     }
     return false;
   }
