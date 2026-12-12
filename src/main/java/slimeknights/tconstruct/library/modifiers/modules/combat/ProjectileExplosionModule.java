@@ -6,7 +6,6 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,7 +24,6 @@ import slimeknights.mantle.data.loadable.primitive.EnumLoadable;
 import slimeknights.mantle.data.loadable.primitive.FloatLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.util.CombatHelper;
-import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerDamageTypes;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.gadgets.entity.EFLNExplosion;
@@ -64,8 +62,6 @@ public record ProjectileExplosionModule(LevelingValue radius, float eflnBonus, L
     BooleanLoadable.INSTANCE.defaultField("place_fire", false, ProjectileExplosionModule::placeFire),
     new EnumLoadable<>(Explosion.BlockInteraction.class).requiredField("block_interaction", ProjectileExplosionModule::blockInteraction),
     ProjectileExplosionModule::new);
-  /** Datakey for EFLN style explosions, works underwater */
-  public static final ResourceLocation EFLN = TConstruct.getResource("efln");
 
   /** Use the builder via {@link #radius(float, float)}, directly calling the constructor is subject to break when we add new features. */
   @Internal
@@ -93,7 +89,7 @@ public record ProjectileExplosionModule(LevelingValue radius, float eflnBonus, L
   }
 
   /** Triggers the explosion at the given location */
-  private boolean explode(ModifierEntry modifier, Projectile projectile, ModDataNBT persistentData, Vec3 location) {
+  private boolean explode(ModifierEntries modifiers, ModifierEntry modifier, Projectile projectile, Vec3 location) {
     float level = modifier.getEffectiveLevel();
     float radius = this.radius.computeForLevel(level);
     // blacklist lets us skip things like thrown tools, which lack power context to deal the right damage and would bypass too many modifiers
@@ -117,7 +113,7 @@ public record ProjectileExplosionModule(LevelingValue radius, float eflnBonus, L
         // if marked, use EFLN style explosion
         // controlled by persistent data so another modifier can set this, we use fins
         CustomExplosion explosion;
-        if (persistentData.getBoolean(EFLN)) {
+        if (modifiers.has(TinkerTags.Modifiers.EFLN)) {
           explosion = new EFLNExplosion(
             world, location, radius + eflnBonus, projectile,
             power, damageSource, knockback.computeForScale(level),
@@ -140,17 +136,17 @@ public record ProjectileExplosionModule(LevelingValue radius, float eflnBonus, L
 
   @Override
   public boolean onProjectileHitBlock(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, BlockHitResult hit, @Nullable LivingEntity owner) {
-    return explode(modifier, projectile, persistentData, hit.getLocation());
+    return explode(modifiers, modifier, projectile, hit.getLocation());
   }
 
   @Override
   public boolean onProjectileHitEntity(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target, boolean unblocked) {
-    return explode(modifier, projectile, persistentData, hit.getLocation());
+    return explode(modifiers, modifier, projectile, hit.getLocation());
   }
 
   @Override
   public void onProjectileFuseFinish(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow) {
-    explode(modifier, projectile, persistentData, projectile.position());
+    explode(modifiers, modifier, projectile, projectile.position());
   }
 
   @RequiredArgsConstructor(access = AccessLevel.PRIVATE)

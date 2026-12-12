@@ -518,7 +518,6 @@ public class ToolEvents {
   }
 
   /** Implements projectile hit hook */
-  @SuppressWarnings("removal")  // can't update without losing Neo compat
   @SubscribeEvent
   static void projectileHit(ProjectileImpactEvent event) {
     Projectile projectile = event.getProjectile();
@@ -538,8 +537,7 @@ public class ToolEvents {
           Entity entity = entityHit.getEntity();
           // extract a living target as that is the most common need
           LivingEntity target = EntityTargetPredicate.resolveParent(entity);
-          if (TinkerEffects.canHitWithProjectile(target) || nbt.getBoolean(TinkerEffects.ENDERFERENCE_KEY)) {
-
+          if (TinkerEffects.canHitWithProjectile(target) || modifiers.has(TinkerTags.Modifiers.ENDERFERENCE)) {
             // if its a piercing arrow, skip modifier effects when at the piercing limit, arrow is going to skip the hit
             boolean canBlock = true;
             if (projectile instanceof AbstractArrow arrow) {

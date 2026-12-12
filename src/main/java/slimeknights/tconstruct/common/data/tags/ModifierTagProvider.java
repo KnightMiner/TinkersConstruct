@@ -30,6 +30,8 @@ import static slimeknights.tconstruct.common.TinkerTags.Modifiers.DAMAGE_UPGRADE
 import static slimeknights.tconstruct.common.TinkerTags.Modifiers.DEFENSE;
 import static slimeknights.tconstruct.common.TinkerTags.Modifiers.DRILL_ATTACKS;
 import static slimeknights.tconstruct.common.TinkerTags.Modifiers.DUAL_INTERACTION;
+import static slimeknights.tconstruct.common.TinkerTags.Modifiers.EFLN;
+import static slimeknights.tconstruct.common.TinkerTags.Modifiers.ENDERFERENCE;
 import static slimeknights.tconstruct.common.TinkerTags.Modifiers.EXTRACT_MODIFIER_BLACKLIST;
 import static slimeknights.tconstruct.common.TinkerTags.Modifiers.EXTRACT_SLOTLESS_BLACKLIST;
 import static slimeknights.tconstruct.common.TinkerTags.Modifiers.EXTRACT_UPGRADE_BLACKLIST;
@@ -120,6 +122,10 @@ public class ModifierTagProvider extends AbstractModifierTagProvider {
     tag(SELF_KNOCKBACK_SLINGS).add(ModifierIds.flinging, ModifierIds.springing);
     tag(TARGET_KNOCKBACK_SLINGS).add(ModifierIds.bonking);
     tag(KNOCKBACK_SLINGS).addTag(SELF_KNOCKBACK_SLINGS, TARGET_KNOCKBACK_SLINGS);
+    // make explosive with fins use EFLN style, it works underwater!
+    tag(EFLN).add(ModifierIds.fins);
+    // ensure endermen don't leave before getting enderference
+    tag(ENDERFERENCE).add(ModifierIds.enderference);
 
     // durability tags
     tag(BYPASS_TANNED).addTag(SECONDARY_DURABILITY);

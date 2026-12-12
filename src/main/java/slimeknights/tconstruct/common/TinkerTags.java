@@ -777,6 +777,10 @@ public class TinkerTags {
     public static final TagKey<Modifier> SELF_KNOCKBACK_SLINGS = local("knockback_slings/self");
     /** Sling modifiers that get a bonus from knockback, targeting someone else (so attributes are automatically applied). */
     public static final TagKey<Modifier> TARGET_KNOCKBACK_SLINGS = local("knockback_slings/target");
+    /** Causes explosions to use EFLN style if any modifier on the projectile has this tag */
+    public static final TagKey<Modifier> EFLN = local("efln");
+    /** Any projectile with a modifier in this tag will prevent endermen from teleporting */
+    public static final TagKey<Modifier> ENDERFERENCE = local("enderference");
 
     // durability tags - used by modifiers to change behavior
     /** Modifiers in this tag bypass the tanned modifier, which reduces durability costs to 1. */

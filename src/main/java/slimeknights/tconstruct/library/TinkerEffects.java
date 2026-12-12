@@ -2,7 +2,6 @@ package slimeknights.tconstruct.library;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -61,8 +60,6 @@ public class TinkerEffects extends TinkerModule {
   public static final DeferredHolder<MobEffect,MobEffect> ricochet = MOB_EFFECTS.register("ricochet", id -> new MobEffect(MobEffectCategory.NEUTRAL, 0x01cbcd)
     .addAttributeModifier(MantleAttributes.KNOCKBACK_MULTIPLIER, id, 0.5f, Operation.ADD_MULTIPLIED_BASE));
   public static final DeferredHolder<MobEffect,MobEffect> enderference = MOB_EFFECTS.register("enderference", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xD37CFF));
-  /** Projectile persistent data key to allow ranged modifiers to hit endermen. */
-  public static final ResourceLocation ENDERFERENCE_KEY = enderference.getId();
 
   // slimy cakes
   public static final DeferredHolder<MobEffect,MobEffect> bouncy = MOB_EFFECTS.register("bouncy", id -> new MobEffect(MobEffectCategory.BENEFICIAL, 0x71AC63)
