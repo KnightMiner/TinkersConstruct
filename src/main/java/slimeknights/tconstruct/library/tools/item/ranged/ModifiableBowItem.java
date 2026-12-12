@@ -39,7 +39,6 @@ import slimeknights.tconstruct.library.tools.component.VolatileFlags;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
@@ -280,9 +279,6 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
         ModifierEntries modifiers = tool.getModifiers();
         EntityModifierCapability.getCapability(arrow).addModifiers(modifiers);
 
-        // fetch the persistent data for the arrow as modifiers may want to store data
-        ModDataNBT arrowData = ModDataNBT.get(arrow);
-
         // if infinite, skip pickup
         if (creative) {
           arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
@@ -290,13 +286,13 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
 
         // let modifiers such as fiery and punch set properties
         for (ModifierEntry entry : modifiers.modifiers()) {
-          entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, living, ammo, arrow, arrow, arrowData, arrowIndex == primaryIndex);
+          entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, living, ammo, arrow, arrow, arrowIndex == primaryIndex);
         }
 
         // allow ballista to run a few remaining hooks if present
         if (thrownTool) {
           // know the cast is valid as we created the instance above
-          ((ThrownTool) arrow).onRelease(living, arrowData);
+          ((ThrownTool) arrow).onRelease(living);
         }
 
         level.addFreshEntity(arrow);

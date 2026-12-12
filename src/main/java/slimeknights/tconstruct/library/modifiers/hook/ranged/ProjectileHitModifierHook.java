@@ -7,7 +7,6 @@ import net.minecraft.world.phys.EntityHitResult;
 import org.jetbrains.annotations.ApiStatus.OverrideOnly;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
@@ -19,57 +18,57 @@ import java.util.Collection;
 public interface ProjectileHitModifierHook {
   /**
    * Called when a projectile hits an entity and is not blocked by a shield
-   * @param modifiers       Modifiers from the tool firing this arrow
-   * @param persistentData  Persistent data on the entity
-   * @param modifier        Modifier triggering this hook
-   * @param projectile      Projectile that hit the entity
-   * @param hit             Hit result
-   * @param attacker        Living entity who fired the projectile, null if non-living or not fired
-   * @param target          Living target, will be null if not living
+   *
+   * @param modifiers  Modifiers from the tool firing this arrow
+   * @param modifier   Modifier triggering this hook
+   * @param projectile Projectile that hit the entity
+   * @param hit        Hit result
+   * @param attacker   Living entity who fired the projectile, null if non-living or not fired
+   * @param target     Living target, will be null if not living
    * @return true if the hit should be canceled, preventing vanilla and other modifiers logic
-   * @apiNote This method should not be called directly, instead calling {@link #onProjectileHitEntity(ModifierEntries, ModDataNBT, ModifierEntry, Projectile, EntityHitResult, LivingEntity, LivingEntity, boolean)}
+   * @apiNote This method should not be called directly, instead calling {@link #onProjectileHitEntity(ModifierEntries, ModifierEntry, Projectile, EntityHitResult, LivingEntity, LivingEntity, boolean)}
    */
   @OverrideOnly
-  default boolean unblockedProjectileHitEntity(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target) {
+  default boolean unblockedProjectileHitEntity(ModifierEntries modifiers, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target) {
     return false;
   }
 
   /**
    * Called when a projectile hits an entity
-   * @param modifiers       Modifiers from the tool firing this arrow
-   * @param persistentData  Persistent data on the entity
-   * @param modifier        Modifier triggering this hook
-   * @param projectile      Projectile that hit the entity
-   * @param hit             Hit result
-   * @param attacker        Living entity who fired the projectile, null if non-living or not fired
-   * @param target          Living target, will be null if not living
-   * @param unblocked       If false, the projectile was blocked with a shield. Some modifiers may wish to run their effects regardless, just keep in mind the projectile is often reusable when blocked.
+   *
+   * @param modifiers  Modifiers from the tool firing this arrow
+   * @param modifier   Modifier triggering this hook
+   * @param projectile Projectile that hit the entity
+   * @param hit        Hit result
+   * @param attacker   Living entity who fired the projectile, null if non-living or not fired
+   * @param target     Living target, will be null if not living
+   * @param unblocked  If false, the projectile was blocked with a shield. Some modifiers may wish to run their effects regardless, just keep in mind the projectile is often reusable when blocked.
    * @return true if the hit should be canceled, preventing vanilla and other modifiers logic
    */
-  default boolean onProjectileHitEntity(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target, boolean unblocked) {
-    return unblocked && unblockedProjectileHitEntity(modifiers, persistentData, modifier, projectile, hit, attacker, target);
+  default boolean onProjectileHitEntity(ModifierEntries modifiers, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target, boolean unblocked) {
+    return unblocked && unblockedProjectileHitEntity(modifiers, modifier, projectile, hit, attacker, target);
   }
 
   /**
    * Called when a projectile hits a block.
-   * @param modifiers       Modifiers from the tool firing this arrow
-   * @param persistentData  Persistent data on the entity
-   * @param modifier        Modifier triggering this hook
-   * @param projectile      Projectile that hit the entity
-   * @param hit             Hit result
-   * @param owner           Living entity who fired the projectile, null if non-living or not fired
+   *
+   * @param modifiers  Modifiers from the tool firing this arrow
+   * @param modifier   Modifier triggering this hook
+   * @param projectile Projectile that hit the entity
+   * @param hit        Hit result
+   * @param owner      Living entity who fired the projectile, null if non-living or not fired
    * @return true if the hit should be canceled, preventing vanilla and other modifiers logic
    */
-  default boolean onProjectileHitBlock(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, BlockHitResult hit, @Nullable LivingEntity owner) {
+  default boolean onProjectileHitBlock(ModifierEntries modifiers, ModifierEntry modifier, Projectile projectile, BlockHitResult hit, @Nullable LivingEntity owner) {
     return false;
   }
 
   /** Merger that runs all hooks and returns true if any did */
   record AllMerger(Collection<ProjectileHitModifierHook> modules) implements ProjectileHitModifierHook {
     @Override
-    public boolean unblockedProjectileHitEntity(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target) {
+    public boolean unblockedProjectileHitEntity(ModifierEntries modifiers, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target) {
       for (ProjectileHitModifierHook module : modules) {
-        if (module.unblockedProjectileHitEntity(modifiers, persistentData, modifier, projectile, hit, attacker, target)) {
+        if (module.unblockedProjectileHitEntity(modifiers, modifier, projectile, hit, attacker, target)) {
           return true;
         }
       }
@@ -77,9 +76,9 @@ public interface ProjectileHitModifierHook {
     }
 
     @Override
-    public boolean onProjectileHitEntity(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target, boolean unblocked) {
+    public boolean onProjectileHitEntity(ModifierEntries modifiers, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target, boolean unblocked) {
       for (ProjectileHitModifierHook module : modules) {
-        if (module.onProjectileHitEntity(modifiers, persistentData, modifier, projectile, hit, attacker, target, unblocked)) {
+        if (module.onProjectileHitEntity(modifiers, modifier, projectile, hit, attacker, target, unblocked)) {
           return true;
         }
       }
@@ -87,9 +86,9 @@ public interface ProjectileHitModifierHook {
     }
 
     @Override
-    public boolean onProjectileHitBlock(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, BlockHitResult hit, @Nullable LivingEntity owner) {
+    public boolean onProjectileHitBlock(ModifierEntries modifiers, ModifierEntry modifier, Projectile projectile, BlockHitResult hit, @Nullable LivingEntity owner) {
       for (ProjectileHitModifierHook module : modules) {
-        if (module.onProjectileHitBlock(modifiers, persistentData, modifier, projectile, hit, owner)) {
+        if (module.onProjectileHitBlock(modifiers, modifier, projectile, hit, owner)) {
           return true;
         }
       }

@@ -37,7 +37,6 @@ import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableLauncherItem;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.tools.logic.HelmetChargingEffect;
@@ -114,11 +113,9 @@ public record SpittingModule(LevelingInt shots) implements ModifierModule, Gener
             // store all modifiers on the spit
             EntityModifierCapability.getCapability(spit).setModifiers(tool.getModifiers());
 
-            // fetch the persistent data for the arrow as modifiers may want to store data
-            ModDataNBT arrowData = ModDataNBT.get(spit);
             // let modifiers set properties
             for (ModifierEntry entry : tool.getModifierList()) {
-              entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, entity, ItemStack.EMPTY, spit, null, arrowData, shotIndex == primaryIndex);
+              entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, entity, ItemStack.EMPTY, spit, null, shotIndex == primaryIndex);
             }
 
             // finally, fire the projectile

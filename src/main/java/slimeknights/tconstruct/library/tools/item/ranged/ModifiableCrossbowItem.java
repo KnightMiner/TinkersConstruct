@@ -44,7 +44,6 @@ import slimeknights.tconstruct.library.tools.component.SimpleItemContent;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
@@ -271,12 +270,9 @@ public class ModifiableCrossbowItem extends ModifiableLauncherItem {
         ModifierEntries modifiers = tool.getModifiers();
         EntityModifierCapability.getCapability(projectile).addModifiers(modifiers);
 
-        // fetch the persistent data for the arrow as modifiers may want to store data
-        ModDataNBT projectileData = ModDataNBT.get(projectile);
-
         // let modifiers set properties
         for (ModifierEntry entry : modifiers.modifiers()) {
-          entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, living, ammo, projectile, arrow, projectileData, arrowIndex == primaryIndex);
+          entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, living, ammo, projectile, arrow, arrowIndex == primaryIndex);
         }
 
         // finally, fire the projectile

@@ -49,7 +49,6 @@ import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.library.utils.Util;
@@ -174,11 +173,9 @@ public record FireballModule(List<FireballType> options, DamageTypePair damageTy
         }
         EntityModifierCapability.getCapability(projectile).setModifiers(modifiers);
 
-        // fetch the persistent data for the fireball as modifiers may want to store data
-        ModDataNBT projectileData = ModDataNBT.get(projectile);
         // let modifiers set properties
         for (ModifierEntry entry : tool.getModifierList()) {
-          entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, entity, ItemStack.EMPTY, projectile, null, projectileData, true);
+          entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, entity, ItemStack.EMPTY, projectile, null, true);
         }
 
         // finally, release the projectile

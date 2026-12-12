@@ -6,7 +6,6 @@ import net.minecraft.world.item.ItemStack;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.utils.Schedule;
 import slimeknights.tconstruct.library.utils.Schedule.ListScheduler;
 import slimeknights.tconstruct.library.utils.Schedule.ScheduleBuilder;
@@ -20,34 +19,34 @@ import java.util.List;
 public interface ScheduledProjectileTaskModifierHook {
   /**
    * Hook to schedule tasks to run later in the projectile's life.
-   * @param tool            Ammo tool instance.
-   * @param modifier        Modifier being used
-   * @param ammo            Ammo stack used to fire this projectile.
-   * @param projectile      Projectile to modify
-   * @param arrow           Arrow to modify as most modifiers wish to change that, will be null for non-arrow projectiles
-   * @param persistentData  Persistent data instance stored on the arrow to write arbitrary data. Note the modifier list was already written.
-   * @param scheduler       Scheduler for adding tasks. Task index is already localized to your modifier hook, so start from 0. Time is in ticks.
+   *
+   * @param tool       Ammo tool instance.
+   * @param modifier   Modifier being used
+   * @param ammo       Ammo stack used to fire this projectile.
+   * @param projectile Projectile to modify
+   * @param arrow      Arrow to modify as most modifiers wish to change that, will be null for non-arrow projectiles
+   * @param scheduler  Scheduler for adding tasks. Task index is already localized to your modifier hook, so start from 0. Time is in ticks.
    */
-  void scheduleProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, Scheduler scheduler);
+  void scheduleProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, Scheduler scheduler);
 
   /**
    * Called when a schedule task's time is met to perform the task.
-   * @param tool            Ammo tool instance.
-   * @param modifier        Modifier being used
-   * @param ammo            Ammo stack used to fire this projectile.
-   * @param projectile      Acting projectile
-   * @param arrow           Acting arrow
-   * @param persistentData  Persistent data instance stored on the arrow to write arbitrary data.
-   * @param task            Task index that was run. Should match the index you passed in {@link #scheduleProjectileTask(ToolStackView, ModifierEntry, ItemStack, Projectile, AbstractArrow, ModDataNBT, Scheduler)}.
-   *                        It's a good idea to validate the index even when only using one to minimize issues with task indices breaking when datapacks change.
+   *
+   * @param tool       Ammo tool instance.
+   * @param modifier   Modifier being used
+   * @param ammo       Ammo stack used to fire this projectile.
+   * @param projectile Acting projectile
+   * @param arrow      Acting arrow
+   * @param task       Task index that was run. Should match the index you passed in {@link #scheduleProjectileTask(ToolStackView, ModifierEntry, ItemStack, Projectile, AbstractArrow, Scheduler)}.
+   *                   It's a good idea to validate the index even when only using one to minimize issues with task indices breaking when datapacks change.
    */
-  void onScheduledProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, int task);
+  void onScheduledProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, int task);
 
 
   /* Helpers */
 
   /** Creates the schedule for the given tool */
-  static Schedule createSchedule(ToolStackView tool, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData) {
+  static Schedule createSchedule(ToolStackView tool, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow) {
     List<ModifierEntry> modifiers = tool.getModifiers().modifiers();
     ScheduleBuilder builder = new ScheduleBuilder();
     int size = modifiers.size();
@@ -55,7 +54,7 @@ public interface ScheduledProjectileTaskModifierHook {
     for (int i = 0; i < size; i++) {
       ModifierEntry entry = modifiers.get(i);
       scheduler.setIndex(i);
-      entry.getHook(ModifierHooks.SCHEDULE_PROJECTILE_TASK).scheduleProjectileTask(tool, entry, ammo, projectile, arrow, persistentData, scheduler);
+      entry.getHook(ModifierHooks.SCHEDULE_PROJECTILE_TASK).scheduleProjectileTask(tool, entry, ammo, projectile, arrow, scheduler);
     }
     return builder.build();
   }
@@ -67,13 +66,12 @@ public interface ScheduledProjectileTaskModifierHook {
       if (task < 0) {
         break;
       }
-      ModDataNBT persistentData = ModDataNBT.get(projectile);
       List<ModifierEntry> modifiers = tool.getModifiers().modifiers();
       int size = modifiers.size();
       int index = Schedule.index(task, size);
       if (index < size) {
         ModifierEntry entry = modifiers.get(index);
-        entry.getHook(ModifierHooks.SCHEDULE_PROJECTILE_TASK).onScheduledProjectileTask(tool, entry, ammo, projectile, arrow, persistentData, Schedule.local(task, size));
+        entry.getHook(ModifierHooks.SCHEDULE_PROJECTILE_TASK).onScheduledProjectileTask(tool, entry, ammo, projectile, arrow, Schedule.local(task, size));
       }
     } while (true);
   }
@@ -85,21 +83,21 @@ public interface ScheduledProjectileTaskModifierHook {
     }
 
     @Override
-    public void scheduleProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, Scheduler scheduler) {
+    public void scheduleProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, Scheduler scheduler) {
       int size = modules.size();
       ListScheduler listScheduler = scheduler.list(modules.size());
       for (int i = 0; i < size; i++) {
         listScheduler.setIndex(i);
-        modules.get(i).scheduleProjectileTask(tool, modifier, ammo, projectile, arrow, persistentData, listScheduler);
+        modules.get(i).scheduleProjectileTask(tool, modifier, ammo, projectile, arrow, listScheduler);
       }
     }
 
     @Override
-    public void onScheduledProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, int task) {
+    public void onScheduledProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, int task) {
       int size = modules.size();
       int index = Schedule.index(task, size);
       if (index < size) {
-        modules.get(index).onScheduledProjectileTask(tool, modifier, ammo, projectile, arrow, persistentData, Schedule.local(task, size));
+        modules.get(index).onScheduledProjectileTask(tool, modifier, ammo, projectile, arrow, Schedule.local(task, size));
       }
     }
   }

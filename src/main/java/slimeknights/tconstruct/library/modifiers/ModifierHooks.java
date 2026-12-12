@@ -81,7 +81,6 @@ import slimeknights.tconstruct.library.modifiers.hook.special.sling.SlingLaunchM
 import slimeknights.tconstruct.library.modifiers.modules.interaction.edible.EdibleModule;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.capability.BlockItemProviderModifierHook;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.utils.Schedule.Scheduler;
@@ -328,7 +327,7 @@ public class ModifierHooks {
   /** Hook for when a projectile is launched, but called with the projectile tool rather than the launcher */
   public static final ModuleHook<ProjectileShootModifierHook> PROJECTILE_SHOT;
   static {
-    ProjectileShootModifierHook defaultInstance = (tool, modifier, shooter, ammo, projectile, arrow, persistentData, primary) -> {};
+    ProjectileShootModifierHook defaultInstance = (tool, modifier, shooter, ammo, projectile, arrow, primary) -> {};
     Function<Collection<ProjectileShootModifierHook>,ProjectileShootModifierHook> merger = ProjectileShootModifierHook.AllMerger::new;
     PROJECTILE_LAUNCH = register("projectile_launch", ProjectileShootModifierHook.class, merger, defaultInstance);
     PROJECTILE_SHOT = register("projectile_shot", ProjectileShootModifierHook.class, merger, defaultInstance);
@@ -348,17 +347,17 @@ public class ModifierHooks {
   /** Hook called when a projectile hits an entity with context on the tool that launched it. Allows modifiers such as melting or spilling to work. */
   public static final ModuleHook<LauncherHitModifierHook> LAUNCHER_HIT = register("launcher_hit", LauncherHitModifierHook.class, LauncherHitModifierHook.AllMerger::new, new LauncherHitModifierHook() {});
   /** Hook called when {@link slimeknights.tconstruct.tools.modules.ranged.ammo.ProjectileFuseModule} removes a projectile. */
-  public static final ModuleHook<ProjectileFuseModifierHook> PROJECTILE_FUSE = register("projectile_fuse", ProjectileFuseModifierHook.class, ProjectileFuseModifierHook.AllMerger::new, (modifiers, persistentData, modifier, ammo, projectile, arrow) -> {});
+  public static final ModuleHook<ProjectileFuseModifierHook> PROJECTILE_FUSE = register("projectile_fuse", ProjectileFuseModifierHook.class, ProjectileFuseModifierHook.AllMerger::new, (modifiers, modifier, ammo, projectile, arrow) -> {});
   /** Hook called when a bow is looking for ammo. Does not support merging multiple hooks on one modifier */
   public static final ModuleHook<BowAmmoModifierHook> BOW_AMMO = register("bow_ammo", BowAmmoModifierHook.class, BowAmmoModifierHook.EMPTY);
 
   /** Hook for scheduling tasks to happen later in a projectile's lifetime. Only works on modifiable projectiles, launchers such as bows will never use this hook. */
   public static final ModuleHook<ScheduledProjectileTaskModifierHook> SCHEDULE_PROJECTILE_TASK = register("schedule_projectile_task", ScheduledProjectileTaskModifierHook.class, ScheduledProjectileTaskModifierHook.ScheduleMerger::new, new ScheduledProjectileTaskModifierHook() {
     @Override
-    public void scheduleProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, Scheduler scheduler) {}
+    public void scheduleProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, Scheduler scheduler) {}
 
     @Override
-    public void onScheduledProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, int task) {}
+    public void onScheduledProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, int task) {}
   });
 
 

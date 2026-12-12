@@ -19,7 +19,6 @@ import slimeknights.tconstruct.library.modifiers.hook.special.sling.SlingAngleMo
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
@@ -46,7 +45,7 @@ public enum RestrictAngleModule implements ModifierModule, ProjectileShootModifi
   }
 
   @Override
-  public void onProjectileShoot(ToolStackView tool, ModifierEntry modifier, @Nullable LivingEntity shooter, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, boolean primary) {
+  public void onProjectileShoot(ToolStackView tool, ModifierEntry modifier, @Nullable LivingEntity shooter, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, boolean primary) {
     // store the level in persistent data, so we can have this module add from multiple sources
     int level = projectile.getData(TinkerData.RESTRICT_ANGLE_LEVEL) + modifier.intEffectiveLevel();
     projectile.setData(TinkerData.RESTRICT_ANGLE_LEVEL, level);

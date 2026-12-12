@@ -18,7 +18,6 @@ import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.utils.Schedule.Scheduler;
 
@@ -48,18 +47,18 @@ public record ProjectileFuseModule(SimpleParticleType particle, LevelingInt time
   }
 
   @Override
-  public void scheduleProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, Scheduler scheduler) {
+  public void scheduleProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, Scheduler scheduler) {
     scheduler.add(0, time.computeForLevel(modifier.getEffectiveLevel()));
   }
 
   @Override
-  public void onScheduledProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, int task) {
+  public void onScheduledProjectileTask(ToolStackView tool, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, int task) {
     if (task == 0 && !projectile.isRemoved()) {
       // alert other modifiers that the projectile is gone, lets some of them perform an early action
       // include bow modifiers here, as it adds a bit more flexibility
       ModifierEntries modifiers = EntityModifierCapability.getOrEmpty(projectile);
       for (ModifierEntry entry : modifiers) {
-        entry.getHook(ModifierHooks.PROJECTILE_FUSE).onProjectileFuseFinish(modifiers, persistentData, entry, ammo, projectile, arrow);
+        entry.getHook(ModifierHooks.PROJECTILE_FUSE).onProjectileFuseFinish(modifiers, entry, ammo, projectile, arrow);
       }
 
       if (!projectile.level().isClientSide) {

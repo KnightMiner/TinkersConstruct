@@ -32,7 +32,6 @@ import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.library.utils.Util;
@@ -107,12 +106,9 @@ public enum FishingModule implements ModifierModule, GeneralInteractionModifierH
             hook.setCollecting();
           }
 
-          // fetch the persistent data for the hook as modifiers may want to store data
-          ModDataNBT arrowData = ModDataNBT.get(hook);
-
           // let modifiers such as fiery and punch set properties
           for (ModifierEntry entry : modifiers.modifiers()) {
-            entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, player, ItemStack.EMPTY, hook, null, arrowData, true);
+            entry.getHook(ModifierHooks.PROJECTILE_LAUNCH).onProjectileShoot(tool, entry, player, ItemStack.EMPTY, hook, null, true);
           }
           level.addFreshEntity(hook);
         }

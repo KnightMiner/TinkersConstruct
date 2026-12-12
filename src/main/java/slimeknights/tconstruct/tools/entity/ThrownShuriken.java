@@ -38,7 +38,6 @@ import slimeknights.tconstruct.library.modifiers.hook.ranged.ScheduledProjectile
 import slimeknights.tconstruct.library.tools.capability.EntityModifierCapability;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
@@ -133,13 +132,12 @@ public class ThrownShuriken extends Projectile implements ToolProjectile, Projec
       super.shoot(pX, pY, pZ, velocity, inaccuracy);
 
       // run modifier hooks from the arrow's perspective
-      ModDataNBT arrowData = ModDataNBT.get(this);
       for (ModifierEntry entry : tool.getModifiers()) {
-        entry.getHook(ModifierHooks.PROJECTILE_SHOT).onProjectileShoot(tool, entry, shooter, stack, this, null, arrowData, true);
+        entry.getHook(ModifierHooks.PROJECTILE_SHOT).onProjectileShoot(tool, entry, shooter, stack, this, null, true);
       }
 
       // schedule tasks
-      this.tasks = ScheduledProjectileTaskModifierHook.createSchedule(tool, stack, this, null, arrowData);
+      this.tasks = ScheduledProjectileTaskModifierHook.createSchedule(tool, stack, this, null);
     } else {
       super.shoot(pX, pY, pZ, velocity, inaccuracy);
     }
