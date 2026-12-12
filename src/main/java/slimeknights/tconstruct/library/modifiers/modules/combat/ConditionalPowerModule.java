@@ -2,8 +2,6 @@ package slimeknights.tconstruct.library.modifiers.modules.combat;
 
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -15,6 +13,7 @@ import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.data.predicate.entity.LivingEntityPredicate;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.IntRange;
 import slimeknights.tconstruct.library.json.math.ModifierFormula;
 import slimeknights.tconstruct.library.json.predicate.EntityTargetPredicate;
@@ -25,6 +24,7 @@ import slimeknights.tconstruct.library.json.variable.power.PowerFormula;
 import slimeknights.tconstruct.library.json.variable.power.PowerVariable;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
+import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.modifiers.entity.ProjectileWithPower;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileHitModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileShootModifierHook;
@@ -42,6 +42,7 @@ import slimeknights.tconstruct.library.tools.stat.ToolStats;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Implementation of projectile power conditioned on the attacker or target's properties.
@@ -59,10 +60,6 @@ public record ConditionalPowerModule(EntityTargetPredicate target, IJsonPredicat
     PowerFormula.LOADER.directField(ConditionalPowerModule::formula),
     ModifierEntry.VALID_LEVEL.defaultField("modifier_level", ConditionalPowerModule::modifierLevel),
     ConditionalPowerModule::new);
-  /** Projectile persistent data key for the stat multiplier */
-  private static final ResourceLocation AMMO_MULTIPLIER = ToolStats.PROJECTILE_DAMAGE.getId().id().withSuffix("_ammo_multiplier");
-  /** Projectile persistent data key for the stat multiplier */
-  private static final ResourceLocation BOW_MULTIPLIER = ToolStats.PROJECTILE_DAMAGE.getId().id().withSuffix("_bow_multiplier");
 
   /** @apiNote Internal constructor, use {@link #builder()} */
   @Internal
@@ -94,26 +91,21 @@ public record ConditionalPowerModule(EntityTargetPredicate target, IJsonPredicat
   public void onProjectileShoot(ToolStackView tool, ModifierEntry modifier, @Nullable LivingEntity shooter, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, boolean primary) {
     // copy projectile multiplier into the arrow damage so we can use it later
     // we use a separate key for ammo vs bow as those may mismatch. But for the same weapon its fine if multiple modifiers reuse it
-    persistentData.putFloat(tool.hasTag(TinkerTags.Items.AMMO) ? AMMO_MULTIPLIER : BOW_MULTIPLIER, tool.getMultiplier(ToolStats.PROJECTILE_DAMAGE));
+    projectile.setData(tool.hasTag(TinkerTags.Items.AMMO) ? TinkerData.AMMO_POWER_MULTIPLIER : TinkerData.BOW_POWER_MULTIPLIER, tool.getMultiplier(ToolStats.PROJECTILE_DAMAGE));
   }
 
   @Override
   public boolean unblockedProjectileHitEntity(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target) {
-    ResourceLocation key = modifier.id().id();
+    ModifierId key = modifier.id();
     // if we already boosted power from an entity, don't boost again
     // minimizes issues with projectile bounces and piercing
-    if (modifierLevel.test(modifier.getLevel()) && !persistentData.getBoolean(key)) {
+    Set<ModifierId> computed = projectile.getData(TinkerData.COMPUTED_POWER);
+    if (modifierLevel.test(modifier.getLevel()) && !computed.contains(key)) {
       // as soon as we attempt to boost, mark this modifier as having run
       // means the second entity will not get to apply its boost if the first did not apply it
-      persistentData.putBoolean(key, true);
+      computed.add(key);
       if (this.target.matches(hit.getEntity(), target) && TinkerPredicate.matches(this.holder, attacker)) {
-        float multiplier = 1;
-        if (persistentData.contains(AMMO_MULTIPLIER, Tag.TAG_ANY_NUMERIC)) {
-          multiplier *= persistentData.getFloat(AMMO_MULTIPLIER);
-        }
-        if (persistentData.contains(BOW_MULTIPLIER, Tag.TAG_ANY_NUMERIC)) {
-          multiplier *= persistentData.getFloat(BOW_MULTIPLIER);
-        }
+        float multiplier = projectile.getData(TinkerData.BOW_POWER_MULTIPLIER) * projectile.getData(TinkerData.AMMO_POWER_MULTIPLIER);
         if (projectile instanceof AbstractArrow arrow) {
           arrow.setBaseDamage(formula.apply(modifiers, modifier, projectile, hit, attacker, target, arrow.getBaseDamage(), multiplier));
         } else if (projectile instanceof ProjectileWithPower withPower) {

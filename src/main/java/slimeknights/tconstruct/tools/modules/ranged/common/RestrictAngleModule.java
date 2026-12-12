@@ -1,4 +1,4 @@
-package slimeknights.tconstruct.tools.modules.ranged;
+package slimeknights.tconstruct.tools.modules.ranged.common;
 
 
 import net.minecraft.resources.ResourceLocation;
@@ -11,6 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import slimeknights.mantle.data.loadable.record.SingletonLoader;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileShootModifierHook;
@@ -18,15 +19,14 @@ import slimeknights.tconstruct.library.modifiers.hook.special.sling.SlingAngleMo
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 import java.util.List;
 
 /**
  * Modifier to restrict a projectile angle, used also by an event for knockback angle.
- * TODO 1.21: move to {@link slimeknights.tconstruct.tools.modules.ranged.common}
  */
 public enum RestrictAngleModule implements ModifierModule, ProjectileShootModifierHook, SlingAngleModifierHook {
   INSTANCE;
@@ -48,8 +48,8 @@ public enum RestrictAngleModule implements ModifierModule, ProjectileShootModifi
   @Override
   public void onProjectileShoot(ToolStackView tool, ModifierEntry modifier, @Nullable LivingEntity shooter, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, boolean primary) {
     // store the level in persistent data, so we can have this module add from multiple sources
-    int level = persistentData.getInt(TOTAL_LEVEL) + modifier.intEffectiveLevel();
-    persistentData.putInt(TOTAL_LEVEL, level);
+    int level = projectile.getData(TinkerData.RESTRICT_ANGLE_LEVEL) + modifier.intEffectiveLevel();
+    projectile.setData(TinkerData.RESTRICT_ANGLE_LEVEL, level);
     clampDirection(projectile.getDeltaMovement(), level, projectile);
   }
 

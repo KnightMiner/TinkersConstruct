@@ -1,7 +1,6 @@
 package slimeknights.tconstruct.tools.logic;
 
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -14,13 +13,11 @@ import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.library.TinkerAttributes;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
+import slimeknights.tconstruct.library.TinkerData;
 
 /** Logic to run the double jump attribute */
 @EventBusSubscriber(modid = TConstruct.MOD_ID)
 public class DoubleJumpHandler {
-  private static final ResourceLocation JUMPS = TConstruct.getResource("jumps");
-
   private DoubleJumpHandler() {}
 
   /** Event handler to reset the number of times we have jumped in mid-air */
@@ -28,14 +25,14 @@ public class DoubleJumpHandler {
   static void onJump(LivingJumpEvent event) {
     LivingEntity living = event.getEntity();
     if (living.onGround() || (living.verticalCollision && !living.verticalCollisionBelow && living.getAttributeValue(Attributes.GRAVITY) < 0)) {
-      ModDataNBT.get(living).remove(JUMPS);
+      living.removeData(TinkerData.JUMPS);
     }
   }
 
   /** Event handler to reset the number of times we have jumped in mid air */
   @SubscribeEvent
   static void onLand(LivingFallEvent event) {
-    ModDataNBT.get(event.getEntity()).remove(JUMPS);
+    event.getEntity().removeData(TinkerData.JUMPS);
   }
 
   /**
@@ -50,8 +47,7 @@ public class DoubleJumpHandler {
       int extraJumps = Mth.floor(entity.getAttributeValue(TinkerAttributes.JUMP_COUNT)) - 1;
       if (extraJumps > 0) {
         // check that we can take more jumps
-        ModDataNBT data = ModDataNBT.get(entity);
-        int jumps = data.getInt(JUMPS);
+        int jumps = entity.getData(TinkerData.JUMPS);
         if (jumps < extraJumps) {
           // actually jump, this method is nice enough to work in air
           entity.jumpFromGround();
@@ -60,7 +56,7 @@ public class DoubleJumpHandler {
             entity.getCommandSenderWorld().addParticle(ParticleTypes.HAPPY_VILLAGER, entity.getX() - 0.25f + random.nextFloat() * 0.5f, entity.getY(), entity.getZ() - 0.25f + random.nextFloat() * 0.5f, 0, 0, 0);
           }
           entity.playSound(Sounds.EXTRA_JUMP.getSound(), 0.5f, 0.5f);
-          data.putInt(JUMPS, jumps + 1);
+          entity.setData(TinkerData.JUMPS, jumps + 1);
           return true;
         }
       }

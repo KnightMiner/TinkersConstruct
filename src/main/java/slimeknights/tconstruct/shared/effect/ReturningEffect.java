@@ -1,9 +1,7 @@
 package slimeknights.tconstruct.shared.effect;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -11,8 +9,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.events.teleport.ReturningTeleportEvent;
-import slimeknights.tconstruct.library.tools.nbt.ModDataNBT;
 import slimeknights.tconstruct.library.utils.TeleportHelper;
 
 public class ReturningEffect extends MobEffect {
@@ -27,10 +25,7 @@ public class ReturningEffect extends MobEffect {
     // store entity's current position when the effect is added
     LivingEntity entity = event.getEntity();
     if (!entity.level().isClientSide() && event.getOldEffectInstance() == null && event.getEffectInstance().getEffect().value() == this) {
-      ModDataNBT data = ModDataNBT.get(entity);
-      CompoundTag pos = NbtUtils.writeBlockPos(entity.blockPosition());
-      pos.putString("dimension", entity.level().dimension().location().toString());
-      data.put(KEY, pos);
+      entity.setData(TinkerData.RETURNING_TARGET, new GlobalPos(entity.level().dimension(), entity.blockPosition()));
     }
   }
 
@@ -41,17 +36,12 @@ public class ReturningEffect extends MobEffect {
 
   @Override
   public boolean applyEffectTick(LivingEntity living, int amplifier) {
-    ModDataNBT data = ModDataNBT.get(living);
-    if (data.contains(KEY, Tag.TAG_COMPOUND)) {
-      CompoundTag tag = data.getCompound(KEY);
-      ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
-      // no teleporting if you switched dimensions
-      // TODO: look into cross dimensional teleport, its doable with entity#teleportTo
-      if (dimension != null && dimension.equals(living.level().dimension().location())) {
-        BlockPos pos = NbtUtils.readBlockPos(tag);
-        TeleportHelper.tryTeleport(new ReturningTeleportEvent(living, pos.getX(), pos.getY(), pos.getZ()));
-      }
+    GlobalPos target = living.getExistingDataOrNull(TinkerData.RETURNING_TARGET);
+    if (target != null && target.dimension().equals(living.level().dimension())) {
+      BlockPos pos = target.pos();
+      TeleportHelper.tryTeleport(new ReturningTeleportEvent(living, pos.getX(), pos.getY(), pos.getZ()));
     }
+    living.removeData(TinkerData.RETURNING_TARGET);
     return true;
   }
 }

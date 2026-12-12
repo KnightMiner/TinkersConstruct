@@ -266,6 +266,11 @@ public class ModifiableBowItem extends ModifiableLauncherItem {
           arrow.setCritArrow(true);
         }
 
+        // mark the arrow if it's not the primary for the sake of modifiers using limited resources
+        if (arrowIndex != primaryIndex) {
+          arrow.setData(TinkerData.PRIMARY_ARROW, false);
+        }
+
         // vanilla arrows have a base damage of 2, cancel that out then add in our base damage to account for custom arrows with higher base damage
         // calculate it just once as all four arrows are the same item, they should have the same damage
         float baseArrowDamage = (float)(arrow.getBaseDamage() - 2 + tool.getStats().get(ToolStats.PROJECTILE_DAMAGE));

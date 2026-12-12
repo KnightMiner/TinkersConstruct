@@ -254,6 +254,11 @@ public class ModifiableCrossbowItem extends ModifiableLauncherItem {
           }
         }
 
+        // mark the arrow if it's not the primary for the sake of modifiers using limited resources
+        if (arrowIndex != primaryIndex) {
+          projectile.setData(TinkerData.PRIMARY_ARROW, false);
+        }
+
         // TODO: can we get piglins/illagers to use our crossbow?
 
         // setup projectile

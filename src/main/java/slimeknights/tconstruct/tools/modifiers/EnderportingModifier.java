@@ -1,7 +1,6 @@
 package slimeknights.tconstruct.tools.modifiers;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -16,8 +15,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.events.teleport.ModifierTeleportEvent;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
@@ -43,8 +42,6 @@ import slimeknights.tconstruct.library.utils.TeleportHelper;
 import javax.annotation.Nullable;
 
 public class EnderportingModifier extends NoLevelsModifier implements PlantHarvestModifierHook, ProjectileHitModifierHook, ProjectileShootModifierHook, BlockHarvestModifierHook, MeleeHitModifierHook, MonsterMeleeHitModifierHook.RedirectAfter, ProjectileFuseModifierHook {
-  private static final ResourceLocation SECONDARY_ARROW = TConstruct.getResource("enderporting_secondary");
-
   @Override
   protected void registerHooks(Builder hookBuilder) {
     super.registerHooks(hookBuilder);
@@ -123,14 +120,9 @@ public class EnderportingModifier extends NoLevelsModifier implements PlantHarve
     }
   }
 
-  /** Checks if the given projectile allows teleporting */
-  private static boolean canTeleport(ModDataNBT persistentData) {
-    return !persistentData.getBoolean(SECONDARY_ARROW);
-  }
-
   @Override
   public boolean unblockedProjectileHitEntity(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, EntityHitResult hit, @Nullable LivingEntity attacker, @Nullable LivingEntity target) {
-    if (attacker != null && attacker != target && canTeleport(persistentData)) {
+    if (attacker != null && attacker != target && projectile.getData(TinkerData.PRIMARY_ARROW)) {
       Entity hitEntity = hit.getEntity();
       Vec3 oldPosition = attacker.position();
       if (attacker.level() == projectile.level() && tryTeleport(modifier, attacker, hitEntity.getX(), hitEntity.getY(), hitEntity.getZ()) && target != null) {
@@ -144,7 +136,7 @@ public class EnderportingModifier extends NoLevelsModifier implements PlantHarve
 
   @Override
   public boolean onProjectileHitBlock(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, Projectile projectile, BlockHitResult hit, @Nullable LivingEntity attacker) {
-    if (attacker != null && canTeleport(persistentData)) {
+    if (attacker != null && projectile.getData(TinkerData.PRIMARY_ARROW)) {
       BlockPos target = hit.getBlockPos().relative(hit.getDirection());
       // attempt the teleport, if successful and the projectile is not reusable then discard it
       if (attacker.level() == projectile.level() && tryTeleport(modifier, attacker, target.getX() + 0.5f, target.getY(), target.getZ() + 0.5f)) {
@@ -157,7 +149,7 @@ public class EnderportingModifier extends NoLevelsModifier implements PlantHarve
 
   @Override
   public void onProjectileFuseFinish(ModifierEntries modifiers, ModDataNBT persistentData, ModifierEntry modifier, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow) {
-    if (canTeleport(persistentData) && projectile.getOwner() instanceof LivingEntity attacker) {
+    if (projectile.getData(TinkerData.PRIMARY_ARROW) && projectile.getOwner() instanceof LivingEntity attacker) {
       // no need to discard, fuse did that for us
       if (attacker.level() == projectile.level()) {
         // teleport to the expired projectile
@@ -173,8 +165,6 @@ public class EnderportingModifier extends NoLevelsModifier implements PlantHarve
   public void onProjectileShoot(ToolStackView tool, ModifierEntry modifier, @Nullable LivingEntity shooter, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, ModDataNBT persistentData, boolean primary) {
     if (primary) {
       ToolDamageUtil.damageLauncher(tool, 10, shooter, projectile, modifier.id());
-    } else {
-      persistentData.putBoolean(SECONDARY_ARROW, true);
     }
   }
 }

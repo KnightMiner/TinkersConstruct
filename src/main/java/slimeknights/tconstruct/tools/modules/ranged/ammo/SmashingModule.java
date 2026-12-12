@@ -2,7 +2,6 @@ package slimeknights.tconstruct.tools.modules.ranged.ammo;
 
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -61,7 +60,6 @@ public enum SmashingModule implements ModifierModule, FluidModifierHook, Project
   INSTANCE;
 
   /** Projectile boolean marking that a fluid effect happened */
-  private static final ResourceLocation KEY_USED = TConstruct.getResource("smashing_used");
   private static final String FORMAT = TConstruct.makeTranslationKey("modifier", "smashing.format");
   private static final Component EMPTY_TO_SWAP = TConstruct.makeTranslation("modifier", "smashing.empty_to_swap");
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<SmashingModule>defaultHooks(ToolFluidCapability.HOOK, ModifierHooks.PROJECTILE_LAUNCH, ModifierHooks.PROJECTILE_SHOT, ModifierHooks.PROJECTILE_HIT, ModifierHooks.PROJECTILE_FUSE, ModifierHooks.VOLATILE_DATA, ModifierHooks.VALIDATE, ModifierHooks.REMOVE, ModifierHooks.DISPLAY_NAME, ModifierHooks.TOOLTIP);
@@ -285,7 +283,7 @@ public enum SmashingModule implements ModifierModule, FluidModifierHook, Project
           // does not need to check if we exceeded our piercing count; the arrow will deal with removing in that case
           if (projectile instanceof Arrow arrow && arrow.getPierceLevel() > 0) {
             // mark as used to prevent it from dropping later
-            persistentData.putBoolean(KEY_USED, true);
+            projectile.setData(TinkerData.SMASHING_USED, true);
           } else {
             projectile.playSound(SoundEvents.SPLASH_POTION_BREAK);
             projectile.discard();
@@ -328,7 +326,7 @@ public enum SmashingModule implements ModifierModule, FluidModifierHook, Project
       }
     }
     // if the arrow is stopping, discard it to prevent a fluid dupe
-    if (used || persistentData.getBoolean(KEY_USED)) {
+    if (used || projectile.getData(TinkerData.SMASHING_USED)) {
       projectile.playSound(SoundEvents.SPLASH_POTION_BREAK);
       projectile.discard();
     }
@@ -364,7 +362,7 @@ public enum SmashingModule implements ModifierModule, FluidModifierHook, Project
       }
     }
     // if the arrow is stopping, discard it to prevent a fluid dupe
-    if (used || persistentData.getBoolean(KEY_USED)) {
+    if (used || projectile.getData(TinkerData.SMASHING_USED)) {
       projectile.playSound(SoundEvents.SPLASH_POTION_BREAK);
       projectile.discard(); // ensure discarded, smashing overrides reusable
     }

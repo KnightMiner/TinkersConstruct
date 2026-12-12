@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntImmutableList;
 import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.TextColor;
@@ -35,6 +36,7 @@ import slimeknights.tconstruct.library.materials.MaterialVariant;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
+import slimeknights.tconstruct.library.modifiers.modules.combat.ConditionalPowerModule;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableString;
 import slimeknights.tconstruct.library.recipe.worktable.ModifierSetWorktableRecipe;
 import slimeknights.tconstruct.library.tools.SlotType;
@@ -53,6 +55,9 @@ import slimeknights.tconstruct.tools.modules.durability.OverburnModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.BulkQuiverModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.TrickQuiverModule;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 /** Handles registration of data components and data attachments added by Tinkers. */
@@ -77,16 +82,34 @@ public class TinkerData {
   public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(e -> ItemStack.EMPTY));
   /** Stores the last slot used to attack, to ensure looting runs from the proper slot. See {@link slimeknights.tconstruct.library.tools.helper.ModifierUtil#getLootingSlot(LivingEntity)}. */
   public static final DeferredAttachment<EquipmentSlot> LOOTING_SLOT = ATTACHMENTS.registerType("looting_slot", () -> AttachmentType.builder(e -> EquipmentSlot.MAINHAND));
+  /** Stores the position for returning to warp to */
+  public static final DeferredAttachment<GlobalPos> RETURNING_TARGET = ATTACHMENTS.registerType("returning_target", () -> AttachmentType.<GlobalPos>builder(e -> {
+    throw new UnsupportedOperationException("Returning target does not support #getData. Use #getExistingDataOrNull");
+  }).serialize(GlobalPos.CODEC).sync(GlobalPos.STREAM_CODEC));
+  /** Used in {@link slimeknights.tconstruct.tools.logic.DoubleJumpHandler} to keep track of how many times the player jumped in midair. */
+  public static final DeferredAttachment<Integer> JUMPS = ATTACHMENTS.registerType("jumps", () -> AttachmentType.builder(e -> 0).serialize(ExtraCodecs.POSITIVE_INT).sync(ByteBufCodecs.VAR_INT));
 
   // projectile data
   /** Stores the current potion on a projectile, typically from arrows. Mirrors {@link DataComponents#POTION_CONTENTS} */
   public static final DeferredAttachment<PotionContents> PROJECTILE_POTION = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(e -> PotionContents.EMPTY).serialize(PotionContents.CODEC).sync(PotionContents.STREAM_CODEC));
   /** Stores the current fluid on a projectile as added by modifiers, used in {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule}. Note {@link slimeknights.tconstruct.fluids.entity.FluidEffectProjectile} uses its own internal field instead */
   public static final DeferredAttachment<FluidStack> PROJECTILE_FLUID = ATTACHMENTS.registerType("projectile_potion", () -> AttachmentType.builder(e -> FluidStack.EMPTY).serialize(FluidStack.OPTIONAL_CODEC).sync(FluidStack.OPTIONAL_STREAM_CODEC));
+  /** Used in {@link ConditionalPowerModule} to store the power multiplier from the ammo stack. */
+  public static final DeferredAttachment<Float> AMMO_POWER_MULTIPLIER = ATTACHMENTS.registerType("ammo_power_multiplier", () -> AttachmentType.builder(e -> 1f).serialize(Codec.FLOAT).sync(ByteBufCodecs.FLOAT));
+  /** Used in {@link ConditionalPowerModule} to store the power multiplier from the bow stack. */
+  public static final DeferredAttachment<Float> BOW_POWER_MULTIPLIER = ATTACHMENTS.registerType("bow_power_multiplier", () -> AttachmentType.builder(e -> 1f).serialize(Codec.FLOAT).sync(ByteBufCodecs.FLOAT));
+  /** Used by {@link ConditionalPowerModule} to track which modifiers have already applied their power, to prevent power from increasing multiple times. */
+  public static final DeferredAttachment<Set<ModifierId>> COMPUTED_POWER = ATTACHMENTS.registerType("computed_power", () -> AttachmentType.<Set<ModifierId>>builder(e -> new HashSet<>()).serialize(Codec.list(ModifierId.CODEC).xmap(HashSet::new, List::copyOf)).sync(ByteBufCodecs.collection(HashSet::new, ModifierId.STREAM_CODEC)));
+  /** If true, the projectile is the main arrow launched at the crosshair rather than a mutlishot arrow. Used to condition some behaviors such as {@link slimeknights.tconstruct.tools.modifiers.EnderportingModifier} to prevent them triggering multiple times. */
+  public static final DeferredAttachment<Boolean> PRIMARY_ARROW = ATTACHMENTS.registerType("primary_arrow", () -> AttachmentType.builder(e -> true).serialize(Codec.BOOL).sync(ByteBufCodecs.BOOL));
   /** Multiplier for experience on an entity death. Set on projectiles by {@link slimeknights.tconstruct.tools.modules.combat.ProjectileExperienceModule}, and copied to entities on death. */
   public static final DeferredAttachment<Float> EXPERIENCE_MULTIPLIER = ATTACHMENTS.registerType("experience_multiplier", () -> AttachmentType.builder(e -> 1f).serialize(ExtraCodecs.POSITIVE_FLOAT).sync(ByteBufCodecs.FLOAT));
   /** Used in {@link slimeknights.tconstruct.tools.modules.ranged.common.ProjectileBounceModule} to keep track of how many times a projectile has bounced so far. */
   public static final DeferredAttachment<Integer> PROJECTILE_BOUNCES = ATTACHMENTS.registerType("projectile_bounces", () -> AttachmentType.builder(e -> 0).serialize(ExtraCodecs.POSITIVE_INT).sync(ByteBufCodecs.VAR_INT));
+  /** Used in {@link slimeknights.tconstruct.tools.modules.ranged.common.RestrictAngleModule} to keep track of the total level between all usages of the module. Not persisted as its only used during projectile launch. */
+  public static final DeferredAttachment<Integer> RESTRICT_ANGLE_LEVEL = ATTACHMENTS.registerType("restrict_angle_level", () -> AttachmentType.builder(e -> 0));
+  /** Used in {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule} to track if any fluid was consumed so we know to break the arrow. */
+  public static final DeferredAttachment<Boolean> SMASHING_USED = ATTACHMENTS.registerType("smashing_used", () -> AttachmentType.builder(e -> false).serialize(Codec.BOOL).sync(ByteBufCodecs.BOOL));
 
 
   /* Storage */

@@ -256,7 +256,6 @@ import slimeknights.tconstruct.tools.modules.interaction.ThrowingModule;
 import slimeknights.tconstruct.tools.modules.interaction.sling.SlingKnockbackModule;
 import slimeknights.tconstruct.tools.modules.interaction.sling.SlingLeapModule;
 import slimeknights.tconstruct.tools.modules.interaction.sling.SlingTeleportModule;
-import slimeknights.tconstruct.tools.modules.ranged.RestrictAngleModule;
 import slimeknights.tconstruct.tools.modules.ranged.ammo.ProjectileFuseModule;
 import slimeknights.tconstruct.tools.modules.ranged.ammo.ProjectileGravityModule;
 import slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule;
@@ -269,6 +268,7 @@ import slimeknights.tconstruct.tools.modules.ranged.common.ProjectileAttractMobs
 import slimeknights.tconstruct.tools.modules.ranged.common.ProjectileBounceModule;
 import slimeknights.tconstruct.tools.modules.ranged.common.ProjectilePlaceGlowModule;
 import slimeknights.tconstruct.tools.modules.ranged.common.PunchModule;
+import slimeknights.tconstruct.tools.modules.ranged.common.RestrictAngleModule;
 import slimeknights.tconstruct.tools.modules.ranged.common.ReversePunchModule;
 
 import java.util.concurrent.CompletableFuture;
