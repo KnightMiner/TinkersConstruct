@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.modules.armor;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -17,13 +18,11 @@ import slimeknights.tconstruct.library.json.predicate.EntityTargetPredicate;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.modules.technical.SlotInChargeModule;
-import slimeknights.tconstruct.library.modifiers.modules.technical.SlotInChargeModule.SlotInCharge;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition;
 import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition.ConditionalModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.module.ModuleHookMap;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.TinkerDataKey;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
@@ -33,11 +32,10 @@ import slimeknights.tconstruct.library.utils.Util;
 import java.util.List;
 
 /** Module implementing springy */
-public record KnockbackCounterModule(TinkerDataKey<SlotInCharge> slotInCharge, LevelingValue chance, LevelingValue flat, LevelingValue random, int durabilityUsage, IJsonPredicate<LivingEntity> defender, EntityTargetPredicate attacker, ModifierCondition<ToolStackView> condition) implements CounterModule, ConditionalModule<ToolStackView> {
+public record KnockbackCounterModule(ResourceLocation key, LevelingValue chance, LevelingValue flat, LevelingValue random, int durabilityUsage, IJsonPredicate<LivingEntity> defender, EntityTargetPredicate attacker, ModifierCondition<ToolStackView> condition) implements CounterModule, ConditionalModule<ToolStackView> {
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<KnockbackCounterModule>defaultHooks(ModifierHooks.ON_ATTACKED);
   public static final RecordLoadable<KnockbackCounterModule> LOADER = RecordLoadable.create(
-    ContextKey.ID.mappedField((id, error) -> TinkerDataKey.of(id)),
-    CounterModule.CHANCE_FIELD,
+    ContextKey.ID.requiredField(), CounterModule.CHANCE_FIELD,
     LevelingValue.LOADABLE.defaultField("flat_knockback", LevelingValue.ZERO, KnockbackCounterModule::flat),
     LevelingValue.LOADABLE.defaultField("random_knockback", LevelingValue.ZERO, KnockbackCounterModule::random),
     CounterModule.DURABILITY_FIELD, CounterModule.DEFENDER_FIELD, CounterModule.ATTACKER_FIELD,
@@ -51,7 +49,7 @@ public record KnockbackCounterModule(TinkerDataKey<SlotInCharge> slotInCharge, L
   /** Creates a new builder instance */
   public static CounterModule.Builder<KnockbackCounterModule> builder() {
     return new CounterModule.Builder<>((chance, flat, random, durabilityUsage, defender, attacker,condition)
-      -> new KnockbackCounterModule(TConstruct.createKey("dummy"), chance, flat, random, durabilityUsage, defender, attacker, condition));
+      -> new KnockbackCounterModule(TConstruct.getResource("dummy"), chance, flat, random, durabilityUsage, defender, attacker, condition));
   }
 
   // TODO 1.21: remove flat in favor of this
@@ -72,7 +70,7 @@ public record KnockbackCounterModule(TinkerDataKey<SlotInCharge> slotInCharge, L
 
   @Override
   public void addModules(ModuleHookMap.Builder builder) {
-    builder.addModule(new SlotInChargeModule(slotInCharge));
+    builder.addModule(new SlotInChargeModule(key));
   }
 
   @Deprecated
@@ -85,7 +83,7 @@ public record KnockbackCounterModule(TinkerDataKey<SlotInCharge> slotInCharge, L
     // direct damage on the server against a living entity
     // only run once across all pieces, as we want a max effect and knockback doesn't naturally max
     LivingEntity defender = context.getEntity();
-    if (isDirectDamage && !defender.level().isClientSide && condition.matches(tool, modifier) && this.defender.matches(defender) && source.getEntity() instanceof LivingEntity attacker && this.attacker.matches(attacker) && SlotInChargeModule.isInCharge(context.getTinkerData(), slotInCharge, slotType)) {
+    if (isDirectDamage && !defender.level().isClientSide && condition.matches(tool, modifier) && this.defender.matches(defender) && source.getEntity() instanceof LivingEntity attacker && this.attacker.matches(attacker) && SlotInChargeModule.isInCharge(context.getEntity(), key, slotType)) {
       // figure out which slot is blocking, it gets its effect doubled
       EquipmentSlot blockingSlot = null;
       if (defender.isUsingItem()) {

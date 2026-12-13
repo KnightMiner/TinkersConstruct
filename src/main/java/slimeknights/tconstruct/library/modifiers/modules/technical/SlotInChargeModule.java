@@ -1,20 +1,19 @@
 package slimeknights.tconstruct.library.modifiers.modules.technical;
 
 import lombok.Getter;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlot.Type;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.common.util.LazyOptional;
-import slimeknights.mantle.util.LogicHelper;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModifierHook;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.TinkerDataKey;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
@@ -25,11 +24,11 @@ import java.util.List;
 import java.util.function.Function;
 
 /** Module for keeping track of a single slot to run all logic for the modifier */
-public record SlotInChargeModule(TinkerDataKey<SlotInCharge> key, @Nullable TagKey<Item> heldTag) implements HookProvider, EquipmentChangeModifierHook {
+public record SlotInChargeModule(ResourceLocation key, @Nullable TagKey<Item> heldTag) implements HookProvider, EquipmentChangeModifierHook {
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<SlotInChargeModule>defaultHooks(ModifierHooks.EQUIPMENT_CHANGE);
-  private static final Function<TinkerDataKey<?>,SlotInCharge> CONSTRUCTOR = key -> new SlotInCharge();
+  private static final Function<ResourceLocation, SlotInCharge> CONSTRUCTOR = key -> new SlotInCharge();
 
-  public SlotInChargeModule(TinkerDataKey<SlotInCharge> key) {
+  public SlotInChargeModule(ResourceLocation key) {
     this(key, TinkerTags.Items.HELD);
   }
 
@@ -43,12 +42,10 @@ public record SlotInChargeModule(TinkerDataKey<SlotInCharge> key, @Nullable TagK
     // remove slot in charge if that is us
     EquipmentSlot slot = context.getChangedSlot();
     if (toolValid(tool, slot, context)) {
-      context.getTinkerData().ifPresent(data -> {
-        SlotInCharge slotInCharge = data.get(key);
-        if (slotInCharge != null) {
-          slotInCharge.removeSlot(slot);
-        }
-      });
+      SlotInCharge slotInCharge = context.getEntity().getData(TinkerData.SLOT_IN_CHARGE).get(key);
+      if (slotInCharge != null) {
+        slotInCharge.removeSlot(slot);
+      }
     }
   }
 
@@ -56,7 +53,7 @@ public record SlotInChargeModule(TinkerDataKey<SlotInCharge> key, @Nullable TagK
   public void onEquip(ToolStackView tool, ModifierEntry modifier, EquipmentChangeContext context) {
     EquipmentSlot slot = context.getChangedSlot();
     if (toolValid(tool, slot, context)) {
-      context.getTinkerData().ifPresent(data -> data.computeIfAbsent(key, CONSTRUCTOR).addSlot(slot, modifier.getLevel()));
+      context.getEntity().getData(TinkerData.SLOT_IN_CHARGE).computeIfAbsent(key, CONSTRUCTOR).addSlot(slot, modifier.getLevel());
     }
   }
 
@@ -66,23 +63,15 @@ public record SlotInChargeModule(TinkerDataKey<SlotInCharge> key, @Nullable TagK
   }
 
   /** Checks if the given slot is in charge */
-  public static boolean isInCharge(LazyOptional<TinkerDataCapability.Holder> capability, TinkerDataKey<SlotInCharge> key, EquipmentSlot slot) {
-    TinkerDataCapability.Holder data = LogicHelper.orElseNull(capability);
-    if (data != null) {
-      SlotInCharge inCharge = data.get(key);
-      return inCharge != null && inCharge.inCharge == slot;
-    }
-    return false;
+  public static boolean isInCharge(LivingEntity entity, ResourceLocation key, EquipmentSlot slot) {
+    SlotInCharge inCharge = entity.getData(TinkerData.SLOT_IN_CHARGE).get(key);
+    return inCharge != null && inCharge.inCharge == slot;
   }
 
   /** Gets the total level if the passed slot is in charge. */
-  public static int getLevel(LazyOptional<TinkerDataCapability.Holder> capability, TinkerDataKey<SlotInCharge> key, EquipmentSlot slot) {
-    TinkerDataCapability.Holder data = LogicHelper.orElseNull(capability);
-    if (data != null) {
-      SlotInCharge inCharge = data.get(key);
-      return inCharge != null && inCharge.inCharge == slot ? inCharge.totalLevel : 0;
-    }
-    return 0;
+  public static int getLevel(LivingEntity entity, ResourceLocation key, EquipmentSlot slot) {
+    SlotInCharge inCharge = entity.getData(TinkerData.SLOT_IN_CHARGE).get(key);
+    return inCharge != null && inCharge.inCharge == slot ? inCharge.totalLevel : 0;
   }
 
   /** Tracker to determine which slot should be in charge */

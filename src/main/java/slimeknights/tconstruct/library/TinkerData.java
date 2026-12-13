@@ -45,6 +45,7 @@ import slimeknights.tconstruct.library.modifiers.data.FloatMultiplier;
 import slimeknights.tconstruct.library.modifiers.data.ModifierMaxLevel;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.combat.ConditionalPowerModule;
+import slimeknights.tconstruct.library.modifiers.modules.technical.SlotInChargeModule;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableString;
 import slimeknights.tconstruct.library.recipe.worktable.ModifierSetWorktableRecipe;
 import slimeknights.tconstruct.library.tools.SlotType;
@@ -100,6 +101,9 @@ public class TinkerData {
   // armor data
   /** Caches of max levels for modifiers. Not persistent, updated using {@link slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModifierHook}. */
   public static final DeferredAttachment<Map<ResourceLocation,ModifierMaxLevel>> MODIFIER_MAX_LEVEL = ATTACHMENTS.registerType("modifier_max_level", () -> AttachmentType.builder(e -> new HashMap<>()));
+  /** Cache of max levels combined with a slot to handle running modifier hook for all equipment slot. See {@link slimeknights.tconstruct.library.modifiers.modules.technical.SlotInChargeModule}. */
+  @Internal
+  public static final DeferredAttachment<Map<ResourceLocation,SlotInChargeModule.SlotInCharge>> SLOT_IN_CHARGE = ATTACHMENTS.registerType("slot_in_charge", () -> AttachmentType.builder(e -> new HashMap<>()));
   /** Current mob effects with immunity from {@link slimeknights.tconstruct.library.modifiers.modules.armor.EffectImmunityModule}. Count in set determines max level to cancel. */
   public static final DeferredAttachment<Multiset<Holder<MobEffect>>> EFFECT_IMMUNITY = ATTACHMENTS.registerType("effect_immunity", () -> AttachmentType.builder(e -> HashMultiset.create()));
   /** Mob type disguise from {@link slimeknights.tconstruct.library.modifiers.modules.armor.MobDisguiseModule}. Count in set determines visibility distance multiplier. */
