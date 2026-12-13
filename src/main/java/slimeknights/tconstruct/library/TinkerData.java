@@ -85,10 +85,13 @@ public class TinkerData {
   }
 
   /** Handles syncing the entity list for piggybackpacks */
+  @Internal
   public static final DeferredAttachment<PiggybackHandler> PIGGYBACK_HANDLER = ATTACHMENTS.registerType("piggyback_handler", () -> AttachmentType.builder(PiggybackHandler::new));
-  /** Stores the last slot used to attack, to ensure looting runs from the proper slot. See {@link slimeknights.tconstruct.library.tools.helper.ModifierUtil#getLootingSlot(LivingEntity)}. */
+  /** Stores the last slot used to attack, to ensure looting runs from the proper slot. See {@link slimeknights.tconstruct.library.tools.helper.ModifierUtil#getLootingSlot(LivingEntity)} to access. */
+  @Internal
   public static final DeferredAttachment<EquipmentSlot> LOOTING_SLOT = ATTACHMENTS.registerType("looting_slot", () -> AttachmentType.builder(e -> EquipmentSlot.MAINHAND));
   /** Stores the position for returning to warp to */
+  @Internal
   public static final DeferredAttachment<GlobalPos> RETURNING_TARGET = ATTACHMENTS.registerType("returning_target", () -> AttachmentType.<GlobalPos>builder(e -> {
     throw new UnsupportedOperationException("Returning target does not support #getData. Use #getExistingDataOrNull");
   }).serialize(GlobalPos.CODEC).sync(GlobalPos.STREAM_CODEC));
@@ -112,8 +115,10 @@ public class TinkerData {
   /** FOV modifier that only applies when not disabled in the settings menu */
   public static final DeferredAttachment<FloatMultiplier> SCALED_FOV_MODIFIER = ATTACHMENTS.registerType("scaled_fov_modifier", () -> AttachmentType.builder(e -> new FloatMultiplier()));
   /** Stores the current minimap from {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule} on a player for quick access in the renderer. */
+  @Internal
   public static final DeferredAttachment<ItemStack> CURRENT_MINIMAP = ATTACHMENTS.registerType("current_minimap", () -> AttachmentType.builder(e -> ItemStack.EMPTY));
   /** Used in {@link slimeknights.tconstruct.tools.logic.DoubleJumpHandler} to keep track of how many times the player jumped in midair. */
+  @Internal
   public static final DeferredAttachment<Integer> JUMPS = ATTACHMENTS.registerType("jumps", () -> AttachmentType.builder(e -> 0).serialize(ExtraCodecs.POSITIVE_INT).sync(ByteBufCodecs.VAR_INT));
 
   // projectile data
@@ -136,8 +141,10 @@ public class TinkerData {
   /** Used in {@link slimeknights.tconstruct.tools.modules.ranged.common.ProjectileBounceModule} to keep track of how many times a projectile has bounced so far. */
   public static final DeferredAttachment<Integer> PROJECTILE_BOUNCES = ATTACHMENTS.registerType("projectile_bounces", () -> AttachmentType.builder(e -> 0).serialize(ExtraCodecs.POSITIVE_INT).sync(ByteBufCodecs.VAR_INT));
   /** Used in {@link slimeknights.tconstruct.tools.modules.ranged.common.RestrictAngleModule} to keep track of the total level between all usages of the module. Not persisted as its only used during projectile launch. */
+  @Internal
   public static final DeferredAttachment<Integer> RESTRICT_ANGLE_LEVEL = ATTACHMENTS.registerType("restrict_angle_level", () -> AttachmentType.builder(e -> 0));
   /** Used in {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule} to track if any fluid was consumed so we know to break the arrow. */
+  @Internal
   public static final DeferredAttachment<Boolean> SMASHING_USED = ATTACHMENTS.registerType("smashing_used", () -> AttachmentType.builder(e -> false).serialize(Codec.BOOL).sync(ByteBufCodecs.BOOL));
 
 
@@ -166,6 +173,7 @@ public class TinkerData {
 
   /* Tool */
   /** Marker used by {@link slimeknights.tconstruct.library.tools.stack.ToolStack} to indicate the tool is actively rebuilding. Suppresses some behaviors such as component verification. */
+  @Internal
   public static final DeferredDataComponent<Unit> TOOL_REBUILDING = DATA_COMPONENTS.registerTransient("tool_rebuilding", MantleStreamCodecs.UNIT);
   /** If true, the tool is currently broken and should not perform any actions that require durability. */
   public static final DeferredDataComponent<Unit> BROKEN = DATA_COMPONENTS.registerUnit("broken");
@@ -242,40 +250,55 @@ public class TinkerData {
 
   // modifier specific data
   /** Marker used by {@link slimeknights.tconstruct.library.modifiers.modules.behavior.InfinityModule} to inform bows that the ammo stack is infinite. */
+  @Internal
   public static final DeferredDataComponent<Unit> INFINITY = DATA_COMPONENTS.registerTransient("infinity", MantleStreamCodecs.UNIT);
   /** Marker used by {@link slimeknights.tconstruct.tools.modules.interaction.sling.SlingKnockbackModule} to mark that the melee attack is from the module */
   public static final DeferredDataComponent<Unit> SLING_KNOCKBACK = DATA_COMPONENTS.registerTransient("sling_knockback", MantleStreamCodecs.UNIT);
   /** Last fluid level for {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule} to prevent fluid dupes. */
+  @Internal
   public static final DeferredDataComponent<Float> SMASHING_VALIDATION = DATA_COMPONENTS.registerPersistent("smashing_validation", ExtraCodecs.POSITIVE_FLOAT, ByteBufCodecs.FLOAT);
  /** Keeps track of the source of ammo for ballista. */
+ @Internal
   public static final DeferredDataComponent<BallistaFilter> BALLISTA_FILTER = DATA_COMPONENTS.registerPersistent("ballista_filter", BallistaFilter.CODEC, BallistaFilter.STREAM_CODEC);
   /** Index of the selected slot in {@link slimeknights.tconstruct.tools.modules.armor.SleevesModule}. If unset, represents 0. If set to the max slot count, means disabled. */
+  @Internal
   public static final DeferredDataComponent<Integer> SLEEVES_SLOT = DATA_COMPONENTS.registerPersistent("sleeves_slot", ExtraCodecs.POSITIVE_INT, ByteBufCodecs.VAR_INT);
   /** Index of the selected slot in {@link slimeknights.tconstruct.tools.modules.armor.MinimapModule}. If unset, represents 0. If set to the max slot count, means disabled. */
+  @Internal
   public static final DeferredDataComponent<Integer> MINIMAP_SLOT = DATA_COMPONENTS.registerPersistent("sleeves_slot", ExtraCodecs.POSITIVE_INT, ByteBufCodecs.VAR_INT);
   /** Index of the selected slot in {@link TrickQuiverModule}. If unset, represents 0. If set to the max slot count, means disabled. */
+  @Internal
   public static final DeferredDataComponent<Integer> TRICK_QUIVER_SLOT = DATA_COMPONENTS.registerPersistent("trick_quiver_slot", ExtraCodecs.POSITIVE_INT, ByteBufCodecs.VAR_INT);
   /** Index of the last used slot in {@link BulkQuiverModule}. If unset, 0 will be used. */
+  @Internal
   public static final DeferredDataComponent<Integer> BULK_QUIVER_SLOT = DATA_COMPONENTS.registerTransient("bulk_quiver_slot", ByteBufCodecs.VAR_INT);
   /** Current fuel in {@link OverburnModule} */
+  @Internal
   public static final DeferredDataComponent<OverburnModule.FuelInfo> OVERBURN_FUEL = DATA_COMPONENTS.registerPersistent("overburn_fuel", OverburnModule.FuelInfo.CODEC, OverburnModule.FuelInfo.STREAM_CODEC);
   /** Time when {@link slimeknights.tconstruct.tools.modules.interaction.SpittingModule} is fully charged. */
+  @Internal
   public static final DeferredDataComponent<Integer> SPITTING_TIME = DATA_COMPONENTS.registerTransient("spitting_time", ByteBufCodecs.VAR_INT);
   /** Used by {@link slimeknights.tconstruct.tools.modules.interaction.SlurpingModule} to track charging time. On armor, keeps track of the time when the module is fully charged. On held tools, presence determines whether slurping is valid when not the main modifier. */
+  @Internal
   public static final DeferredDataComponent<Integer> SLURPING_TIME = DATA_COMPONENTS.registerTransient("spitting_time", ByteBufCodecs.VAR_INT);
   // cosmetic
   /** Like {@link DataComponents#DYED_COLOR}, but doesn't show in the tooltip. */
   public static final DeferredDataComponent<TextColor> DYE = DATA_COMPONENTS.registerPersistent("dye", TextColor.CODEC, ByteBufCodecs.VAR_INT.map(TextColor::fromRgb, TextColor::getValue));
   /** Same as {@link DataComponents#TRIM}, but not used by the vanilla armor model. Allows us more control over trim rendering including fallbacks. */
+  @Internal
   public static final DeferredDataComponent<ArmorTrim> TRIM = DATA_COMPONENTS.registerPersistent("trim", ArmorTrim.CODEC, ArmorTrim.STREAM_CODEC);
   /** Internal component used to hide the trim pattern from tooltips in {@link slimeknights.tconstruct.tools.recipe.ArmorTrimRecipe}. */
+  @Internal
   public static final DeferredDataComponent<Unit> HIDE_TRIM_PATTERN = DATA_COMPONENTS.registerTransient("hide_trim_pattern", MantleStreamCodecs.UNIT);
   // creative
   /** Modifier slots added through {@link slimeknights.tconstruct.tools.modifiers.creative.CreativeSlotModifier}. */
+  @Internal
   public static final DeferredDataComponent<ModifierSlots> CREATIVE_SLOTS = DATA_COMPONENTS.registerPersistent("creative_slots", ModifierSlots.CODEC, ModifierSlots.STREAM_CODEC);
   /** Stat bonuses added through {@link slimeknights.tconstruct.tools.modifiers.creative.StatOverrideModifier}. */
+  @Internal
   public static final DeferredDataComponent<StatValues> CREATIVE_STATS = DATA_COMPONENTS.registerPersistent("creative_stats", StatValues.CODEC, StatValues.STREAM_CODEC);
   /** Stat multipliers added through {@link slimeknights.tconstruct.tools.modifiers.creative.StatOverrideModifier}. */
+  @Internal
   public static final DeferredDataComponent<StatMultipliers> CREATIVE_MULTIPLIERS = DATA_COMPONENTS.registerPersistent("creative_multipliers", StatMultipliers.CODEC, StatMultipliers.STREAM_CODEC);
 
 
