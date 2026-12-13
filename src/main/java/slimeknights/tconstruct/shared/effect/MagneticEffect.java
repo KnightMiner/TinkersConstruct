@@ -29,7 +29,7 @@ public class MagneticEffect extends MobEffect {
   }
 
   /** Performs the magnetic effect. */
-  public static <T extends Entity> void applyVelocity(LivingEntity entity, int amplifier, Class<T> targetClass, int minRange, float speed, int maxPush) {
+  public static <T extends Entity> void applyVelocity(Entity entity, int amplifier, Class<T> targetClass, int minRange, float speed, int maxPush) {
     applyVelocity(entity.level(), entity.position(), amplifier, targetClass, minRange, speed, maxPush);
   }
 
@@ -65,7 +65,7 @@ public class MagneticEffect extends MobEffect {
   }
 
   /** Performs the magnetic effect */
-  public static void applyMagnet(LivingEntity entity, int amplifier) {
+  public static void applyMagnet(Entity entity, int amplifier) {
     applyVelocity(entity, amplifier, ItemEntity.class, 3, 0.05f, 100);
   }
 }

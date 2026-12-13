@@ -18,7 +18,7 @@ import java.util.function.Supplier;
 /** Variable that fetches a number from a projectile data attachment */
 public record AttachmentPowerVariable(Optional<AttachmentType<?>> attachment, float fallback) implements PowerVariable {
   public static final RecordLoadable<AttachmentPowerVariable> LOADER = RecordLoadable.create(
-    AttachmentTypeLoadable.ANY.requiredField("attachment", AttachmentPowerVariable::attachment),
+    AttachmentTypeLoadable.OPTIONAL.requiredField("attachment", AttachmentPowerVariable::attachment),
     FloatLoadable.ANY.requiredField("fallback", AttachmentPowerVariable::fallback),
     AttachmentPowerVariable::new);
 

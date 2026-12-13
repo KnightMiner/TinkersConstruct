@@ -47,13 +47,13 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent.ImpactResult;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingJumpEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingTickEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 import net.neoforged.neoforge.event.entity.living.LivingGetProjectileEvent;
 import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.eventbus.api.Event.Result;
 import slimeknights.mantle.registration.MantleData;
 import slimeknights.mantle.util.CombatHelper;
@@ -73,8 +73,6 @@ import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.entity.ReusableProjectile;
 import slimeknights.tconstruct.library.modifiers.hook.build.ConditionalStatModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
-import slimeknights.tconstruct.library.modifiers.modules.technical.ArmorLevelModule;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
@@ -95,15 +93,10 @@ import java.util.List;
 public class ModifierEvents {
   @SubscribeEvent
   static void onKnockback(LivingKnockBackEvent event) {
-    LivingEntity entity = event.getEntity();
-    // handle crystalstrike
-    TinkerDataCapability.Holder data = TinkerDataCapability.getData(entity);
-    if (data != null) {
-      // apply crystalbound bonus
-      int crystalbound = data.get(TinkerDataKeys.CRYSTALSTRIKE, 0);
-      if (crystalbound > 0) {
-        RestrictAngleModule.onKnockback(event, crystalbound);
-      }
+    // apply crystalbound bonus
+    int crystalbound = event.getEntity().getData(TinkerData.KNOCKBACK_ANGLE_RESTRICTION);
+    if (crystalbound > 0) {
+      RestrictAngleModule.onKnockback(event, crystalbound);
     }
   }
 
@@ -174,7 +167,7 @@ public class ModifierEvents {
     LivingEntity entity = event.getEntity();
     if (!entity.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY) && entity instanceof Player player && !(player instanceof FakePlayer)) {
       // start with the hotbar, must be soulbound or soul belt
-      boolean soulBelt = ArmorLevelModule.getLevel(player, TinkerDataKeys.SOUL_BELT) > 0;
+      boolean soulBelt = player.getData(TinkerData.SOUL_BELT) > 0;
       Inventory inventory = player.getInventory();
       int hotbarSize = Inventory.getSelectionSize();
       for (int i = 0; i < hotbarSize; i++) {
@@ -511,17 +504,17 @@ public class ModifierEvents {
 
   @SubscribeEvent
   static void onTeleport(EntityTeleportEvent event) {
-    if (event.getEntity() instanceof LivingEntity living && living.hasEffect(TinkerEffects.enderference.get())) {
+    if (event.getEntity() instanceof LivingEntity living && living.hasEffect(TinkerEffects.enderference)) {
       event.setCanceled(true);
     }
   }
 
   /** Called to perform the magnet for armor */
   @SubscribeEvent
-  static void onLivingTick(LivingTickEvent event) {
-    LivingEntity entity = event.getEntity();
+  static void onLivingTick(EntityTickEvent.Post event) {
+    Entity entity = event.getEntity();
     if (!entity.isSpectator() && (entity.tickCount & 1) == 0) {
-      int level = ArmorLevelModule.getLevel(entity, TinkerDataKeys.MAGNET);
+      int level = entity.getData(TinkerData.MAGNET);
       if (level > 0) {
         MagneticEffect.applyMagnet(entity, level - 1);
       }

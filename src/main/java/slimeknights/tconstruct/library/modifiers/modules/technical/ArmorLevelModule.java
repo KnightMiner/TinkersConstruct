@@ -4,39 +4,41 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.common.util.LazyOptional;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.loadable.primitive.BooleanLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
-import slimeknights.mantle.util.LogicHelper;
+import slimeknights.tconstruct.library.json.AttachmentTypeLoadable;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.TinkerDataKey;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Module for keeping track of the total level of a modifier across all pieces of equipment. Does not support incremental, use {@link slimeknights.tconstruct.library.modifiers.modules.behavior.AttributeModule} for that.
  * @see slimeknights.tconstruct.library.modifiers.modules.behavior.AttributeModule
  * @see slimeknights.tconstruct.library.modifiers.modules.behavior.ShowOffhandModule
- * @see TinkerDataKeys#INTEGER_REGISTRY
+ * @see AttachmentTypeLoadable#INTEGERS
  */
-public record ArmorLevelModule(TinkerDataKey<Integer> key, boolean allowBroken, @Nullable TagKey<Item> heldTag) implements HookProvider, EquipmentChangeModifierHook, ModifierModule {
+public record ArmorLevelModule(AttachmentType<Integer> attachment, boolean allowBroken, @Nullable TagKey<Item> heldTag) implements HookProvider, EquipmentChangeModifierHook, ModifierModule {
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<ArmorLevelModule>defaultHooks(ModifierHooks.EQUIPMENT_CHANGE);
   public static final RecordLoadable<ArmorLevelModule> LOADER = RecordLoadable.create(
-    TinkerDataKeys.INTEGER_REGISTRY.requiredField("key", ArmorLevelModule::key),
+    AttachmentTypeLoadable.INTEGERS.requiredField("attachment", ArmorLevelModule::attachment),
     BooleanLoadable.INSTANCE.defaultField("allow_broken", false, ArmorLevelModule::allowBroken),
     Loadables.ITEM_TAG.nullableField("held_tag", ArmorLevelModule::heldTag),
     ArmorLevelModule::new);
+
+  public ArmorLevelModule(Supplier<AttachmentType<Integer>> attachment, boolean allowBroken, @Nullable TagKey<Item> heldTag) {
+    this(attachment.get(), allowBroken, heldTag);
+  }
 
   @Override
   public RecordLoadable<ArmorLevelModule> getLoader() {
@@ -50,12 +52,12 @@ public record ArmorLevelModule(TinkerDataKey<Integer> key, boolean allowBroken, 
 
   @Override
   public void onEquip(ToolStackView tool, ModifierEntry modifier, EquipmentChangeContext context) {
-    addLevelsIfArmor(tool, context, key, modifier.intEffectiveLevel(), allowBroken, heldTag);
+    addLevelsIfArmor(tool, context, attachment, modifier.intEffectiveLevel(), allowBroken, heldTag);
   }
 
   @Override
   public void onUnequip(ToolStackView tool, ModifierEntry modifier, EquipmentChangeContext context) {
-    addLevelsIfArmor(tool, context, key, -modifier.intEffectiveLevel(), allowBroken, heldTag);
+    addLevelsIfArmor(tool, context, attachment, -modifier.intEffectiveLevel(), allowBroken, heldTag);
   }
 
 
@@ -63,19 +65,17 @@ public record ArmorLevelModule(TinkerDataKey<Integer> key, boolean allowBroken, 
 
   /**
    * Adds levels to the given key in entity modifier data for an armor modifier
-   * @param context  Equipment change context
-   * @param key      Key to modify
-   * @param amount   Amount to add
+   * @param context     Equipment change context
+   * @param attachment  Attachment to modify
+   * @param amount      Amount to add
    */
-  public static void addLevels(EquipmentChangeContext context, TinkerDataKey<Integer> key, int amount) {
-    TinkerDataCapability.Holder data = LogicHelper.orElseNull(context.getTinkerData());
-    if (data != null) {
-      int totalLevels = data.get(key, 0) + amount;
-      if (totalLevels <= 0) {
-        data.remove(key);
-      } else {
-        data.put(key, totalLevels);
-      }
+  public static void addLevels(EquipmentChangeContext context, AttachmentType<Integer> attachment, int amount) {
+    LivingEntity entity = context.getEntity();
+    int totalLevels = entity.getData(attachment) + amount;
+    if (totalLevels <= 0) {
+      entity.removeData(attachment);
+    } else {
+      entity.setData(attachment, totalLevels);
     }
   }
 
@@ -86,36 +86,15 @@ public record ArmorLevelModule(TinkerDataKey<Integer> key, boolean allowBroken, 
 
   /**
    * Adds levels to the given key in entity modifier data for an armor modifier
-   * @param tool     Tool instance
-   * @param context  Equipment change context
-   * @param key      Key to modify
-   * @param amount   Amount to add
-   * @param heldTag  Tag to check to validate held items, if null held items are considered to never be valid
+   * @param tool        Tool instance
+   * @param context     Equipment change context
+   * @param attachment  Attachment to modify
+   * @param amount      Amount to add
+   * @param heldTag     Tag to check to validate held items, if null held items are considered to never be valid
    */
-  public static void addLevelsIfArmor(ToolStackView tool, EquipmentChangeContext context, TinkerDataKey<Integer> key, int amount, boolean allowBroken, @Nullable TagKey<Item> heldTag) {
+  public static void addLevelsIfArmor(ToolStackView tool, EquipmentChangeContext context, AttachmentType<Integer> attachment, int amount, boolean allowBroken, @Nullable TagKey<Item> heldTag) {
     if (validSlot(tool, context.getChangedSlot(), heldTag) && (allowBroken || !tool.isBroken())) {
-      addLevels(context, key, amount);
+      addLevels(context, attachment, amount);
     }
-  }
-
-  /**
-   * Gets the total level from the key in the entity modifier data
-   * @param living  Living entity
-   * @param key     Key to get
-   * @return  Level from the key
-   */
-  public static int getLevel(LivingEntity living, TinkerDataKey<Integer> key) {
-    return getLevel(living.getCapability(TinkerDataCapability.CAPABILITY), key);
-  }
-
-  /**
-   * Gets the total level from the key in the entity modifier data
-   * @param cap    Capability instance
-   * @param key    Key to get
-   * @return  Level from the key
-   */
-  public static int getLevel(LazyOptional<TinkerDataCapability.Holder> cap, TinkerDataKey<Integer> key) {
-    TinkerDataCapability.Holder data = LogicHelper.orElseNull(cap);
-    return data != null ? data.get(key, 0) : 0;
   }
 }

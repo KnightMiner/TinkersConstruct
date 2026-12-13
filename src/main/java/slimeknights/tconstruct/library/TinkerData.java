@@ -38,6 +38,7 @@ import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.gadgets.item.PiggybackHandler;
 import slimeknights.tconstruct.library.fluid.item.FluidComponents;
 import slimeknights.tconstruct.library.fluid.item.SimpleFluidContent;
+import slimeknights.tconstruct.library.json.AttachmentTypeLoadable;
 import slimeknights.tconstruct.library.materials.MaterialVariant;
 import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
@@ -111,6 +112,20 @@ public class TinkerData {
   /** Data stored from {@link InteractionHandler} to track when interactions stated and which slots are interacting for the sake of times during the stop interact hook. */
   @Internal
   public static final DeferredAttachment<Map<EquipmentSlot,InteractionHandler.ArmorInteractData>> ARMOR_INTERACTION = ATTACHMENTS.registerType("armor_interaction", () -> AttachmentType.builder(e -> new EnumMap<>(EquipmentSlot.class)));
+
+  // modifier levels
+  /** If 1 or more, causes the offhand to show even when empty. Each source that wishes the offhand to show should add 1 to this. See {@link slimeknights.tconstruct.library.modifiers.modules.behavior.ShowOffhandModule}. */
+  public static final DeferredAttachment<Integer> SHOW_EMPTY_OFFHAND = ATTACHMENTS.registerType("show_empty_offhand", () -> AttachmentType.builder(e -> 0));
+  /** Level of knockback angle reduction. Used by crystalstrike as a downside for its armor trait. */
+  @Internal
+  public static final DeferredAttachment<Integer> KNOCKBACK_ANGLE_RESTRICTION = ATTACHMENTS.registerType("knockback_angle_restriction", () -> AttachmentType.builder(e -> 0));
+  /** If 1 or more, causes the entire hotbar to be soulbound. Used by the same name modifier. */
+  @Internal
+  public static final DeferredAttachment<Integer> SOUL_BELT = ATTACHMENTS.registerType("soul_belt", () -> AttachmentType.builder(e -> 0));
+  /** Level of magnet to apply on entity tick. Used by the same name modifier. */
+  @Internal
+  public static final DeferredAttachment<Integer> MAGNET = ATTACHMENTS.registerType("magnet", () -> AttachmentType.builder(e -> 0));
+
 
   // tool data
   /** Timestamp stored from {@link InteractionHandler} to prevent multiple block interactions from happening in the same tick. */
@@ -330,5 +345,10 @@ public class TinkerData {
     ToolStack.registerVolatile(TOOL_STATS, STAT_MULTIPLIERS, VOLATILE_SLOTS, VOLATILE_FLAGS, VOLATILE_INTEGER, ALL_MODIFIERS, HOOK_MATERIAL);
     // vanilla components - this only affects tool stacks so no harm marking it with our system
     ToolStack.registerVolatile(DataComponents.RARITY);
+
+    // register attachments with the loadable
+    AttachmentTypeLoadable.INTEGERS.register(KNOCKBACK_ANGLE_RESTRICTION.value());
+    AttachmentTypeLoadable.INTEGERS.register(SOUL_BELT.value());
+    AttachmentTypeLoadable.INTEGERS.register(MAGNET.value());
   }
 }

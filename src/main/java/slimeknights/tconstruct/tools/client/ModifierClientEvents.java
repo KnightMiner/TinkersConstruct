@@ -39,8 +39,6 @@ import slimeknights.tconstruct.library.client.Icons;
 import slimeknights.tconstruct.library.events.ToolEquipmentChangeEvent;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.data.FloatMultiplier;
-import slimeknights.tconstruct.library.modifiers.modules.technical.ArmorLevelModule;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
 import slimeknights.tconstruct.library.tools.capability.inventory.ToolInventoryCapability;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
@@ -96,7 +94,7 @@ public class ModifierClientEvents {
     boolean showHand;
     if (held.isEmpty()) {
       // if empty, we show the empty offhand when chestplate modifiers use it
-      showHand = hand == InteractionHand.OFF_HAND && !player.isInvisible() && player.getMainHandItem().getItem() != Items.FILLED_MAP && ArmorLevelModule.getLevel(player, TinkerDataKeys.SHOW_EMPTY_OFFHAND) > 0;
+      showHand = hand == InteractionHand.OFF_HAND && !player.isInvisible() && player.getMainHandItem().getItem() != Items.FILLED_MAP && player.getData(TinkerData.SHOW_EMPTY_OFFHAND) > 0;
     } else {
       // if filled, some items prefer to render your arm with them, like gloves
       showHand = held.is(TinkerTags.Items.SHOW_HAND);
