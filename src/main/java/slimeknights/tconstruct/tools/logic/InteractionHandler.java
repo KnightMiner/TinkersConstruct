@@ -3,13 +3,13 @@ package slimeknights.tconstruct.tools.logic;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,24 +17,25 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.common.Mod.EventBusSubscriber;
-import net.neoforged.fml.common.Mod.EventBusSubscriber.Bus;
-import net.neoforged.neoforge.event.ForgeEventFactory;
-import net.neoforged.neoforge.event.entity.living.ShieldBlockEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action;
-import net.neoforged.neoforge.eventbus.api.Event.Result;
-import net.neoforged.neoforge.eventbus.api.EventPriority;
-import net.neoforged.neoforge.eventbus.api.SubscribeEvent;
 import slimeknights.mantle.client.TooltipKey;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
@@ -42,26 +43,22 @@ import slimeknights.tconstruct.library.modifiers.hook.build.ConditionalStatModif
 import slimeknights.tconstruct.library.modifiers.hook.interaction.EntityInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.InteractionSource;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.ComputableDataKey;
 import slimeknights.tconstruct.library.tools.context.ToolAttackContext;
 import slimeknights.tconstruct.library.tools.helper.ToolAttackUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.library.utils.Util;
 
 import javax.annotation.Nullable;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 
 /**
  * This class handles interaction based event hooks
  */
-@EventBusSubscriber(modid = TConstruct.MOD_ID, bus = Bus.FORGE)
+@EventBusSubscriber(modid = TConstruct.MOD_ID)
 public class InteractionHandler {
   public static final EquipmentSlot[] HAND_SLOTS = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
 
@@ -146,9 +143,7 @@ public class InteractionHandler {
   /** Runs one of the two blockUse hooks for a chestplate */
   private static InteractionResult onBlockUse(UseOnContext context, ToolStackView tool, ItemStack stack, Function<ModifierEntry, InteractionResult> callback) {
     Player player = context.getPlayer();
-    Level world = context.getLevel();
-    BlockInWorld info = new BlockInWorld(world, context.getClickedPos(), false);
-    if (player != null && !player.getAbilities().mayBuild && !stack.hasAdventureModePlaceTagForBlock(BuiltInRegistries.BLOCK, info)) {
+    if (player != null && !player.getAbilities().mayBuild && !stack.canPlaceOnBlockInAdventureMode(new BlockInWorld(context.getLevel(), context.getClickedPos(), false))) {
       return InteractionResult.PASS;
     }
 
@@ -183,8 +178,8 @@ public class InteractionHandler {
         BlockHitResult trace = event.getHitVec();
         UseOnContext context = new UseOnContext(player, hand, trace);
 
-        // first, before block use (in forge, onItemUseFirst)
-        if (event.getUseItem() != Result.DENY) {
+        // first, before block use (in Neo, onItemUseFirst)
+        if (event.getUseItem() != TriState.FALSE) {
           InteractionResult result = onBlockUse(context, tool, chestplate, entry -> entry.getHook(ModifierHooks.BLOCK_INTERACT).beforeBlockUse(tool, entry, context, InteractionSource.ARMOR));
           if (result.consumesAction()) {
             event.setCanceled(true);
@@ -196,25 +191,39 @@ public class InteractionHandler {
         // next, block interaction
         // empty stack automatically bypasses sneak, so no need to check the hand we interacted with, just need to check the other hand
         BlockPos pos = event.getPos();
-        Result useBlock = event.getUseBlock();
+        TriState useBlock = event.getUseBlock();
         Level level = player.level();
-        if (useBlock == Result.ALLOW || (useBlock != Result.DENY
+        if (useBlock == TriState.TRUE || (useBlock != TriState.FALSE
                                          && (!player.isSecondaryUseActive() || player.getItemInHand(Util.getOpposite(hand)).doesSneakBypassUse(level, pos, player)))) {
-          InteractionResult result = level.getBlockState(pos).use(level, player, hand, trace);
-          if (result.consumesAction()) {
+          BlockState state = level.getBlockState(pos);
+          // interact using the empty item
+          ItemInteractionResult itemResult = state.useItemOn(ItemStack.EMPTY, level, player, hand, trace);
+          if (itemResult.consumesAction()) {
             if (player instanceof ServerPlayer serverPlayer) {
               CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(serverPlayer, pos, ItemStack.EMPTY);
             }
             event.setCanceled(true);
-            event.setCancellationResult(result);
+            event.setCancellationResult(itemResult.result());
             return;
+          }
+          // interact directly
+          if (itemResult == ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION && hand == InteractionHand.MAIN_HAND) {
+            InteractionResult result = state.useWithoutItem(level, player, trace);
+            if (result.consumesAction()) {
+              if (player instanceof ServerPlayer serverPlayer) {
+                CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(serverPlayer, pos, ItemStack.EMPTY);
+              }
+              event.setCanceled(true);
+              event.setCancellationResult(result);
+              return;
+            }
           }
         }
 
         // regular item interaction: must not be deny, and either be allow or not have a cooldown
-        Result useItem = event.getUseItem();
+        TriState useItem = event.getUseItem();
         event.setCancellationResult(InteractionResult.PASS);
-        if (useItem != Result.DENY && (useItem == Result.ALLOW || !player.getCooldowns().isOnCooldown(chestplate.getItem()))) {
+        if (useItem != TriState.FALSE && (useItem == TriState.TRUE || !player.getCooldowns().isOnCooldown(chestplate.getItem()))) {
           // finally, after block use (in forge, onItemUse)
           InteractionResult result = onBlockUse(context, tool, chestplate, entry -> entry.getHook(ModifierHooks.BLOCK_INTERACT).afterBlockUse(tool, entry, context, InteractionSource.ARMOR));
           if (result.consumesAction()) {
@@ -275,9 +284,7 @@ public class InteractionHandler {
   }
 
   /** Armor interaction data class */
-  private record ArmorInteractData(ModifierId modifier, int startTime) {}
-  /** Key for storing data related to armor interaction */
-  private static final ComputableDataKey<Map<EquipmentSlot,ArmorInteractData>> INTERACT_KEY = TConstruct.createKey("armor_interact_data", () -> new EnumMap<>(EquipmentSlot.class));
+  public record ArmorInteractData(ModifierId modifier, int startTime) {}
 
   /**
    * Handles interaction from a helmet
@@ -292,10 +299,7 @@ public class InteractionHandler {
         for (ModifierEntry entry : tool.getModifierList()) {
           if (entry.getHook(ModifierHooks.ARMOR_INTERACT).startInteract(tool, entry, player, slotType, modifierKey)) {
             // store data so we know when interaction started
-            TinkerDataCapability.Holder data = TinkerDataCapability.getData(player);
-            if (data != null) {
-              data.computeIfAbsent(INTERACT_KEY).put(slotType, new ArmorInteractData(entry.id(), player.tickCount));
-            }
+            player.getData(TinkerData.ARMOR_INTERACTION).put(slotType, new ArmorInteractData(entry.id(), player.tickCount));
             break;
           }
         }
@@ -318,16 +322,10 @@ public class InteractionHandler {
         // fetch interaction data if present
         int chargeTime = 0;
         ModifierEntry activeModifier = ModifierEntry.EMPTY;
-        TinkerDataCapability.Holder data = TinkerDataCapability.getData(player);
-        if (data != null) {
-          Map<EquipmentSlot,ArmorInteractData> interactMap = data.get(INTERACT_KEY);
-          if (interactMap != null) {
-            ArmorInteractData interactData = interactMap.remove(slotType);
-            if (interactData != null) {
-              activeModifier = tool.getModifier(interactData.modifier);
-              chargeTime = player.tickCount - interactData.startTime;
-            }
-          }
+        ArmorInteractData interactData = player.getData(TinkerData.ARMOR_INTERACTION).remove(slotType);
+        if (interactData != null) {
+          activeModifier = tool.getModifier(interactData.modifier);
+          chargeTime = player.tickCount - interactData.startTime;
         }
         // run modifier hook for stop interact
         // TODO 1.21: consider only running hook on the active modifier
@@ -361,41 +359,6 @@ public class InteractionHandler {
     return onLeftClickInteraction(ToolStack.from(held), player, hand);
   }
 
-  /** Sets the event result and swings the hand */
-  private static void setLeftClickEventResult(PlayerInteractEvent event, InteractionResult result) {
-    if (result.consumesAction()) {
-      // success means swing hand
-      if (result == InteractionResult.SUCCESS) {
-        event.getEntity().swing(event.getHand());
-      }
-      event.setCancellationResult(result);
-      // don't cancel the result in survival as it does not actually prevent breaking the block, just causes really weird desyncs
-      // leaving uncanceled lets us still do blocky stuff but if you hold click it digs
-      if (event.getEntity().getAbilities().instabuild) {
-        event.setCanceled(true);
-      }
-    }
-  }
-
-  /** Simple class to track the last tick */
-  private static class LastTick {
-    private long lastTick = 0;
-
-    /**
-     * Attempts to update the given player
-     * @return  True if we are ready to interact again
-     */
-    private boolean update(Player player) {
-      if (player.tickCount >= lastTick + 4) {
-        lastTick = player.tickCount;
-        return true;
-      }
-      return false;
-    }
-  }
-  /** Key for the tick tracker instance */
-  private static final ComputableDataKey<LastTick> LAST_TICK = TConstruct.createKey("last_tick", LastTick::new);
-
   /** Implements {@link slimeknights.tconstruct.library.modifiers.hook.interaction.BlockInteractionModifierHook} for weapons with left click */
   @SubscribeEvent
   static void leftClickBlock(LeftClickBlock event) {
@@ -404,9 +367,12 @@ public class InteractionHandler {
     }
     // ensure we have not fired this tick
     Player player = event.getEntity();
-    if (player.getCapability(TinkerDataCapability.CAPABILITY).filter(data -> data.computeIfAbsent(LAST_TICK).update(player)).isEmpty()) {
+    int lastTick = player.getData(TinkerData.LAST_LEFT_CLICK_TICK);
+    if (player.tickCount < lastTick + 4) {
       return;
     }
+    player.setData(TinkerData.LAST_LEFT_CLICK_TICK, player.tickCount);
+
     // must support interaction
     ItemStack stack = event.getItemStack();
     if (!stack.is(TinkerTags.Items.INTERACTABLE_LEFT) || player.getCooldowns().isOnCooldown(stack.getItem())) {
@@ -428,7 +394,10 @@ public class InteractionHandler {
     for (ModifierEntry entry : modifiers) {
       InteractionResult result = entry.getHook(ModifierHooks.BLOCK_INTERACT).beforeBlockUse(tool, entry, context, InteractionSource.LEFT_CLICK);
       if (result.consumesAction()) {
-        setLeftClickEventResult(event, result);
+        // success means swing hand
+        if (result == InteractionResult.SUCCESS) {
+          event.getEntity().swing(event.getHand());
+        }
         // always cancel block interaction, prevents breaking glows/fires
         event.setCanceled(true);
         return;
@@ -438,7 +407,10 @@ public class InteractionHandler {
     for (ModifierEntry entry : modifiers) {
       InteractionResult result = entry.getHook(ModifierHooks.BLOCK_INTERACT).afterBlockUse(tool, entry, context, InteractionSource.LEFT_CLICK);
       if (result.consumesAction()) {
-        setLeftClickEventResult(event, result);
+        // success means swing hand
+        if (result == InteractionResult.SUCCESS) {
+          event.getEntity().swing(event.getHand());
+        }
         // always cancel block interaction, prevents breaking glows/fires
         event.setCanceled(true);
         return;
@@ -448,7 +420,15 @@ public class InteractionHandler {
     // fallback to default interaction
     InteractionResult result = onLeftClickInteraction(tool, player, hand);
     if (result.consumesAction()) {
-      setLeftClickEventResult(event, result);
+      // success means swing hand
+      if (result == InteractionResult.SUCCESS) {
+        event.getEntity().swing(event.getHand());
+      }
+      // don't cancel the result in survival as it does not actually prevent breaking the block, just causes really weird desyncs
+      // leaving uncanceled lets us still do blocky stuff but if you hold click it digs
+      if (player.hasInfiniteMaterials()) {
+        event.setCanceled(true);
+      }
     }
   }
 
@@ -479,7 +459,7 @@ public class InteractionHandler {
 
   /** Implements shield stats */
   @SubscribeEvent
-  static void onBlock(ShieldBlockEvent event) {
+  static void onBlock(LivingShieldBlockEvent event) {
     LivingEntity entity = event.getEntity();
     ItemStack activeStack = entity.getUseItem();
     if (!activeStack.isEmpty() && activeStack.is(TinkerTags.Items.MODIFIABLE)) {
@@ -492,7 +472,7 @@ public class InteractionHandler {
 
         // handle damaging the shield ourselves to fix a couple of shield related bugs
         if (entity instanceof Player player) {
-          event.setShieldTakesDamage(false);
+          event.setShieldDamage(0);
           // this code is based on code from Player#hurtCurrentlyUsedShield
           if (!entity.level().isClientSide) {
             player.awardStat(Stats.ITEM_USED.get(tool.getItem()));
@@ -502,7 +482,7 @@ public class InteractionHandler {
           if (damage >= 3) {
             InteractionHand usingHand = entity.getUsedItemHand();
             if (ToolDamageUtil.damageAnimated(tool, 1 + Mth.floor(damage), entity, usingHand)) {
-              ForgeEventFactory.onPlayerDestroyItem(player, activeStack, usingHand);
+              EventHooks.onPlayerDestroyItem(player, activeStack, usingHand);
               entity.stopUsingItem();
               entity.playSound(SoundEvents.SHIELD_BREAK, 0.8F, 0.8F + entity.level().random.nextFloat() * 0.4F);
             }

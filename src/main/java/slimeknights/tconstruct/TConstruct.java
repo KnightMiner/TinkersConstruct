@@ -56,7 +56,6 @@ import slimeknights.tconstruct.library.loot.TinkerLoot;
 import slimeknights.tconstruct.library.materials.MaterialRegistry;
 import slimeknights.tconstruct.library.recipe.TinkerRecipes;
 import slimeknights.tconstruct.library.resource.ResourceId;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.ComputableDataKey;
 import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.TinkerDataKey;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinitionLoader;
 import slimeknights.tconstruct.library.tools.layout.StationSlotLayoutLoader;
@@ -85,7 +84,6 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Supplier;
 
 /**
  * TConstruct, the tool mod. Craft your tools with style, then modify until the original is gone!
@@ -243,16 +241,6 @@ public class TConstruct {
    */
   public static <T> TinkerDataKey<T> createKey(String name) {
     return TinkerDataKey.of(getResource(name));
-  }
-
-  /**
-   * Gets a data key for the capability, mainly used for modifier markers
-   * @param name         Resource path
-   * @param constructor  Constructor for compute if absent
-   * @return  Location for tinkers
-   */
-  public static <T> ComputableDataKey<T> createKey(String name, Supplier<T> constructor) {
-    return ComputableDataKey.of(getResource(name), constructor);
   }
 
   /**

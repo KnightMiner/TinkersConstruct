@@ -57,10 +57,12 @@ import slimeknights.tconstruct.library.tools.component.StatValues;
 import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem.BallistaFilter;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.tools.logic.InteractionHandler;
 import slimeknights.tconstruct.tools.modules.durability.OverburnModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.BulkQuiverModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.TrickQuiverModule;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -98,6 +100,12 @@ public class TinkerData {
   public static final DeferredAttachment<Multiset<Holder<MobEffect>>> EFFECT_IMMUNITY = ATTACHMENTS.registerType("effect_immunity", () -> AttachmentType.builder(e -> HashMultiset.create()));
   /** Mob type disguise from {@link slimeknights.tconstruct.library.modifiers.modules.armor.MobDisguiseModule}. Count in set determines visibility distance multiplier. */
   public static final DeferredAttachment<Multiset<EntityType<?>>> DISGUISES = ATTACHMENTS.registerType("disguises", () -> AttachmentType.builder(e -> HashMultiset.create()));
+  /** Data stored from {@link InteractionHandler} to track when interactions stated and which slots are interacting for the sake of times during the stop interact hook. */
+  @Internal
+  public static final DeferredAttachment<Map<EquipmentSlot,InteractionHandler.ArmorInteractData>> ARMOR_INTERACTION = ATTACHMENTS.registerType("armor_interaction", () -> AttachmentType.builder(e -> new EnumMap<>(EquipmentSlot.class)));
+  /** Timestamp stored from {@link InteractionHandler} to prevent multiple block interactions from happening in the same tick. */
+  @Internal
+  public static final DeferredAttachment<Integer> LAST_LEFT_CLICK_TICK = ATTACHMENTS.registerType("last_left_click_tick", () -> AttachmentType.builder(e -> 0));
 
   /** Multiplier for FOV clientside. See {@link slimeknights.tconstruct.tools.modules.FovModule} */
   public static final DeferredAttachment<FloatMultiplier> FOV_MODIFIER = ATTACHMENTS.registerType("fov_modifier", () -> AttachmentType.builder(e -> new FloatMultiplier()));
