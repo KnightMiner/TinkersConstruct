@@ -6,6 +6,7 @@ import com.mojang.serialization.Codec;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntImmutableList;
 import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -106,9 +107,18 @@ public class TinkerData {
   /** Data stored from {@link InteractionHandler} to track when interactions stated and which slots are interacting for the sake of times during the stop interact hook. */
   @Internal
   public static final DeferredAttachment<Map<EquipmentSlot,InteractionHandler.ArmorInteractData>> ARMOR_INTERACTION = ATTACHMENTS.registerType("armor_interaction", () -> AttachmentType.builder(e -> new EnumMap<>(EquipmentSlot.class)));
+
+  // tool data
   /** Timestamp stored from {@link InteractionHandler} to prevent multiple block interactions from happening in the same tick. */
   @Internal
   public static final DeferredAttachment<Integer> LAST_LEFT_CLICK_TICK = ATTACHMENTS.registerType("last_left_click_tick", () -> AttachmentType.builder(e -> 0));
+  /** Last hit face from the block break event. Access through {@link slimeknights.tconstruct.library.utils.BlockSideHitListener}. */
+  @Internal
+  public static final DeferredAttachment<Direction> LAST_HIT_FACE = ATTACHMENTS.registerType("last_hit_face", () -> AttachmentType.builder(e -> Direction.UP));
+  /** Last XP from the block break event. Access through {@link slimeknights.tconstruct.library.utils.BlockSideHitListener}. */
+  @Internal
+  public static final DeferredAttachment<Integer> LAST_BLOCK_XP = ATTACHMENTS.registerType("last_block_xp", () -> AttachmentType.builder(e -> 0));
+
 
   /** Multiplier for FOV clientside. See {@link slimeknights.tconstruct.tools.modules.FovModule} */
   public static final DeferredAttachment<FloatMultiplier> FOV_MODIFIER = ATTACHMENTS.registerType("fov_modifier", () -> AttachmentType.builder(e -> new FloatMultiplier()));

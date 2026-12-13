@@ -2,23 +2,20 @@ package slimeknights.tconstruct.library.utils;
 
 import lombok.Getter;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.common.MinecraftForge;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import org.jetbrains.annotations.ApiStatus.Internal;
-import slimeknights.tconstruct.TConstruct;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.TinkerDataKey;
+import slimeknights.tconstruct.library.TinkerData;
 
 /**
  * Logic to keep track of the side of the block that was last hit
  */
 public class BlockSideHitListener {
-  private static final TinkerDataKey<Direction> HIT_FACE = TConstruct.createKey("hit_face");
-  private static final TinkerDataKey<Integer> LAST_XP = TConstruct.createKey("last_xp");
   @Getter
   private static Direction clientSideHit = Direction.UP;
   private static boolean init = false;
@@ -30,8 +27,8 @@ public class BlockSideHitListener {
       return;
     }
     init = true;
-    MinecraftForge.EVENT_BUS.addListener(BlockSideHitListener::onLeftClickBlock);
-    MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, BlockSideHitListener::breakBlock);
+    NeoForge.EVENT_BUS.addListener(BlockSideHitListener::onLeftClickBlock);
+    NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, BlockSideHitListener::breakBlock);
   }
 
   /** Called when the player left-clicks a block to store the face */
@@ -43,20 +40,17 @@ public class BlockSideHitListener {
         if (player.level().isClientSide()) {
           clientSideHit = face;
         } else {
-          TinkerDataCapability.Holder data = TinkerDataCapability.getData(player);
-          if (data != null) {
-            data.put(HIT_FACE, face);
-          }
+          player.setData(TinkerData.LAST_HIT_FACE, face);
         }
       }
     }
   }
 
   /** Called on block break to store the last break XP */
-  private static void breakBlock(BlockEvent.BreakEvent event) {
-    TinkerDataCapability.Holder data = TinkerDataCapability.getData(event.getPlayer());
-    if (data != null) {
-      data.put(LAST_XP, event.getExpToDrop());
+  private static void breakBlock(BlockDropsEvent event) {
+    Entity entity = event.getBreaker();
+    if (entity != null) {
+      entity.setData(TinkerData.LAST_BLOCK_XP, event.getDroppedExperience());
     }
   }
 
@@ -69,19 +63,12 @@ public class BlockSideHitListener {
     if (player.level().isClientSide()) {
       return clientSideHit;
     }
-    TinkerDataCapability.Holder data = TinkerDataCapability.getData(player);
-    if (data != null) {
-      return data.get(HIT_FACE, Direction.UP);
-    }
-    return Direction.UP;
+    return player.getData(TinkerData.LAST_HIT_FACE);
   }
 
   /** Gets the last XP from the break block event */
   public static int getLastXP(Player player) {
-    TinkerDataCapability.Holder data = TinkerDataCapability.getData(player);
-    if (data != null) {
-      return data.get(LAST_XP, 0);
-    }
-    return 0;
+    // TODO: is this still necessasry?
+    return player.getData(TinkerData.LAST_BLOCK_XP);
   }
 }
