@@ -11,27 +11,17 @@ import net.neoforged.neoforge.common.EffectCure;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import slimeknights.tconstruct.TConstruct;
-import slimeknights.tconstruct.common.TinkerTags;
-import slimeknights.tconstruct.library.TinkerEffects;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffect;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectContext;
 import slimeknights.tconstruct.library.modifiers.impl.SingleLevelModifier;
-import slimeknights.tconstruct.library.modifiers.modules.technical.ArmorLevelModule;
 import slimeknights.tconstruct.library.modifiers.modules.technical.CureOnRemovalModule;
 import slimeknights.tconstruct.library.module.ModuleHookMap.Builder;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.TinkerDataKey;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 
 // TODO: make JSON?
 public class StrongBonesModifier extends SingleLevelModifier {
   private static final EffectCure REMOVE_HELMET = EffectCure.get("remove_helmet");
-  /** Key for modifiers that are boosted by drinking milk */
-  public static final TinkerDataKey<Integer> CALCIFIABLE = TConstruct.createKey("calcifable");
-  /** Module to add to any calcifiable modifiers */
-  public static final ArmorLevelModule CALCIFIABLE_MODULE = new ArmorLevelModule(CALCIFIABLE, false, TinkerTags.Items.HELD_ARMOR);
-
   public StrongBonesModifier() {
     // TODO: move this out of constructor to generalized logic
     NeoForge.EVENT_BUS.addListener(LivingEntityUseItemEvent.Finish.class, StrongBonesModifier::onItemFinishUse);
@@ -45,7 +35,7 @@ public class StrongBonesModifier extends SingleLevelModifier {
 
   private static boolean drinkMilk(LivingEntity living, int flat, int eachLevel, FluidAction action) {
     // strong bones has to be the helmet as we use it for curing
-    // TODO 1.20: can use the new cure effects to make this work in any slot
+    // TODO 1.21: can use the new cure effects to make this work in any slot
     ItemStack helmet = living.getItemBySlot(EquipmentSlot.HEAD);
     boolean didSomething = false;
     int level = ModifierEntries.getLevel(helmet, TinkerModifiers.strongBones.id());
@@ -59,11 +49,6 @@ public class StrongBonesModifier extends SingleLevelModifier {
       if (didSomething && action.simulate()) {
         return true;
       }
-    }
-    level = ArmorLevelModule.getLevel(living, CALCIFIABLE);
-    if (level > 0) {
-      MobEffectInstance effect = new MobEffectInstance(TinkerEffects.calcifiedEffect, flat + eachLevel * level, 0);
-      didSomething |= action.execute() ? living.addEffect(effect) : CommonHooks.canMobEffectBeApplied(living, effect, null);
     }
     return didSomething;
   }

@@ -96,8 +96,6 @@ public class TinkerEffects extends TinkerModule {
   /** Cooldown after using a fireball on a helmet in {@link slimeknights.tconstruct.tools.modules.interaction.FireballModule}. TODO: make more generic, helmet/leggings cooldown */
   @Internal
   public static final DeferredHolder<MobEffect,MobEffect> fireballCooldownEffect = MOB_EFFECTS.register("fireball_cooldown", () -> new NoMilkEffect(MobEffectCategory.HARMFUL, 0xFC9600));
-  /** Used by {@link slimeknights.tconstruct.tools.modifiers.skull.StrongBonesModifier} to boost the effect of other modifiers when drinking milk. TODO: probably no longer needed */
-  public static final DeferredHolder<MobEffect,MobEffect> calcifiedEffect = MOB_EFFECTS.register("calcified", () -> new NoMilkEffect(MobEffectCategory.BENEFICIAL, -1));
   /** Used by {@link slimeknights.tconstruct.tools.modifiers.harvest.MomentumModifier} and {@link slimeknights.tconstruct.tools.modules.armor.RecurrentProtectionModule} to track the recent usages. */
   @Internal
   public static final EnumObject<ToolType,MobEffect> momentumEffect = MOB_EFFECTS.registerEnum("momentum", ToolType.NO_MELEE, type -> new NoMilkEffect(MobEffectCategory.BENEFICIAL, 0x60496b));
