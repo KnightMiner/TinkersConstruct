@@ -61,6 +61,7 @@ import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem.BallistaFilter;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.tools.logic.InteractionHandler;
+import slimeknights.tconstruct.tools.modules.armor.GoldenAttributeModule;
 import slimeknights.tconstruct.tools.modules.durability.OverburnModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.BulkQuiverModule;
 import slimeknights.tconstruct.tools.modules.ranged.bow.TrickQuiverModule;
@@ -102,9 +103,12 @@ public class TinkerData {
   // armor data
   /** Caches of max levels for modifiers. Not persistent, updated using {@link slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModifierHook}. */
   public static final DeferredAttachment<Map<ResourceLocation,ModifierMaxLevel>> MODIFIER_MAX_LEVEL = ATTACHMENTS.registerType("modifier_max_level", () -> AttachmentType.builder(e -> new HashMap<>()));
-  /** Cache of max levels combined with a slot to handle running modifier hook for all equipment slot. See {@link slimeknights.tconstruct.library.modifiers.modules.technical.SlotInChargeModule}. */
+  /** Cache of max levels combined with a slot to handle running modifier hook for all equipment slot. See {@link SlotInChargeModule}. */
   @Internal
   public static final DeferredAttachment<Map<ResourceLocation,SlotInChargeModule.SlotInCharge>> SLOT_IN_CHARGE = ATTACHMENTS.registerType("slot_in_charge", () -> AttachmentType.builder(e -> new HashMap<>()));
+  /** Cache of last seen gold amount across the entire armor set. Used to update gold values in {@link GoldenAttributeModule}. */
+  @Internal
+  public static final DeferredAttachment<Map<ModifierId,GoldenAttributeModule.TotalGold>> TOTAL_GOLD = ATTACHMENTS.registerType("total_gold", () -> AttachmentType.builder(e -> new HashMap<>()));
   /** Current mob effects with immunity from {@link slimeknights.tconstruct.library.modifiers.modules.armor.EffectImmunityModule}. Count in set determines max level to cancel. */
   public static final DeferredAttachment<Multiset<Holder<MobEffect>>> EFFECT_IMMUNITY = ATTACHMENTS.registerType("effect_immunity", () -> AttachmentType.builder(e -> HashMultiset.create()));
   /** Mob type disguise from {@link slimeknights.tconstruct.library.modifiers.modules.armor.MobDisguiseModule}. Count in set determines visibility distance multiplier. */

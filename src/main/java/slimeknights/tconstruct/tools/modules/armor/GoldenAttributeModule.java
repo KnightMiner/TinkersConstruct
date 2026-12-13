@@ -20,13 +20,13 @@ import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.mantle.client.TooltipKey;
 import slimeknights.mantle.data.loadable.Loadables;
-import slimeknights.mantle.data.loadable.field.ContextKey;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
-import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.json.LevelingValue;
 import slimeknights.tconstruct.library.json.TinkerLoadables;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
+import slimeknights.tconstruct.library.modifiers.ModifierId;
 import slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.display.TooltipModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
@@ -36,8 +36,6 @@ import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition.
 import slimeknights.tconstruct.library.modifiers.modules.util.ModuleBuilder;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability.TinkerDataKey;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
 import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
@@ -45,15 +43,15 @@ import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Module that applies an attribute conditioned on the amount of gold the player is wearing.
  * Used for {@link slimeknights.tconstruct.tools.data.ModifierIds#goldGuard} and {@link slimeknights.tconstruct.tools.data.ModifierIds#chrysophilite} */
-public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<TotalGold> dataKey, Holder<Attribute> attribute, Operation operation, LevelingValue amount, ModifierCondition<ToolStackView> condition) implements ModifierModule, EquipmentChangeModifierHook, TooltipModifierHook, ConditionalModule<ToolStackView> {
+public record GoldenAttributeModule(ResourceLocation unique, Holder<Attribute> attribute, Operation operation, LevelingValue amount, ModifierCondition<ToolStackView> condition) implements ModifierModule, EquipmentChangeModifierHook, TooltipModifierHook, ConditionalModule<ToolStackView> {
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<GoldenAttributeModule>defaultHooks(ModifierHooks.EQUIPMENT_CHANGE, ModifierHooks.TOOLTIP);
   public static final RecordLoadable<GoldenAttributeModule> LOADER = RecordLoadable.create(
     new AttributeUniqueField<>(GoldenAttributeModule::unique),
-    ContextKey.ID.mappedField((id, error) -> TinkerDataKey.of(id.withSuffix("_key"))),
     Loadables.ATTRIBUTE.requiredField("attribute", GoldenAttributeModule::attribute),
     TinkerLoadables.OPERATION.requiredField("operation", GoldenAttributeModule::operation),
     LevelingValue.LOADABLE.directField(GoldenAttributeModule::amount),
@@ -78,6 +76,7 @@ public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<Total
   private void checkHealth(LivingEntity living, AttributeInstance instance) {
     if (attribute.equals(Attributes.MAX_HEALTH)) {
       float newMax = (float) instance.getValue();
+      // TODO: is this still needed?
       if (living.getHealth() > newMax) {
         living.setHealth(newMax);
       }
@@ -102,17 +101,16 @@ public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<Total
     // adding armor? activate bonus
     EquipmentSlot slot = context.getChangedSlot();
     if (context.getChangedSlot().isArmor()) {
-      TinkerDataCapability.Holder data = context.getDataHolder();
-      if (data != null) {
-        TotalGold gold = data.get(dataKey);
-        if (gold == null) {
-          gold = new TotalGold();
-          gold.initialize(context);
-          data.put(dataKey, gold);
-          updateAttribute(context.getEntity(), gold.getTotalGold());
-        } else if (gold.setGold(slot, VolatileFlags.hasFlag(tool, VolatileFlags.PIGLIN_NEUTRAL))) {
-          updateAttribute(context.getEntity(), gold.getTotalGold());
-        }
+      Map<ModifierId,TotalGold> map = context.getEntity().getData(TinkerData.TOTAL_GOLD);
+      ModifierId key = modifier.id();
+      TotalGold gold = map.get(key);
+      if (gold == null) {
+        gold = new TotalGold();
+        gold.initialize(context);
+        map.put(key, gold);
+        updateAttribute(context.getEntity(), gold.getTotalGold());
+      } else if (gold.setGold(slot, VolatileFlags.hasFlag(tool, VolatileFlags.PIGLIN_NEUTRAL))) {
+        updateAttribute(context.getEntity(), gold.getTotalGold());
       }
     }
   }
@@ -122,11 +120,9 @@ public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<Total
     if (context.getChangedSlot().isArmor()) {
       ToolStackView newTool = context.getReplacementTool();
       // when replacing with a helmet that lacks this modifier, remove bonus
-      if (newTool == null || newTool.getModifierLevel(modifier.id()) == 0) {
-        TinkerDataCapability.Holder data = context.getDataHolder();
-        if (data != null) {
-          data.remove(dataKey);
-        }
+      ModifierId id = modifier.id();
+      if (newTool == null || newTool.getModifierLevel(id) == 0) {
+        context.getEntity().getData(TinkerData.TOTAL_GOLD).remove(id);
         LivingEntity living = context.getEntity();
         AttributeInstance instance = living.getAttribute(attribute);
         if (instance != null) {
@@ -142,12 +138,10 @@ public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<Total
     // adding a helmet? activate bonus
     EquipmentSlot changed = context.getChangedSlot();
     if (slotType.isArmor() && changed.isArmor()) {
-      TinkerDataCapability.Holder data = context.getDataHolder();
-      if (data != null) {
-        TotalGold gold = data.get(dataKey);
-        if (gold != null && gold.setGold(changed, hasGold(context, changed))) {
-          updateAttribute(context.getEntity(), gold.getTotalGold());
-        }
+      Map<ModifierId,TotalGold> map = context.getEntity().getData(TinkerData.TOTAL_GOLD);
+      TotalGold gold = map.get(modifier.id());
+      if (gold != null && gold.setGold(changed, hasGold(context, changed))) {
+        updateAttribute(context.getEntity(), gold.getTotalGold());
       }
     }
   }
@@ -243,7 +237,7 @@ public record GoldenAttributeModule(ResourceLocation unique, TinkerDataKey<Total
 
     @Override
     public GoldenAttributeModule amount(float flat, float eachLevel) {
-      return new GoldenAttributeModule(unique, TConstruct.createKey("datagen"), attribute, operation, new LevelingValue(flat, eachLevel), condition);
+      return new GoldenAttributeModule(unique, attribute, operation, new LevelingValue(flat, eachLevel), condition);
     }
   }
 }
