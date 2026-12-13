@@ -169,7 +169,6 @@ import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.Swappable
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableVariant;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.VariantFormatter;
 import slimeknights.tconstruct.library.tools.capability.BlockItemProviderCapability;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataCapability;
 import slimeknights.tconstruct.library.tools.capability.fluid.TankModule;
 import slimeknights.tconstruct.library.tools.capability.fluid.ToolTankHelper;
 import slimeknights.tconstruct.library.tools.capability.inventory.InventoryMenuModule;
@@ -710,7 +709,6 @@ public final class TinkerModifiers extends TinkerModule {
 
   @SubscribeEvent
   void commonSetup(final FMLCommonSetupEvent event) {
-    TinkerDataCapability.register();
     BlockItemProviderCapability.register();
   }
 
