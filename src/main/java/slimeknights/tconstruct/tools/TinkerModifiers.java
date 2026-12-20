@@ -13,7 +13,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -168,7 +167,6 @@ import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.Swappable
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableString;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.SwappableVariant;
 import slimeknights.tconstruct.library.recipe.modifiers.adding.variant.VariantFormatter;
-import slimeknights.tconstruct.library.tools.capability.BlockItemProviderCapability;
 import slimeknights.tconstruct.library.tools.capability.fluid.TankModule;
 import slimeknights.tconstruct.library.tools.capability.fluid.ToolTankHelper;
 import slimeknights.tconstruct.library.tools.capability.inventory.InventoryMenuModule;
@@ -705,11 +703,6 @@ public final class TinkerModifiers extends TinkerModule {
       ToolTankHelper.LOADABLE.register(getResource("tank"), ToolTankHelper.TANK_HELPER);
       ToolTankHelper.LOADABLE.register(getResource("smashing"), SmashingModule.TANK_HELPER);
     }
-  }
-
-  @SubscribeEvent
-  void commonSetup(final FMLCommonSetupEvent event) {
-    BlockItemProviderCapability.register();
   }
 
   @SubscribeEvent

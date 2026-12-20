@@ -1,67 +1,22 @@
 package slimeknights.tconstruct.library.tools.capability;
 
-import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.neoforged.neoforge.common.MinecraftForge;
-import net.neoforged.neoforge.common.capabilities.Capability;
-import net.neoforged.neoforge.common.capabilities.CapabilityManager;
-import net.neoforged.neoforge.common.capabilities.CapabilityToken;
-import net.neoforged.neoforge.common.capabilities.ICapabilityProvider;
-import net.neoforged.neoforge.common.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.common.util.LazyOptional;
-import net.neoforged.neoforge.event.AttachCapabilitiesEvent;
-import net.neoforged.neoforge.eventbus.api.EventPriority;
-import org.jetbrains.annotations.ApiStatus;
+import net.neoforged.neoforge.capabilities.ICapabilityProvider;
+import net.neoforged.neoforge.capabilities.ItemCapability;
+import org.jetbrains.annotations.Nullable;
 import slimeknights.mantle.data.loadable.Loadables;
-import slimeknights.mantle.util.LogicHelper;
 import slimeknights.tconstruct.TConstruct;
-
-import javax.annotation.Nullable;
 
 /**
  * A capability that provides block items to things that place blocks, such as the Exchanging modifier or some place block fluid effects like Ichor.
  * Providers of this capability are encouraged to use a single instance for all objects that use the same logic, as the stack and more context are provided in the relevant methods.
  */
 public interface BlockItemProviderCapability {
-
-  /** Capability ID */
-  ResourceLocation ID = TConstruct.getResource("block_provider");
-  /** Capability type */
-  Capability<BlockItemProviderCapability> CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
-
-  /** Registers this capability */
-  @ApiStatus.Internal
-  static void register() {
-    FMLJavaModLoadingContext.get().getModEventBus().addListener(EventPriority.NORMAL, false, RegisterCapabilitiesEvent.class, BlockItemProviderCapability::register);
-    // receive the attach event on low priority, so that our default implementations do not override other mods.
-    MinecraftForge.EVENT_BUS.addGenericListener(ItemStack.class, EventPriority.LOW, BlockItemProviderCapability::attachCapability);
-  }
-
-  /** Registers the capability with the event bus */
-  private static void register(RegisterCapabilitiesEvent event) {
-    event.register(BlockItemProviderCapability.class);
-  }
-
-  /** Event listener to attach default implementation(s) of the capability */
-  private static void attachCapability(AttachCapabilitiesEvent<ItemStack> event) {
-    if (event.getObject().getItem() instanceof BlockItem) {
-      event.addCapability(SimpleBlockItem.ID, SimpleBlockItem.INSTANCE);
-    }
-  }
-
-  /**
-   * Utility to fetch a BlockProvider or null from a given stack.
-   * @return The block provider for this stack, or null if this stack cannot provide block items.
-   */
-  @Nullable
-  static BlockItemProviderCapability getBlockProvider(ItemStack stack) {
-    return LogicHelper.orElseNull(stack.getCapability(CAPABILITY));
-  }
+  /** Item capability instance */
+  ItemCapability<BlockItemProviderCapability, @Nullable Void> CAPABILITY = ItemCapability.createVoid(TConstruct.getResource("block_provider"), BlockItemProviderCapability.class);
 
   /**
    * Utility to verify that a given stack does indeed contain a BlockItem
@@ -99,14 +54,9 @@ public interface BlockItemProviderCapability {
    */
   void consume(ItemStack stack, ItemStack backingStack, @Nullable LivingEntity entity);
 
-  /**
-   * A simple implementation of {@link BlockItemProviderCapability} that provides from an ItemStack holding a BlockItem
-   */
-  final class SimpleBlockItem implements BlockItemProviderCapability, ICapabilityProvider {
-    public static final SimpleBlockItem INSTANCE = new SimpleBlockItem();
-    private static final ResourceLocation ID = TConstruct.getResource("block_item_provider");
-
-    private final LazyOptional<BlockItemProviderCapability> lazy = LazyOptional.of(() -> this);
+  /** A simple implementation of {@link BlockItemProviderCapability} that provides from an ItemStack holding a BlockItem. */
+  enum SimpleBlockItem implements BlockItemProviderCapability, ICapabilityProvider<ItemStack, Void, BlockItemProviderCapability> {
+    INSTANCE;
 
     @Override
     public ItemStack getBlockItemStack(ItemStack capStack, @Nullable LivingEntity entity) {
@@ -118,10 +68,10 @@ public interface BlockItemProviderCapability {
       capStack.shrink(1);
     }
 
-    // Because this is an incredibly simple capability it acts as provider and as the actual capability implementation.
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, @Nullable Direction dir) {
-      return CAPABILITY.orEmpty(cap, lazy);
+    public BlockItemProviderCapability getCapability(ItemStack object, @Nullable Void context) {
+      // Because this is an incredibly simple capability it acts as provider and as the actual capability implementation.
+      return this;
     }
   }
 }

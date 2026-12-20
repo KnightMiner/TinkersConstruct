@@ -1,29 +1,35 @@
 package slimeknights.tconstruct.library.tools.capability;
 
 import net.minecraft.util.Mth;
-import net.neoforged.neoforge.common.capabilities.Capability;
-import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
-import net.neoforged.neoforge.common.util.LazyOptional;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.modifiers.modules.build.ModifierTraitModule;
-import slimeknights.tconstruct.library.tools.capability.ToolCapabilityProvider.IToolCapabilityProvider;
+import slimeknights.tconstruct.library.tools.component.StatValues;
+import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.CapacityStat;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 
-import java.util.function.Supplier;
-
 /** Standard implementation of energy capability on a tool. Not currently used in the mod directly, but should help addons have more unity. */
-public record ToolEnergyCapability(Supplier<? extends ToolStackView> tool) implements IEnergyStorage {
+public record ToolEnergyCapability(ToolStackView tool) implements IEnergyStorage {
   /** Format string to display energy amounts, used internally by the stat */
   public static final String ENERGY_FORMAT = TConstruct.makeDescriptionId("tool_stat", "energy");
   /** Stat marking the max capacity */
   public static final CapacityStat MAX_STAT = new CapacityStat(TConstruct.resourceId("max_energy"), 0xa00000, ENERGY_FORMAT);
   /** Include this module in a modifier adding energy capacity or functionality to ensure capacity changes are properly cleaned up */
   public static final ModifierModule ENERGY_HANDLER = new ModifierTraitModule(TinkerModifiers.energyHandler.id(), 1, true);
+
+  /** Capability provider instance to assign to item stacks. */
+  public static final ICapabilityProvider<ItemStack, Void, IEnergyStorage> PROVIDER = (stack, context) -> {
+    if (stack.getOrDefault(TinkerData.TOOL_STATS, StatValues.EMPTY).getInt(MAX_STAT) > 0) {
+      return new ToolEnergyCapability(ToolStack.from(stack));
+    }
+    return null;
+  };
 
   /** Gets the energy capacity for the given tool */
   public static int getMaxEnergy(ToolStackView tool) {
@@ -74,7 +80,6 @@ public record ToolEnergyCapability(Supplier<? extends ToolStackView> tool) imple
     if (maxReceive <= 0) {
       return 0;
     }
-    ToolStackView tool = this.tool.get();
     int current = getEnergy(tool);
     int filled = Math.min(getMaxEnergy(tool) - current, maxReceive);
     if (!simulate) {
@@ -88,7 +93,6 @@ public record ToolEnergyCapability(Supplier<? extends ToolStackView> tool) imple
     if (maxExtract <= 0) {
       return 0;
     }
-    ToolStackView tool = this.tool.get();
     int current = getEnergy(tool);
     if (current <= 0) {
       return 0;
@@ -105,12 +109,12 @@ public record ToolEnergyCapability(Supplier<? extends ToolStackView> tool) imple
 
   @Override
   public int getEnergyStored() {
-    return getEnergy(tool.get());
+    return getEnergy(tool);
   }
 
   @Override
   public int getMaxEnergyStored() {
-    return getMaxEnergy(tool.get());
+    return getMaxEnergy(tool);
   }
 
   @Override
@@ -121,21 +125,5 @@ public record ToolEnergyCapability(Supplier<? extends ToolStackView> tool) imple
   @Override
   public boolean canReceive() {
     return true;
-  }
-
-  /** Provider instance for a fluid cap */
-  public static class Provider implements IToolCapabilityProvider {
-    private final LazyOptional<IEnergyStorage> energyCap;
-    public Provider(Supplier<? extends ToolStackView> toolStack) {
-      this.energyCap = LazyOptional.of(() -> new ToolEnergyCapability(toolStack));
-    }
-
-    @Override
-    public <T> LazyOptional<T> getCapability(ToolStackView tool, Capability<T> cap) {
-      if (cap == ForgeCapabilities.ENERGY && tool.getStats().getInt(MAX_STAT) > 0) {
-        return energyCap.cast();
-      }
-      return LazyOptional.empty();
-    }
   }
 }

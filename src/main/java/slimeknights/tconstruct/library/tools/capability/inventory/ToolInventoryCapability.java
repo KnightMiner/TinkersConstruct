@@ -11,14 +11,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
-import net.neoforged.neoforge.common.capabilities.Capability;
-import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
-import net.neoforged.neoforge.common.util.LazyOptional;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.network.NetworkHooks;
-import slimeknights.mantle.inventory.EmptyItemHandler;
+import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.config.Config;
@@ -27,12 +24,12 @@ import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
-import slimeknights.tconstruct.library.tools.capability.ToolCapabilityProvider.IToolCapabilityProvider;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
 import slimeknights.tconstruct.library.tools.component.VolatileIntegers;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.definition.module.display.ToolNameHook;
 import slimeknights.tconstruct.library.tools.stack.BuilderKeys;
+import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.VolatileBuilder;
 import slimeknights.tconstruct.tools.menu.ToolContainerMenu;
@@ -42,8 +39,8 @@ import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
-import java.util.function.Supplier;
 import java.util.stream.IntStream;
 
 /** Capability for a tool with an inventory */
@@ -85,8 +82,17 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
     }
   });
 
+  /** Capability provider instance to assign to item stacks. */
+  public static final ICapabilityProvider<ItemStack, Void, IItemHandler> PROVIDER = (stack, context) -> {
+    if (VolatileIntegers.get(stack, VolatileIntegers.TOTAL_SLOTS) > 0) {
+      return new ToolInventoryCapability(ToolStack.from(stack));
+    }
+    return null;
+  };
+
+
   /** Supplier to the tool instance */
-  private final Supplier<? extends ToolStackView> tool;
+  private final ToolStackView tool;
   /** Cache of all stacks that have been parsed thus far */
   private ItemStack[] cachedStacks;
 
@@ -96,7 +102,7 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
   @Override
   public int getSlots() {
     if (slots == -1) {
-      slots = VolatileIntegers.get(tool.get(), VolatileIntegers.TOTAL_SLOTS);
+      slots = VolatileIntegers.get(tool, VolatileIntegers.TOTAL_SLOTS);
     }
     return slots;
   }
@@ -118,7 +124,7 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
 
   /** If true, the given stack is blacklisted from being stored in a tool */
   public static boolean isBlacklisted(ItemStack stack) {
-    return !stack.getItem().canFitInsideContainerItems() || stack.is(TinkerTags.Items.TOOL_INVENTORY_BLACKLIST) || stack.getCapability(ForgeCapabilities.ITEM_HANDLER).isPresent();
+    return !stack.canFitInsideContainerItems() || stack.is(TinkerTags.Items.TOOL_INVENTORY_BLACKLIST) || stack.getCapability(Capabilities.ItemHandler.ITEM) != null;
   }
 
   @Override
@@ -127,7 +133,6 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
     if (!stack.isEmpty() && isBlacklisted(stack)) {
       return false;
     }
-    ToolStackView tool = this.tool.get();
     InventoryModifierHook inventory = findHook(tool, slot);
     if (inventory != null) {
       return inventory.isItemValid(tool, indexEntry, slot - startIndex, stack);
@@ -137,7 +142,6 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
 
   @Override
   public int getSlotLimit(int slot) {
-    ToolStackView tool = this.tool.get();
     InventoryModifierHook inventory = findHook(tool, slot);
     if (inventory != null) {
       return inventory.getSlotLimit(tool, indexEntry, slot - startIndex);
@@ -147,12 +151,6 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
 
 
   /* Item stack cache */
-
-  /** Clears all cached data in the capability */
-  private void clearCache() {
-    slots = -1;
-    cachedStacks = null;
-  }
 
   /** Caches the stack in the given slot */
   private void cacheStack(int slot, ItemStack stack) {
@@ -178,8 +176,9 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
 
   /** Gets a stack from the given inventory, caching it */
   private void setAndCache(InventoryModifierHook inventory, int localSlot, int globalSlot, ItemStack stack) {
-    inventory.setStack(tool.get(), indexEntry, localSlot, stack);
+    inventory.setStack(tool, indexEntry, localSlot, stack);
     // cache the stack to save lookup times later
+    // TODO: is this still necessary?
     cacheStack(globalSlot, stack);
   }
 
@@ -188,7 +187,7 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
 
   @Override
   public void setStackInSlot(int slot, ItemStack stack) {
-    InventoryModifierHook inventory = findHook(tool.get(), slot);
+    InventoryModifierHook inventory = findHook(tool, slot);
     if (inventory != null) {
       setAndCache(inventory, slot - startIndex, slot, stack);
     }
@@ -196,7 +195,7 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
 
   /** Gets a stack from the given inventory, caching it */
   private ItemStack getAndCache(InventoryModifierHook inventory, int localSlot, int globalSlot) {
-    ItemStack stack = inventory.getStack(tool.get(), indexEntry, localSlot);
+    ItemStack stack = inventory.getStack(tool, indexEntry, localSlot);
     cacheStack(globalSlot, stack);
     return stack;
   }
@@ -217,7 +216,7 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
     if (cached != null) {
       return cached;
     }
-    InventoryModifierHook inventory = findHook(tool.get(), slot);
+    InventoryModifierHook inventory = findHook(tool, slot);
     if (inventory != null) {
       return getAndCache(inventory, slot - startIndex, slot);
     }
@@ -235,7 +234,6 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
       return stack;
     }
     // first, do we have an inventory?
-    ToolStackView tool = this.tool.get();
     InventoryModifierHook inventory = findHook(tool, slot);
     if (inventory == null) {
       return stack;
@@ -256,7 +254,7 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
       int canInsert = Math.min(stack.getCount(), Math.min(stack.getMaxStackSize(), slotLimit));
       leftover = stack.getCount() - canInsert;
       if (!simulate) {
-        setAndCache(inventory, localSlot, slot, ItemHandlerHelper.copyStackWithSize(stack, canInsert));
+        setAndCache(inventory, localSlot, slot, stack.copyWithCount(canInsert));
       }
     } else {
       // space leftover? does it match?
@@ -278,7 +276,7 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
     if (leftover == 0) {
       return ItemStack.EMPTY;
     }
-    return ItemHandlerHelper.copyStackWithSize(stack, leftover);
+    return stack.copyWithCount(leftover);
   }
 
   @Nonnull
@@ -289,7 +287,6 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
       return ItemStack.EMPTY;
     }
     // next, do we have an inventory?
-    ToolStackView tool = this.tool.get();
     InventoryModifierHook inventory = findHook(tool, slot);
     if (inventory == null) {
       return ItemStack.EMPTY;
@@ -306,7 +303,7 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
       amount = current.getCount();
     }
     // get the result before modifying current
-    ItemStack result = ItemHandlerHelper.copyStackWithSize(current, amount);
+    ItemStack result = current.copyWithCount(amount);
     if (!simulate) {
       if (amount == current.getCount()) {
         setAndCache(inventory, localSlot, slot, ItemStack.EMPTY);
@@ -482,28 +479,6 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
     }
   }
 
-  /** Provider for an inventory tool capability */
-  public static class Provider implements IToolCapabilityProvider {
-    private final LazyOptional<ToolInventoryCapability> handler;
-    @SuppressWarnings("unused")
-    public Provider(ItemStack stack, Supplier<? extends ToolStackView> tool) {
-      handler = LazyOptional.of(() -> new ToolInventoryCapability(tool));
-    }
-
-    @Override
-    public <T> LazyOptional<T> getCapability(ToolStackView tool, Capability<T> cap) {
-      if (cap == ForgeCapabilities.ITEM_HANDLER && VolatileIntegers.get(tool, VolatileIntegers.TOTAL_SLOTS) > 0) {
-        return handler.cast();
-      }
-      return LazyOptional.empty();
-    }
-
-    @Override
-    public void clearCache() {
-      handler.ifPresent(ToolInventoryCapability::clearCache);
-    }
-  }
-
 
   /* Helpers */
 
@@ -532,19 +507,19 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
 
   /** Opens the tool inventory container if an inventory is present on the given tool */
   public static InteractionResult tryOpenContainer(ItemStack stack, @Nullable ToolStackView tool, ToolDefinition definition, Player player, int slotIndex) {
-    IItemHandler handler = stack.getCapability(ForgeCapabilities.ITEM_HANDLER).filter(cap -> cap instanceof IItemHandlerModifiable).orElse(EmptyItemHandler.INSTANCE);
+    IItemHandler handler = stack.getCapability(Capabilities.ItemHandler.ITEM);
     // open if we have any slots or we have a crafting table
-    if (handler.getSlots() > 0 || VolatileFlags.hasFlag(stack, VolatileFlags.CRAFTING_TABLE) || VolatileFlags.hasFlag(stack, VolatileFlags.INVENTORY_CRAFTING)) {
+    if ((handler != null && handler.getSlots() > 0 && handler instanceof IItemHandlerModifiable) || VolatileFlags.hasFlag(stack, VolatileFlags.CRAFTING_TABLE) || VolatileFlags.hasFlag(stack, VolatileFlags.INVENTORY_CRAFTING)) {
       if (player instanceof ServerPlayer serverPlayer) {
-        NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider(
-          (id, inventory, p) -> new ToolContainerMenu(id, inventory, stack, handler, slotIndex),
+        serverPlayer.openMenu(new SimpleMenuProvider(
+          (id, inventory, p) -> new ToolContainerMenu(id, inventory, stack, Objects.requireNonNullElse(handler, EmptyItemHandler.INSTANCE), slotIndex),
           ToolNameHook.getName(definition, stack, tool)
         ), buf -> {
           buf.writeVarInt(slotIndex);
           ToolSyncType syncType = Config.COMMON.toolInventorySync.get();
           buf.writeEnum(syncType);
           if (syncType == ToolSyncType.FULL_STACK) {
-            buf.writeItem(stack);
+            ItemStack.STREAM_CODEC.encode(buf, stack);
           } else if (syncType == ToolSyncType.MINIMAL) {
             buf.writeVarInt(VolatileIntegers.get(stack, VolatileIntegers.TOTAL_SLOTS));
             buf.writeEnum(CraftingType.fromStack(stack));
@@ -560,9 +535,12 @@ public class ToolInventoryCapability extends InventoryModifierHookIterator<Modif
   /** Called when a tool item entity is destroyed to drop its inventory items. */
   public static void onDestroyed(ItemEntity entity) {
     if (!entity.level().isClientSide) {
-      IItemHandler handler = entity.getItem().getCapability(ForgeCapabilities.ITEM_HANDLER).orElse(EmptyItemHandler.INSTANCE);
-      if (handler.getSlots() > 0) {
-        ItemUtils.onContainerDestroyed(entity, IntStream.range(0, handler.getSlots()).mapToObj(handler::getStackInSlot).filter(stack -> !stack.isEmpty()));
+      IItemHandler handler = entity.getItem().getCapability(Capabilities.ItemHandler.ITEM);
+      if (handler != null) {
+        int slots = handler.getSlots();
+        if (slots > 0) {
+          ItemUtils.onContainerDestroyed(entity, IntStream.range(0, handler.getSlots()).mapToObj(handler::getStackInSlot).filter(stack -> !stack.isEmpty()).toList());
+        }
       }
     }
   }

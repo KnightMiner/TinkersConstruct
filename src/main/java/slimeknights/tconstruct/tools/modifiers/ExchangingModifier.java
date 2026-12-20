@@ -53,7 +53,7 @@ public class ExchangingModifier extends NoLevelsModifier implements RemoveBlockM
     ItemStack backingStack = ItemStack.EMPTY;
     BlockItem blockItem = null;
     if (!item.isEmpty()) {
-      blockProvider = BlockItemProviderCapability.getBlockProvider(item);
+      blockProvider = item.getCapability(BlockItemProviderCapability.CAPABILITY);
       if (blockProvider != null) {
         backingStack = blockProvider.getBlockItemStack(item, entity);
         blockItem = BlockItemProviderCapability.verifyBlockItem(backingStack, blockProvider);
@@ -65,7 +65,7 @@ public class ExchangingModifier extends NoLevelsModifier implements RemoveBlockM
     if (blockItem == null) {
       item = entity.getMainHandItem();
       // skip forges cap system and go to the tinkers hook because we know this is a tinkers tool
-      blockProvider = new BlockItemProviderModifierHook.CapabilityImpl(tool);
+      blockProvider = new BlockItemProviderModifierHook.ToolCapability(tool);
       backingStack = blockProvider.getBlockItemStack(item, entity);
       blockItem = BlockItemProviderCapability.verifyBlockItem(backingStack, blockProvider);
 

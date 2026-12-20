@@ -3,19 +3,17 @@ package slimeknights.tconstruct.library.tools.capability.fluid;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.capabilities.Capability;
-import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
-import net.neoforged.neoforge.common.util.LazyOptional;
+import net.neoforged.neoforge.capabilities.ICapabilityProvider;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.capability.ToolCapabilityProvider.IToolCapabilityProvider;
 import slimeknights.tconstruct.library.tools.component.VolatileIntegers;
 import slimeknights.tconstruct.library.tools.stack.BuilderKeys;
 import slimeknights.tconstruct.library.tools.stack.ToolContext;
+import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.VolatileBuilder;
 
@@ -23,7 +21,6 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.Iterator;
-import java.util.function.Supplier;
 
 /**
  * Logic to make a tool a fluid handler
@@ -58,15 +55,24 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
     }
   });
 
+  /** Capability provider instance to assign to item stacks. */
+  public static final ICapabilityProvider<ItemStack, Void, IFluidHandlerItem> PROVIDER = (stack, context) -> {
+    if (VolatileIntegers.get(stack, VolatileIntegers.TOTAL_TANKS) > 0) {
+      return new ToolFluidCapability(stack, ToolStack.from(stack));
+    }
+    return null;
+  };
+
+
   @Getter
   private final ItemStack container;
-  private final Supplier<? extends ToolStackView> tool;
+  private final ToolStackView tool;
 
   /* Basic inventory */
 
   @Override
   public int getTanks() {
-    return VolatileIntegers.get(tool.get(), VolatileIntegers.TOTAL_TANKS);
+    return VolatileIntegers.get(tool, VolatileIntegers.TOTAL_TANKS);
   }
 
   @Override
@@ -83,7 +89,6 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
   @Nonnull
   @Override
   public FluidStack getFluidInTank(int tank) {
-    ToolStackView tool = this.tool.get();
     FluidModifierHook hook = findHook(tool, tank);
     if (hook != null) {
       return hook.getFluidInTank(tool, indexEntry, tank - startIndex);
@@ -93,7 +98,6 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
 
   @Override
   public int getTankCapacity(int tank) {
-    ToolStackView tool = this.tool.get();
     FluidModifierHook hook = findHook(tool, tank);
     if (hook != null) {
       return hook.getTankCapacity(tool, indexEntry, tank - startIndex);
@@ -103,7 +107,6 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
 
   @Override
   public boolean isFluidValid(int tank, FluidStack stack) {
-    ToolStackView tool = this.tool.get();
     FluidModifierHook hook = findHook(tool, tank);
     if (hook != null) {
       return hook.isFluidValid(tool, indexEntry, tank - startIndex, stack);
@@ -113,7 +116,7 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
 
   @Override
   public int fill(FluidStack resource, FluidAction action) {
-    return fill(tool.get(), resource, action);
+    return fill(tool, resource, action);
   }
 
   /** Scales the result for the given stack size */
@@ -134,7 +137,7 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
     if (size > 1) {
       resource = resource.copyWithAmount(resource.getAmount() / size);
     }
-    return scaleResult(drain(tool.get(), resource, action), size);
+    return scaleResult(drain(tool, resource, action), size);
   }
 
   @Nonnull
@@ -144,7 +147,7 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
       return FluidStack.EMPTY;
     }
     int size = container.getCount();
-    return scaleResult(drain(tool.get(), maxDrain / size, action), size);
+    return scaleResult(drain(tool, maxDrain / size, action), size);
   }
 
   /** Adds the tanks from the fluid modifier to the tool */
@@ -312,22 +315,6 @@ public class ToolFluidCapability extends FluidModifierHookIterator<ModifierEntry
     public FluidStack drain(ToolStackView tool, ModifierEntry modifier, int maxDrain, FluidAction action) {
       indexEntry = modifier;
       return drain(tool, maxDrain, action);
-    }
-  }
-
-  /** Provider instance for a fluid cap */
-  public static class Provider implements IToolCapabilityProvider {
-    private final LazyOptional<IFluidHandlerItem> fluidCap;
-    public Provider(ItemStack stack, Supplier<? extends ToolStackView> toolStack) {
-      this.fluidCap = LazyOptional.of(() -> new ToolFluidCapability(stack, toolStack));
-    }
-
-    @Override
-    public <T> LazyOptional<T> getCapability(ToolStackView tool, Capability<T> cap) {
-      if (cap == ForgeCapabilities.FLUID_HANDLER_ITEM && VolatileIntegers.get(tool, VolatileIntegers.TOTAL_TANKS) > 0) {
-        return fluidCap.cast();
-      }
-      return LazyOptional.empty();
     }
   }
 }

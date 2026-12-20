@@ -5,6 +5,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
@@ -15,14 +16,18 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -57,8 +62,8 @@ import slimeknights.tconstruct.library.modifiers.modules.capacity.OverslimeModul
 import slimeknights.tconstruct.library.modifiers.modules.interaction.edible.EdibleModule;
 import slimeknights.tconstruct.library.tools.IndestructibleItemEntity;
 import slimeknights.tconstruct.library.tools.SlotType;
+import slimeknights.tconstruct.library.tools.capability.BlockItemProviderCapability;
 import slimeknights.tconstruct.library.tools.capability.BlockItemProviderModifierHook;
-import slimeknights.tconstruct.library.tools.capability.ToolCapabilityProvider;
 import slimeknights.tconstruct.library.tools.capability.ToolEnergyCapability;
 import slimeknights.tconstruct.library.tools.capability.fluid.ToolFluidCapability;
 import slimeknights.tconstruct.library.tools.capability.fluid.ToolTankHelper;
@@ -258,13 +263,28 @@ public final class TinkerTools extends TinkerModule {
    * Events
    */
 
+  /** Registers capabilities with all modifiable items. Low priority allowing addons to override using higher priority. */
+  @SubscribeEvent(priority = EventPriority.LOW)
+  void registerCapabilities(RegisterCapabilitiesEvent event) {
+    // if you are implementing a new tool capability, you can create a similar loop
+    for (Item item : BuiltInRegistries.ITEM) {
+      if (item instanceof IModifiable) {
+        event.registerItem(Capabilities.ItemHandler.ITEM, ToolInventoryCapability.PROVIDER, item);
+        event.registerItem(Capabilities.FluidHandler.ITEM, ToolFluidCapability.PROVIDER, item);
+        event.registerItem(Capabilities.EnergyStorage.ITEM, ToolEnergyCapability.PROVIDER, item);
+        event.registerItem(BlockItemProviderCapability.CAPABILITY, BlockItemProviderModifierHook.CAPABILITY_PROVIDER, item);
+      }
+      // add the block item provider capability to all block items by default
+      // if you need to override simply use a higher priority
+      else if (item instanceof BlockItem) {
+        event.registerItem(BlockItemProviderCapability.CAPABILITY, BlockItemProviderCapability.SimpleBlockItem.INSTANCE, item);
+      }
+    }
+  }
+
   @SubscribeEvent
   void commonSetup(FMLCommonSetupEvent event) {
     EquipmentChangeWatcher.register();
-    ToolCapabilityProvider.register(ToolFluidCapability.Provider::new);
-    ToolCapabilityProvider.register(ToolInventoryCapability.Provider::new);
-    ToolCapabilityProvider.register((stack, tool) -> new ToolEnergyCapability.Provider(tool));
-    ToolCapabilityProvider.register((stack, tool) -> new BlockItemProviderModifierHook.Provider(tool));
     event.enqueueWork(() -> {
       DispenserBlock.registerBehavior(TinkerTools.arrow.get(), ModifiableArrowDispenserBehavior.INSTANCE);
       DispenserBlock.registerBehavior(TinkerTools.shuriken.get(), ModifiableShurikenDispenserBehavior.INSTANCE);

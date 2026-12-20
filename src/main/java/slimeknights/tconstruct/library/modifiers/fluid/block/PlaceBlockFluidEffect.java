@@ -34,8 +34,6 @@ import slimeknights.tconstruct.library.tools.capability.BlockItemProviderCapabil
 import javax.annotation.Nullable;
 import java.util.Objects;
 
-import static slimeknights.tconstruct.library.tools.capability.BlockItemProviderCapability.getBlockProvider;
-
 /** Effect to place a block in using logic similar to block item placement. */
 public record PlaceBlockFluidEffect(@Nullable Block block, @Nullable SoundEvent sound) implements FluidEffect<FluidEffectContext.Block> {
   public static final RecordLoadable<PlaceBlockFluidEffect> LOADER = RecordLoadable.create(
@@ -112,7 +110,7 @@ public record PlaceBlockFluidEffect(@Nullable Block block, @Nullable SoundEvent 
   @Nullable
   private Integer maybePlaceFrom(FluidEffectContext.Block context, FluidAction action, ItemStack held, InteractionHand useHand) {
     LivingEntity entity = context.getEntity();
-    BlockItemProviderCapability cap = getBlockProvider(held);
+    BlockItemProviderCapability cap = held.getCapability(BlockItemProviderCapability.CAPABILITY);
     if (cap == null) return null;
     ItemStack backingStack = cap.getBlockItemStack(held, entity);
     if (backingStack.isEmpty()) return null;
