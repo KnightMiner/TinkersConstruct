@@ -2,6 +2,7 @@ package slimeknights.tconstruct.library.json;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentPredicate;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -111,6 +112,8 @@ public class TinkerLoadables {
   public static final Loadable<DataComponentPatch> ALLOWED_COMPONENTS = validatedComponents(component -> !ToolStack.isDisallowed(component), "cannot be modified directly on tools.");
   /** {@link Loadables#DATA_COMPONENTS} for a tool stack volatile data. Validates everything is {@link ToolStack#isUnrestrictedVolatile(DataComponentType)}. */
   public static final Loadable<DataComponentPatch> VOLATILE_COMPONENTS = validatedComponents(ToolStack::isUnrestrictedVolatile, "cannot be set as part of volatile data.");
+  /** Loadable for {@link DataComponentPredicate} */
+  public static final Loadable<DataComponentPredicate> DATA_COMPONENT_PREDICATE = new CodecLoadable.Registry<>(DataComponentPredicate.CODEC, DataComponentPredicate.STREAM_CODEC);
 
   /** Loadble requiring the argument to be an instance of the passed class */
   @SuppressWarnings("unchecked")  // The type works when deserializing, so it works when serializing

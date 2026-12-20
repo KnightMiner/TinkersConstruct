@@ -1,9 +1,12 @@
 package slimeknights.tconstruct.fluids.data;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderLookup.RegistryLookup;
+import net.minecraft.core.component.DataComponentPredicate;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
@@ -21,6 +24,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import net.neoforged.neoforge.fluids.FluidType;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.data.predicate.block.BlockPredicate;
@@ -37,6 +41,7 @@ import slimeknights.tconstruct.common.data.FakeRegistryEntry;
 import slimeknights.tconstruct.fluids.TinkerFluids;
 import slimeknights.tconstruct.library.TinkerEffects;
 import slimeknights.tconstruct.library.data.tinkering.AbstractFluidEffectProvider;
+import slimeknights.tconstruct.library.json.FluidStackSet;
 import slimeknights.tconstruct.library.json.LevelingInt;
 import slimeknights.tconstruct.library.json.LevelingValue;
 import slimeknights.tconstruct.library.json.predicate.HarvestTierPredicate;
@@ -74,7 +79,6 @@ import slimeknights.tconstruct.library.modifiers.fluid.general.ScalingFluidEffec
 import slimeknights.tconstruct.library.modifiers.fluid.general.SequenceFluidEffect;
 import slimeknights.tconstruct.library.modifiers.fluid.general.SetBlockFluidEffect;
 import slimeknights.tconstruct.library.recipe.FluidValues;
-import slimeknights.tconstruct.library.recipe.TagPredicate;
 import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.shared.TinkerCommons;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
@@ -82,6 +86,7 @@ import slimeknights.tconstruct.tools.modifiers.skull.StrongBonesModifier;
 import slimeknights.tconstruct.world.block.DirtType;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
 public class FluidEffectProvider extends AbstractFluidEffectProvider {
   public FluidEffectProvider(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) {
@@ -329,27 +334,22 @@ public class FluidEffectProvider extends AbstractFluidEffectProvider {
     // potion fluid compat
     // standard potion is 250 mb, but we want a smaller number. divide into 5 pieces at 25% a piece (so healing is 1 health), means you gain 25% per potion
     addFluid(MantleFluids.potion, FluidValues.SIP)
-      .addEntityEffect(new PotionFluidEffect(0.25f, TagPredicate.ANY))
-      .addBlockEffect(new PotionCloudFluidEffect(0.25f, TagPredicate.ANY));
+      .addEntityEffect(new PotionFluidEffect(0.25f, DataComponentPredicate.EMPTY))
+      .addBlockEffect(new PotionCloudFluidEffect(0.25f, DataComponentPredicate.EMPTY));
 
     // create has three types of bottles stored on their fluid, react to it to boost
-    /* FIXME: can this be recreated with data components? does it need to be?
-    Function<String,TagPredicate> createBottle = value -> {
-      CompoundTag compound = new CompoundTag();
-      compound.putString("Bottle", value);
-      return new TagPredicate(compound);
-    };
-    String create = "create";
-    addFluid("potion_create", FluidNameIngredient.of(ResourceLocation.fromNamespaceAndPath(create, "potion"), FluidValues.SIP))
+    // it's actually an enum, but we just need the JSON to be correct. This does mean we can't run datagen if create is in dev though
+    DataComponentType<String> bottleType = FakeRegistryEntry.component(ResourceLocation.fromNamespaceAndPath(ModIds.CREATE, "potion_fluid_bottle_type"), Codec.STRING);
+    Function<String,DataComponentPredicate> createBottle = value -> DataComponentPredicate.builder().expect(bottleType, value).build();
+    addFluid("potion_create", FluidStackSet.of(FakeRegistryEntry.fluid(ResourceLocation.fromNamespaceAndPath(ModIds.CREATE, "potion")), FluidValues.SIP))
       .hidden() // we have the regular potion type showing, the create one in addition is a bit confusing
-      .addCondition(new ModLoadedCondition(create))
-      .addEntityEffect(new PotionFluidEffect(0.25f, createBottle.apply("REGULAR")))
-      .addEntityEffect(new PotionFluidEffect(0.5f, createBottle.apply("SPLASH")))
-      .addEntityEffect(new PotionFluidEffect(0.75f, createBottle.apply("LINGERING")))
-      .addBlockEffect(new PotionCloudFluidEffect(0.25f, createBottle.apply("REGULAR")))
-      .addBlockEffect(new PotionCloudFluidEffect(0.5f, createBottle.apply("SPLASH")))
-      .addBlockEffect(new PotionCloudFluidEffect(0.75f, createBottle.apply("LINGERING")));
-     */
+      .addCondition(new ModLoadedCondition(ModIds.CREATE))
+      .addEntityEffect(new PotionFluidEffect(0.25f, createBottle.apply("regular")))
+      .addEntityEffect(new PotionFluidEffect(0.5f, createBottle.apply("splash")))
+      .addEntityEffect(new PotionFluidEffect(0.75f, createBottle.apply("lingering")))
+      .addBlockEffect(new PotionCloudFluidEffect(0.25f, createBottle.apply("regular")))
+      .addBlockEffect(new PotionCloudFluidEffect(0.5f, createBottle.apply("splash")))
+      .addBlockEffect(new PotionCloudFluidEffect(0.75f, createBottle.apply("lingering")));
   }
 
   @Override

@@ -14,6 +14,10 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import slimeknights.mantle.fluid.UnplaceableFluid;
 
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -48,6 +52,17 @@ public class FakeRegistryEntry {
   /** Gets or creates a fake item with the given ID */
   public static Item item(ResourceLocation id) {
     return getOrCreate(BuiltInRegistries.ITEM, id, () -> new Item(new Item.Properties()));
+  }
+
+  /** Gets or creates a fake fluid type with the given ID */
+  public static FluidType fluidType(ResourceLocation id) {
+    return getOrCreate(NeoForgeRegistries.FLUID_TYPES, id, () -> new FluidType(FluidType.Properties.create()));
+  }
+
+  /** Gets or creates a fake fluid with the given ID */
+  public static Fluid fluid(ResourceLocation id) {
+    FluidType type = fluidType(id);
+    return getOrCreate(BuiltInRegistries.FLUID, id, () -> new UnplaceableFluid(() -> type, null));
   }
 
   /** Gets or creates a fake mob effect with the given ID */

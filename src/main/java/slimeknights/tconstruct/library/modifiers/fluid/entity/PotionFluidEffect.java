@@ -1,26 +1,27 @@
 package slimeknights.tconstruct.library.modifiers.fluid.entity;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentPredicate;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.alchemy.PotionUtils;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import slimeknights.mantle.data.loadable.primitive.FloatLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
+import slimeknights.tconstruct.library.json.TinkerLoadables;
 import slimeknights.tconstruct.library.modifiers.fluid.EffectLevel;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffect;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectContext;
-import slimeknights.tconstruct.library.recipe.TagPredicate;
-
-import java.util.List;
 
 /** Spilling effect that pulls the potion from a NBT potion fluid and applies it */
-public record PotionFluidEffect(float scale, TagPredicate predicate) implements FluidEffect<FluidEffectContext.Entity> {
+public record PotionFluidEffect(float scale, DataComponentPredicate predicate) implements FluidEffect<FluidEffectContext.Entity> {
   public static final RecordLoadable<PotionFluidEffect> LOADER = RecordLoadable.create(
-    FloatLoadable.FROM_ZERO.requiredField("scale", e -> e.scale),
-    TagPredicate.LOADABLE.defaultField("nbt", TagPredicate.ANY, e -> e.predicate),
+    FloatLoadable.FROM_ZERO.requiredField("scale", PotionFluidEffect::scale),
+    TinkerLoadables.DATA_COMPONENT_PREDICATE.defaultField("components", DataComponentPredicate.EMPTY, PotionFluidEffect::predicate),
     PotionFluidEffect::new);
 
   @Override
@@ -32,9 +33,9 @@ public record PotionFluidEffect(float scale, TagPredicate predicate) implements 
   public float apply(FluidStack fluid, EffectLevel level, FluidEffectContext.Entity context, FluidAction action) {
     LivingEntity target = context.getLivingTarget();
     // must match the tag predicate
-    if (target != null && predicate.test(fluid.getTag())) {
-      List<MobEffectInstance> effects = PotionUtils.getPotion(fluid.getTag()).getEffects();
-      if (!effects.isEmpty()) {
+    if (target != null && predicate.test(fluid)) {
+      PotionContents potion = fluid.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+      if (potion.hasEffects()) {
         LivingEntity attacker = context.getEntity();
         Entity directSource = context.getDirectSource();
         Entity effectSource = context.getEffectSource();
@@ -42,8 +43,9 @@ public record PotionFluidEffect(float scale, TagPredicate predicate) implements 
         int oldInvulnerableTime = target.invulnerableTime;
         // report whichever effect used the most
         float used = 0;
-        for (MobEffectInstance instance : effects) {
-          MobEffect effect = instance.getEffect();
+        for (MobEffectInstance instance : potion.getAllEffects()) {
+          Holder<MobEffect> holder = instance.getEffect();
+          MobEffect effect = holder.value();
           if (effect.isInstantenous()) {
             // instant effects just apply full value always
             used = level.value();
@@ -53,7 +55,7 @@ public record PotionFluidEffect(float scale, TagPredicate predicate) implements 
             }
           } else {
             // if the potion already exists, we scale up the existing time
-            MobEffectInstance existingEffect = target.getEffect(effect);
+            MobEffectInstance existingEffect = target.getEffect(holder);
             int duration;
             if (existingEffect != null && existingEffect.getAmplifier() >= instance.getAmplifier()) {
               // if the existing level is larger, just skip, would be a cheese to increase said level
@@ -76,7 +78,7 @@ public record PotionFluidEffect(float scale, TagPredicate predicate) implements 
               duration = (int) (instance.getDuration() * scale * used);
             }
             if (action.execute()) {
-              target.addEffect(new MobEffectInstance(effect, duration, instance.getAmplifier(), instance.isAmbient(), instance.isVisible(), instance.showIcon()), effectSource);
+              target.addEffect(new MobEffectInstance(holder, duration, instance.getAmplifier(), instance.isAmbient(), instance.isVisible(), instance.showIcon()), effectSource);
             }
           }
         }
