@@ -5,12 +5,12 @@ import com.google.gson.annotations.SerializedName;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.ForgeI18n;
 import slimeknights.mantle.client.book.HTMLUtils;
 import slimeknights.mantle.client.book.data.BookData;
 import slimeknights.mantle.client.book.data.content.PageContent;
@@ -21,7 +21,7 @@ import slimeknights.mantle.client.screen.book.BookScreen;
 import slimeknights.mantle.client.screen.book.element.BookElement;
 import slimeknights.mantle.client.screen.book.element.ImageElement;
 import slimeknights.mantle.client.screen.book.element.TextElement;
-import slimeknights.mantle.recipe.helper.RecipeHelper;
+import slimeknights.mantle.recipe.MultiNamedRecipe;
 import slimeknights.mantle.util.ItemStackList;
 import slimeknights.mantle.util.html.HtmlElement;
 import slimeknights.mantle.util.html.HtmlGroup;
@@ -84,13 +84,14 @@ public class ModifierContent extends PageContent {
   public ResourceLocation toolFilter = null;
 
   /** Default constructor for page loader */
+  @SuppressWarnings("unused")  // used by GSON
   public ModifierContent() {}
 
   /** Creates a new page using the given modifier description */
   public ModifierContent(Modifier modifier) {
     this.modifier = modifier;
     this.modifierID = modifier.id().toString();
-    this.text = new TextData[] {new TextData(ForgeI18n.getPattern(modifier.getTranslationKey() + ".description"))};
+    this.text = new TextData[] {new TextData(Language.getInstance().getOrDefault(modifier.getTranslationKey() + ".description"))};
     this.effects = new String[0];
     this.more_text_space = true;
   }
@@ -135,7 +136,7 @@ public class ModifierContent extends PageContent {
         assert level != null;
         TagKey<Item> filter = getToolFilterTag();
         // TODO: feel we can speed this up by not fetching the whole recipes list for every page
-        this.recipes = RecipeHelper.getJEIRecipes(level.registryAccess(), level.getRecipeManager(), TinkerRecipes.tinkerStationType.get(), IDisplayModifierRecipe.class).stream()
+        this.recipes = MultiNamedRecipe.streamRecipes(level.registryAccess(), level.getRecipeManager(), TinkerRecipes.tinkerStationType.get(), IDisplayModifierRecipe.class)
           // must output this modifier, and must have at least 1 tool that matches the filter
           .filter(recipe -> recipe.getDisplayResult().matches(modifier) && (filter == null || recipe.getToolWithoutModifier().stream().anyMatch(tool -> tool.is(filter))))
           .toList();
@@ -214,13 +215,13 @@ public class ModifierContent extends PageContent {
 
       // table texture, apparently unused?
       ImageElement table = new ImageElement(imgX + (img.width - IMG_TABLE.width) / 2, imgY - 24, -1, -1, IMG_TABLE);
-      table.parent = parent;
+      if (parent != null) table.setParent(parent);
       this.parts.add(table);
       list.add(table); // TODO ADD TABLE TO TEXTURE?
 
       // item slot background
       ImageElement slot = new ImageElement(imgX, imgY, -1, -1, img, book.appearance.slotColor);
-      slot.parent = parent;
+      if (parent != null) slot.setParent(parent);
 
       this.parts.add(slot);
       list.add(slot);
@@ -235,7 +236,7 @@ public class ModifierContent extends PageContent {
       // tool stacks
       if (!demo.isEmpty()) {
         TinkerItemElement demoTools = new TinkerItemElement(imgX + (img.width - 16) / 2, imgY - 24, 1f, getDemoTools(demo));
-        demoTools.parent = parent;
+        if (parent != null) demoTools.setParent(parent);
 
         this.parts.add(demoTools);
         list.add(demoTools);
@@ -243,14 +244,14 @@ public class ModifierContent extends PageContent {
 
       // tool background
       ImageElement image = new ImageElement(imgX + (img.width - 22) / 2, imgY - 27, -1, -1, IMG_SLOT_1, 0xffffff);
-      image.parent = parent;
+      if (parent != null) image.setParent(parent);
 
       this.parts.add(image);
       list.add(image);
 
       for (int i = 0; i < Math.min(inputs, 5); i++) {
         TinkerItemElement part = new TinkerItemElement(imgX + slotsX[i], imgY + slotsY[i], 1f, recipe.getDisplayItems(i));
-        if (parent != null) part.parent = parent;
+        if (parent != null) part.setParent(parent);
         this.parts.add(part);
         list.add(part);
       }
@@ -289,7 +290,7 @@ public class ModifierContent extends PageContent {
         this.currentRecipe = 0;
       }
 
-      BookScreen parent = this.parts.get(0).parent;
+      BookScreen parent = this.parts.get(0).getParent();
 
       for (BookElement element : this.parts) {
         list.remove(element);
