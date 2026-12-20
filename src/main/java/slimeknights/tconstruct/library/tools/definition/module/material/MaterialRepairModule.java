@@ -6,14 +6,13 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
-import slimeknights.mantle.data.loadable.IAmLoadable;
 import slimeknights.mantle.data.loadable.field.LoadableField;
-import slimeknights.mantle.data.loadable.mapping.EitherLoadable;
+import slimeknights.mantle.data.loadable.mapping.DispatchLoadable;
 import slimeknights.mantle.data.loadable.primitive.IntLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.tconstruct.TConstruct;
-import slimeknights.tconstruct.library.materials.MaterialRegistry;
 import slimeknights.tconstruct.library.materials.MaterialId;
+import slimeknights.tconstruct.library.materials.MaterialRegistry;
 import slimeknights.tconstruct.library.materials.stats.IMaterialStats;
 import slimeknights.tconstruct.library.materials.stats.IRepairableMaterialStats;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatsId;
@@ -30,12 +29,18 @@ import java.util.Set;
 
 /** Module for repairing a tool using a non-tool part material */
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-public class MaterialRepairModule implements MaterialRepairToolHook, ToolModule, IAmLoadable.Record {
+public class MaterialRepairModule implements MaterialRepairToolHook, ToolModule {
   private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<MaterialRepairModule>defaultHooks(ToolHooks.MATERIAL_REPAIR);
   private static final LoadableField<MaterialId,MaterialRepairModule> MATERIAL_FIELD = MaterialId.LOADABLE.requiredField("material", m -> m.material);
   private static final RecordLoadable<MaterialRepairModule> CONSTANT = RecordLoadable.create(MATERIAL_FIELD, IntLoadable.FROM_ONE.requiredField("durability", MaterialRepairModule::getRepairAmount), MaterialRepairModule::new);
-  private static final RecordLoadable<StatType> STAT_TYPE = RecordLoadable.create(MATERIAL_FIELD, MaterialStatsId.LOADABLE.requiredField("stat_type", m -> m.statType), MaterialRepairModule::of);
-  public static final RecordLoadable<MaterialRepairModule> LOADER = EitherLoadable.<MaterialRepairModule>record().key("durability", CONSTANT).key("stat_type", STAT_TYPE).build(CONSTANT);
+  private static final RecordLoadable<StatType> STAT_TYPE = RecordLoadable.create(MATERIAL_FIELD, MaterialStatsId.LOADABLE.requiredField("stat_type", m -> m.statType), MaterialRepairModule.StatType::new);
+  public static final RecordLoadable<MaterialRepairModule> LOADER = DispatchLoadable.<MaterialRepairModule>builder().nested("durability", CONSTANT).nested("stat_type", STAT_TYPE).network(CONSTANT).build((module, json, context) -> {
+    if (module instanceof StatType statType) {
+      STAT_TYPE.serializeInto(statType, json, context);
+    } else {
+      CONSTANT.serializeInto(module, json, context);
+    }
+  });
 
   /** Material used for repairing */
   protected final MaterialId material;
@@ -54,18 +59,13 @@ public class MaterialRepairModule implements MaterialRepairToolHook, ToolModule,
   }
 
   /** Creates a new module using a stat type lookup */
-  public static MaterialRepairModule.StatType of(MaterialId material, MaterialStatsId statType) {
+  public static MaterialRepairModule of(MaterialId material, MaterialStatsId statType) {
     return new MaterialRepairModule.StatType(material, statType);
   }
 
   /** Creates a builder for armor */
   public static ArmorBuilder armor(MaterialId material) {
     return new ArmorBuilder(material);
-  }
-
-  @Override
-  public RecordLoadable<? extends MaterialRepairModule> loadable() {
-    return CONSTANT;
   }
 
   @Override
@@ -105,13 +105,8 @@ public class MaterialRepairModule implements MaterialRepairToolHook, ToolModule,
     }
 
     @Override
-    public RecordLoadable<StatType> loadable() {
-      return STAT_TYPE;
-    }
-
-    @Override
     public float getRepairAmount(ToolStackView tool, MaterialId material) {
-      return this.material.equals(material) ? getRepairAmount(tool.getDefinition().getId()) : 0;
+      return this.material.equals(material) ? getRepairAmount(tool.getDefinition().id()) : 0;
     }
 
     /** Gets and caches the repair amount for this module */
