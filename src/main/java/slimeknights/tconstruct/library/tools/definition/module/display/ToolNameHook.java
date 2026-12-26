@@ -4,9 +4,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
-import slimeknights.tconstruct.library.tools.helper.TooltipUtil;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
@@ -39,11 +38,6 @@ public interface ToolNameHook {
    * @return  Display name including the head material
    */
   static Component getName(ToolDefinition definition, ItemStack stack, @Nullable ToolStackView tool) {
-    // support override name
-    String name = TooltipUtil.getDisplayName(stack);
-    if (!name.isEmpty()) {
-      return Component.literal(name);
-    }
     return definition.getHook(ToolHooks.DISPLAY_NAME).getDisplayName(definition, stack, tool, Component.translatable(stack.getItem().getDescriptionId()));
   }
 

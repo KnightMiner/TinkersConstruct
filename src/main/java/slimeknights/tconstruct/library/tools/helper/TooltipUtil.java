@@ -5,7 +5,7 @@ import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlotGroup;
@@ -65,9 +65,6 @@ public class TooltipUtil {
   /** Format for a name ID pair */
   public static final String KEY_ID_FORMAT = TConstruct.makeTranslationKey("item", "tool.id_format");
 
-  /** Tag to set name without name being italic */
-  private static final String KEY_NAME = "tic_name";
-
   private static final Set<ResourceLocation> MELEE_IDS = Set.of(Item.BASE_ATTACK_DAMAGE_ID, Item.BASE_ATTACK_SPEED_ID, AttributesModifierHook.MAINHAND_ARMOR, AttributesModifierHook.OFFHAND_ARMOR);
   private static final Set<ResourceLocation> ARMOR_IDS = Set.copyOf(ModifiableArmorItem.ARMOR_ATTRIBUTE_IDS.values());
   /** Function to show all attributes in the tooltip */
@@ -101,24 +98,19 @@ public class TooltipUtil {
 
   /** Sets the tool name in a way that will not be italic */
   public static void setDisplayName(ItemStack tool, String name) {
+    tool.remove(DataComponents.CUSTOM_NAME);
     if (name.isEmpty()) {
-      CompoundTag tag = tool.getTag();
-      if (tag != null) {
-        tag.remove(KEY_NAME);
-      }
+      tool.remove(DataComponents.ITEM_NAME);
     } else {
-      tool.getOrCreateTag().putString(KEY_NAME, name);
-      tool.resetHoverName();
+      tool.set(DataComponents.ITEM_NAME, Component.literal(name));
     }
   }
 
   /** Gets the display name from the given tool */
   public static String getDisplayName(ItemStack tool) {
-    CompoundTag tag = tool.getTag();
-    if (tag != null) {
-      return tag.getString(KEY_NAME);
-    }
-    return "";
+    // use item name for storing the display name as it does not become italic
+    Component component = tool.get(DataComponents.ITEM_NAME);
+    return component != null ? component.getString() : "";
   }
 
   /** Replaces the world argument with the local player */
