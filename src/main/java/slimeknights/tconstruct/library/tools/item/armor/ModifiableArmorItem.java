@@ -44,7 +44,7 @@ import slimeknights.tconstruct.library.tools.IndestructibleItemEntity;
 import slimeknights.tconstruct.library.tools.capability.inventory.ToolInventoryCapability;
 import slimeknights.tconstruct.library.tools.component.StatValues;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
-import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.definition.module.display.ToolNameHook;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
@@ -65,9 +65,6 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 public class ModifiableArmorItem extends ArmorItem implements IModifiableDisplay {
-  /** Gets all armor types worn by players. */
-  public static final Type[] STANDARD_ARMOR = {Type.HELMET, Type.CHESTPLATE, Type.LEGGINGS, Type.BOOTS};
-
   /** Cache of attribute IDs */
   public static final Map<Type,ResourceLocation> ARMOR_ATTRIBUTE_IDS = new EnumMap<>(Type.class);
   static {
@@ -80,14 +77,15 @@ public class ModifiableArmorItem extends ArmorItem implements IModifiableDisplay
   private final ToolDefinition toolDefinition;
   /** Cache of the tool built for rendering */
   private ItemStack toolForRendering = null;
-  public ModifiableArmorItem(ArmorMaterial materialIn, ArmorItem.Type type, Properties builderIn, ToolDefinition toolDefinition) {
-    super(materialIn, type, builderIn);
+  public ModifiableArmorItem(Holder<ArmorMaterial> material, Type type, ToolDefinition toolDefinition, Properties properties) {
+    super(material, type, properties);
     this.toolDefinition = toolDefinition;
   }
 
-  public ModifiableArmorItem(ModifiableArmorMaterial material, ArmorItem.Type type, Properties properties) {
-    this(material, type, properties, Objects.requireNonNull(material.getArmorDefinition(type), "Missing tool definition for " + type.getName()));
+  public ModifiableArmorItem(Holder<ArmorMaterial> material, ArmorDefinition armorDefinition, Type type, Properties properties) {
+    this(material, type, Objects.requireNonNull(armorDefinition.get(type), "Missing tool definition for " + type.getName()), properties);
   }
+
 
   /* Basic properties */
 

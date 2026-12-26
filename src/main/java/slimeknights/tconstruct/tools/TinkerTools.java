@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
@@ -10,17 +11,21 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
 import net.minecraft.network.syncher.EntityDataSerializer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -37,6 +42,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.mantle.registration.holder.DeferredEntity;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.common.TinkerModule;
 import slimeknights.tconstruct.common.data.tags.MaterialTagProvider;
 import slimeknights.tconstruct.common.registration.object.EnumItem;
@@ -69,6 +75,7 @@ import slimeknights.tconstruct.library.tools.capability.fluid.ToolFluidCapabilit
 import slimeknights.tconstruct.library.tools.capability.fluid.ToolTankHelper;
 import slimeknights.tconstruct.library.tools.capability.inventory.ToolInventoryCapability;
 import slimeknights.tconstruct.library.tools.component.ToolMaterials;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
 import slimeknights.tconstruct.library.tools.definition.module.ToolModule;
@@ -142,13 +149,14 @@ import slimeknights.tconstruct.tools.entity.ThrownTool;
 import slimeknights.tconstruct.tools.item.CrystalshotItem;
 import slimeknights.tconstruct.tools.item.CrystalshotItem.CrystalshotEntity;
 import slimeknights.tconstruct.tools.item.ModifiableSwordItem;
-import slimeknights.tconstruct.tools.item.SlimeskullItem;
 import slimeknights.tconstruct.tools.logic.EquipmentChangeWatcher;
 import slimeknights.tconstruct.tools.logic.ModifiableArrowDispenserBehavior;
 import slimeknights.tconstruct.tools.logic.ModifiableShurikenDispenserBehavior;
 import slimeknights.tconstruct.tools.menu.ToolContainerMenu;
 import slimeknights.tconstruct.tools.modules.MeltingFluidEffectiveModule;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -219,13 +227,13 @@ public final class TinkerTools extends TinkerModule {
   }
 
   // armor
-  public static final EnumItem<ArmorItem.Type,ModifiableArmorItem> travelersGear = ITEMS.registerEnumItem("travelers", ModifiableArmorItem.STANDARD_ARMOR, type -> new MultilayerArmorItem(ArmorDefinitions.TRAVELERS, type, UNSTACKABLE_PROPS));
-  public static final EnumItem<ArmorItem.Type,ModifiableArmorItem> plateArmor = ITEMS.registerEnumItem("plate", ModifiableArmorItem.STANDARD_ARMOR, type -> new MultilayerArmorItem(ArmorDefinitions.PLATE, type, UNSTACKABLE_PROPS));
-  public static final EnumItem<ArmorItem.Type,ModifiableArmorItem> slimesuit = EnumItem.<ArmorItem.Type,ModifiableArmorItem>itemBuilder(ArmorItem.Type.class)
-    .put(ArmorItem.Type.HELMET, ITEMS.register("slime_helmet", () -> new SlimeskullItem(ArmorDefinitions.SLIMESUIT, SlimeskullItem.MODEL_LOCATION, UNSTACKABLE_PROPS)))
-    .putAll(ITEMS.registerEnumItem("slime", new ArmorItem.Type[] {ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS}, type -> new MultilayerArmorItem(ArmorDefinitions.SLIMESUIT, type, UNSTACKABLE_PROPS)))
-    .build();
-  public static final DeferredItem<MultilayerArmorItem> slimeWings = ITEMS.register("slime_wings", () -> new MultilayerArmorItem(ArmorDefinitions.SLIMESUIT, ArmorItem.Type.CHESTPLATE, UNSTACKABLE_PROPS, ArmorDefinitions.SLIME_WINGS, TinkerTools.slimeWings.getId()));
+
+  /** Armor material for use in {@link MultilayerArmorItem}. Has a single layer of a valid vanilla texture to ensure no errors in the log. */
+  public static final Holder<ArmorMaterial> dummyArmorMaterial = ARMOR_MATERIALS.register("dummy", () -> new ArmorMaterial(Map.of(), 0, SoundEvents.ARMOR_EQUIP_GENERIC, () -> Ingredient.EMPTY, List.of(new ArmorMaterial.Layer(ResourceLocation.withDefaultNamespace("diamond"))), 0, 0));
+  public static final EnumItem<ArmorItem.Type,ModifiableArmorItem> travelersGear = ITEMS.registerEnumItem("travelers", ArmorDefinition.HUMANOID_ARMOR, type -> new MultilayerArmorItem(ArmorDefinitions.TRAVELERS, type, Sounds.EQUIP_TRAVELERS.getHolder(), UNSTACKABLE_PROPS));
+  public static final EnumItem<ArmorItem.Type,ModifiableArmorItem> plateArmor = ITEMS.registerEnumItem("plate", ArmorDefinition.HUMANOID_ARMOR, type -> new MultilayerArmorItem(ArmorDefinitions.PLATE, type, Sounds.EQUIP_PLATE.getHolder(), UNSTACKABLE_PROPS));
+  public static final EnumItem<ArmorItem.Type,ModifiableArmorItem> slimesuit = ITEMS.registerEnumItem("slime", ArmorDefinition.HUMANOID_ARMOR, type -> new MultilayerArmorItem(ArmorDefinitions.SLIMESUIT, type, Sounds.EQUIP_SLIME.getHolder(), UNSTACKABLE_PROPS));
+  public static final DeferredItem<MultilayerArmorItem> slimeWings = ITEMS.register("slime_wings", () -> new MultilayerArmorItem(ArmorItem.Type.CHESTPLATE, ArmorDefinitions.SLIME_WINGS, Sounds.EQUIP_SLIME.getHolder(), UNSTACKABLE_PROPS));
 
   // shields
   public static final DeferredItem<ModifiableItem> travelersShield = ITEMS.register("travelers_shield", () -> new ModifiableItem(UNSTACKABLE_PROPS, ArmorDefinitions.TRAVELERS_SHIELD));

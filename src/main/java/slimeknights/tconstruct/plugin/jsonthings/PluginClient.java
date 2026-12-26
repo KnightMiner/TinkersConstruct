@@ -1,18 +1,22 @@
 package slimeknights.tconstruct.plugin.jsonthings;
 
 import dev.gigaherz.jsonthings.things.client.ItemColorHandler;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import slimeknights.tconstruct.TConstruct;
+import slimeknights.tconstruct.library.client.armor.ArmorModelManager;
 import slimeknights.tconstruct.library.client.item.ModifiableCrossbowClientExtension;
 import slimeknights.tconstruct.library.client.item.ModifiableItemClientExtension;
 import slimeknights.tconstruct.library.client.model.TinkerItemProperties;
 import slimeknights.tconstruct.library.client.model.tools.ToolModel;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 /** Handles anything that requires clientside class loading */
 public class PluginClient {
@@ -22,6 +26,7 @@ public class PluginClient {
     modEventBus.addListener(PluginClient::registerExtensions);
   }
 
+  /** Registers item properties */
   private static void clientSetup(FMLClientSetupEvent event) {
     event.enqueueWork(() -> {
       for (Item item : FlexItemTypes.TOOL_ITEMS) {
@@ -36,14 +41,19 @@ public class PluginClient {
     });
   }
 
+  /** Registers extensions for a list of items */
   private static void registerList(RegisterClientExtensionsEvent event, IClientItemExtensions extensions, List<Item> items) {
     if (!items.isEmpty()) {
       event.registerItem(extensions, items.toArray(Item[]::new));
     }
   }
 
+  /** Registers all extensions */
   private static void registerExtensions(RegisterClientExtensionsEvent event) {
     registerList(event, ModifiableItemClientExtension.INSTANCE, FlexItemTypes.TOOL_ITEMS);
     registerList(event, ModifiableCrossbowClientExtension.INSTANCE, FlexItemTypes.CROSSBOW_ITEMS);
+    for (Map.Entry<ResourceLocation, Collection<Item>> entry : FlexItemTypes.MUTLILAYER_ARMOR.asMap().entrySet()) {
+      event.registerItem(new ArmorModelManager.ArmorModelDispatcher(entry.getKey()), entry.getValue().toArray(Item[]::new));
+    }
   }
 }

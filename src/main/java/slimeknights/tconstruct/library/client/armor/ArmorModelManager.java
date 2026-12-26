@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
+import slimeknights.mantle.registration.object.IdAwareObject;
 import slimeknights.mantle.util.JsonHelper;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.client.armor.texture.ArmorTextureSupplier;
@@ -86,7 +87,7 @@ public class ArmorModelManager extends SimpleJsonResourceReloadListener {
     Set<ResourceLocation> missing = new HashSet<>();
     for (ArmorModelDispatcher dispatcher : DISPATCHERS) {
       dispatcher.model = null;
-      ResourceLocation name = dispatcher.getName();
+      ResourceLocation name = dispatcher.name;
       if (!this.models.containsKey(name)) {
         missing.add(name);
       }
@@ -103,25 +104,25 @@ public class ArmorModelManager extends SimpleJsonResourceReloadListener {
   }
 
   /** Helper to cache armor models in the item */
-  public abstract static class ArmorModelDispatcher implements IClientItemExtensions {
+  public static class ArmorModelDispatcher implements IClientItemExtensions {
+    private final ResourceLocation name;
     private ArmorModel model;
 
-    public ArmorModelDispatcher() {
+    public ArmorModelDispatcher(ResourceLocation name) {
+      this.name = name;
       DISPATCHERS.add(this);
     }
 
-    /**
-     * Gets the name of the model to use.
-     * Not a constructor parameter as forge initializes client extensions before we can store fields from the parent constructor.
-     */
-    protected abstract ResourceLocation getName();
+    public ArmorModelDispatcher(IdAwareObject name) {
+      this(name.id());
+    }
 
     /** Fetches the model from the cache */
     protected ArmorModel getModel(ItemStack stack) {
       if (model == null) {
-        model = ArmorModelManager.INSTANCE.getModel(getName());
+        model = ArmorModelManager.INSTANCE.getModel(name);
         if (model == ArmorModel.EMPTY) {
-          TConstruct.LOG.warn("Failed to find armor model {}, will skip rendering {}", getName(), stack);
+          TConstruct.LOG.warn("Failed to find armor model {}, will skip rendering {}", name, stack);
         }
       }
       return model;

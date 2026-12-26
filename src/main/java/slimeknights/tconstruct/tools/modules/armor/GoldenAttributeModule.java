@@ -38,7 +38,7 @@ import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
-import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
@@ -209,7 +209,7 @@ public record GoldenAttributeModule(ResourceLocation unique, Holder<Attribute> a
     /** Initializes the gold data */
     public void initialize(EquipmentChangeContext context) {
       totalGold = 0;
-      for (EquipmentSlot slotType : ModifiableArmorMaterial.ARMOR_SLOTS) {
+      for (EquipmentSlot slotType : ArmorDefinition.ARMOR_SLOTS) {
         boolean gold = hasGold(context, slotType);
         hasGold[slotType.getIndex()] = gold;
         if (gold) {

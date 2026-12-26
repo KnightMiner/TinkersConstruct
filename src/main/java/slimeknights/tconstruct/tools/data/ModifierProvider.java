@@ -280,7 +280,7 @@ import static slimeknights.tconstruct.library.json.math.ModifierFormula.LEVEL;
 import static slimeknights.tconstruct.library.json.math.ModifierFormula.MULTIPLIER;
 import static slimeknights.tconstruct.library.json.math.ModifierFormula.VALUE;
 import static slimeknights.tconstruct.library.modifiers.modules.behavior.RepairFactorModule.FACTOR;
-import static slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial.ARMOR_SLOTS;
+import static slimeknights.tconstruct.library.tools.definition.ArmorDefinition.ARMOR_SLOTS;
 
 public class ModifierProvider extends AbstractModifierProvider implements IConditionBuilder {
   public ModifierProvider(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) {

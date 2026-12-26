@@ -14,7 +14,7 @@ import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.tools.ArmorDefinitions;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 import slimeknights.tconstruct.tools.TinkerTools;
-import slimeknights.tconstruct.tools.item.SlimeskullItem;
+import slimeknights.tconstruct.tools.client.SlimeskullArmorModel;
 
 public class ArmorModelProvider extends AbstractArmorModelProvider {
   public ArmorModelProvider(PackOutput packOutput) {
@@ -43,7 +43,7 @@ public class ArmorModelProvider extends AbstractArmorModelProvider {
       ),
       TrimArmorTextureSupplier.INSTANCE
     });
-    ResourceLocation slime = ArmorDefinitions.SLIMESUIT.getId();
+    ResourceLocation slime = ArmorDefinitions.SLIMESUIT.id();
     addModel(slime,
       new MaterialArmorTextureSupplier.Material(slime, "/", 1), // TODO 1.21: rename to prefix with slime?
       new FirstArmorTextureSupplier(
@@ -53,7 +53,7 @@ public class ArmorModelProvider extends AbstractArmorModelProvider {
       ),
       TrimArmorTextureSupplier.INSTANCE
     );
-    addModel(SlimeskullItem.MODEL_LOCATION,
+    addModel(SlimeskullArmorModel.ID,
       new MaterialArmorTextureSupplier.Material(slime, "/", 1),
       TrimArmorTextureSupplier.INSTANCE
     );

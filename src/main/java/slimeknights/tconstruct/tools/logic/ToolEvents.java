@@ -77,7 +77,7 @@ import slimeknights.tconstruct.library.tools.context.BlockLootContext;
 import slimeknights.tconstruct.library.tools.context.EquipmentContext;
 import slimeknights.tconstruct.library.tools.context.EquipmentIterator.EquipmentEntry;
 import slimeknights.tconstruct.library.tools.context.ToolAttackContext;
-import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.library.tools.definition.module.mining.IsEffectiveToolHook;
 import slimeknights.tconstruct.library.tools.helper.ArmorUtil;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
@@ -259,7 +259,7 @@ public class ToolEvents {
     if (attacker instanceof LivingEntity livingAttacker) {
       context = new EquipmentContext(livingAttacker);
       if (context.hasModifiableArmor()) {
-        for (EquipmentSlot slotType : ModifiableArmorMaterial.ARMOR_SLOTS) {
+        for (EquipmentSlot slotType : ArmorDefinition.ARMOR_SLOTS) {
           ToolStackView toolStack = context.getToolInSlot(slotType);
           if (toolStack != null && !toolStack.isBroken()) {
             for (ModifierEntry entry : toolStack.getModifierList()) {
@@ -416,7 +416,7 @@ public class ToolEvents {
         int damageMissed = getArmorDamage(originalDamage) - getArmorDamage(finalDamage);
         // TODO: is this check sufficient for whether the armor should be damaged? I partly wonder if I need to use reflection to call damageArmor
         if (damageMissed > 0 && entity instanceof Player) {
-          for (EquipmentSlot slotType : ModifiableArmorMaterial.ARMOR_SLOTS) {
+          for (EquipmentSlot slotType : ArmorDefinition.ARMOR_SLOTS) {
             // for our own armor, saves effort to damage directly with our utility
             ToolStackView tool = context.getToolInSlot(slotType);
             if (tool != null && (!source.is(DamageTypeTags.IS_FIRE) || !tool.getItem().isFireResistant())) {

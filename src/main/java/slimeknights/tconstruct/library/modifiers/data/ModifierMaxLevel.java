@@ -6,7 +6,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierId;
-import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
 
 import javax.annotation.Nullable;
 import java.util.function.Function;
@@ -17,7 +16,7 @@ public class ModifierMaxLevel {
   private static final Function<ResourceLocation, ModifierMaxLevel> CONSTRUCTOR = id -> new ModifierMaxLevel();
 
   /** Level for each slot */
-  private final float[] levels = new float[6];
+  private final float[] levels = new float[7];
   /** Max level across all slots */
   @Getter
   private float max = 0;
@@ -38,7 +37,7 @@ public class ModifierMaxLevel {
       } else if (slot == maxSlot) {
         // if the old level was max, find new max
         max = 0;
-        for (EquipmentSlot armorSlot : ModifiableArmorMaterial.ARMOR_SLOTS) {
+        for (EquipmentSlot armorSlot : EquipmentSlot.values()) {
           float value = levels[armorSlot.getFilterFlag()];
           if (value > max) {
             max = value;

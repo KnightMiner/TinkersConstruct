@@ -15,7 +15,7 @@ import slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModif
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
-import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.tools.logic.InteractionHandler;
 
@@ -87,6 +87,7 @@ public record SlotInChargeModule(ResourceLocation key, @Nullable TagKey<Item> he
 
     /** Adds the given slot to the tracker */
     private void addSlot(EquipmentSlot slotType, int level) {
+      if (slotType.getType() == Type.ANIMAL_ARMOR) return;
       int index = slotType.getFilterFlag();
       totalLevel += level - levels[index];
       levels[index] = level;
@@ -98,11 +99,12 @@ public record SlotInChargeModule(ResourceLocation key, @Nullable TagKey<Item> he
 
     /** Removes the given slot from the tracker */
     private void removeSlot(EquipmentSlot slotType) {
+      if (slotType.getType() == Type.ANIMAL_ARMOR) return;
       int index = slotType.getFilterFlag();
       totalLevel -= levels[index];
       levels[index] = 0;
       // prioritize armor slots
-      for (EquipmentSlot armorSlot : ModifiableArmorMaterial.ARMOR_SLOTS) {
+      for (EquipmentSlot armorSlot : ArmorDefinition.ARMOR_SLOTS) {
         if (levels[armorSlot.getFilterFlag()] > 0) {
           inCharge = armorSlot;
           return;

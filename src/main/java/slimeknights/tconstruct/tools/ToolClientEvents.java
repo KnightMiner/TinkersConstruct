@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.item.ItemColors;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
@@ -14,7 +16,9 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -30,6 +34,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
@@ -40,6 +45,7 @@ import slimeknights.mantle.client.SafeClientAccess;
 import slimeknights.mantle.client.TooltipKey;
 import slimeknights.mantle.client.model.ItemKey;
 import slimeknights.mantle.data.listener.ISafeManagerReloadListener;
+import slimeknights.mantle.registration.object.EnumObject;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.ClientEventBase;
 import slimeknights.tconstruct.common.TinkerTags;
@@ -88,6 +94,7 @@ import slimeknights.tconstruct.tools.logic.DoubleJumpHandler;
 import slimeknights.tconstruct.tools.logic.InteractionHandler;
 import slimeknights.tconstruct.tools.network.TinkerControlPacket;
 
+import javax.annotation.Nonnull;
 import java.util.function.Consumer;
 
 import static slimeknights.tconstruct.library.client.model.tools.ToolModel.registerItemColors;
@@ -240,6 +247,11 @@ public class ToolClientEvents extends ClientEventBase {
     event.registerSpriteSet(TinkerTools.bonkAttackParticle.get(), factory);
   }
 
+  /** Registers the given extension for all armor in the given object */
+  private static void registerArmorExtension(RegisterClientExtensionsEvent event, EnumObject<?,Item> item, IClientItemExtensions extensions) {
+    event.registerItem(extensions, item.values().toArray(Item[]::new));
+  }
+
   @SubscribeEvent
   static void registerExtensions(RegisterClientExtensionsEvent event) {
     event.registerItem(ModifiableItemClientExtension.INSTANCE,
@@ -257,6 +269,20 @@ public class ToolClientEvents extends ClientEventBase {
     if (TinkerTools.minotaurAxe.isBound()) {
       event.registerItem(ModifiableCrossbowClientExtension.INSTANCE, TinkerTools.minotaurAxe.asItem());
     }
+    registerArmorExtension(event, TinkerTools.travelersGear, new ArmorModelManager.ArmorModelDispatcher(ArmorDefinitions.TRAVELERS));
+    registerArmorExtension(event, TinkerTools.plateArmor, new ArmorModelManager.ArmorModelDispatcher(ArmorDefinitions.PLATE));
+    // slimeskull uses a custom model
+    event.registerItem(new ArmorModelManager.ArmorModelDispatcher(ArmorDefinitions.SLIMESUIT),
+      TinkerTools.slimesuit.get(ArmorItem.Type.CHESTPLATE), TinkerTools.slimesuit.get(ArmorItem.Type.LEGGINGS), TinkerTools.slimesuit.get(ArmorItem.Type.BOOTS)
+    );
+    event.registerItem(new ArmorModelManager.ArmorModelDispatcher(SlimeskullArmorModel.ID) {
+      @Nonnull
+      @Override
+      public Model getGenericArmorModel(LivingEntity living, ItemStack stack, EquipmentSlot slot, HumanoidModel<?> original) {
+        return SlimeskullArmorModel.INSTANCE.setup(living, stack, original, getModel(stack));
+      }
+    }, TinkerTools.slimesuit.get(ArmorItem.Type.HELMET));
+    event.registerItem(new ArmorModelManager.ArmorModelDispatcher(TinkerTools.slimeWings.getId()), TinkerTools.slimeWings.asItem());
   }
 
   @SubscribeEvent

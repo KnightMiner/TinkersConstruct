@@ -1,12 +1,16 @@
 package slimeknights.tconstruct.plugin.jsonthings;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
 import dev.gigaherz.jsonthings.things.serializers.FlexItemType;
 import dev.gigaherz.jsonthings.things.serializers.IItemSerializer;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.neoforged.neoforge.common.util.Lazy;
@@ -21,7 +25,6 @@ import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.item.ModifiableArrowItem;
 import slimeknights.tconstruct.library.tools.item.ModifiableItem;
 import slimeknights.tconstruct.library.tools.item.ModifiableShurikenItem;
-import slimeknights.tconstruct.library.tools.item.armor.DummyArmorMaterial;
 import slimeknights.tconstruct.library.tools.item.armor.ModifiableArmorItem;
 import slimeknights.tconstruct.library.tools.item.armor.MultilayerArmorItem;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem;
@@ -45,6 +48,8 @@ public class FlexItemTypes {
   static final List<Item> CROSSBOW_ITEMS = new ArrayList<>();
   /** All armor items that need the broken predicate */
   static final List<Item> ARMOR_ITEMS = new ArrayList<>();
+  /** Map of model name to item instance for all multilayer models */
+  static final Multimap<ResourceLocation, Item> MUTLILAYER_ARMOR = HashMultimap.create();
 
   /** Adds a thing to a list so we can fetch the instances later */
   private static <T> T add(List<? super T> list, T item) {
@@ -107,19 +112,27 @@ public class FlexItemTypes {
 
     /* Simple armor type with a flat texture */
     register("basic_armor", data -> {
-      ResourceLocation name = JsonHelper.getResourceLocation(data, "texture_name");
-      SoundEvent sound = Loadables.SOUND_EVENT.getOrDefault(data, "equip_sound", SoundEvents.ARMOR_EQUIP_GENERIC.value());
+      ResourceLocation materialName = JsonHelper.getResourceLocation(data, "material");
       ArmorItem.Type slot = TinkerLoadables.ARMOR_SLOT.getIfPresent(data, "slot");
-      return (IToolItemFactory<ModifiableArmorItem>)(props, builder) -> add(ARMOR_ITEMS, new ModifiableArmorItem(new DummyArmorMaterial(name, sound), slot, props, ToolDefinition.create(builder.getRegistryName())));
+      return (IToolItemFactory<ModifiableArmorItem>)(props, builder) -> {
+        Holder<ArmorMaterial> material = TinkerLoadables.ARMOR_MATERIAL.getIfPresent(data, "material");
+        return add(ARMOR_ITEMS, new ModifiableArmorItem(material, slot, ToolDefinition.create(builder.getRegistryName()), props));
+      };
     });
 
     /* Layered armor type, used for golden, dyeable, etc */
     Loadable<List<ArmorTextureSupplier>> ARMOR_TEXTURES = ArmorTextureSupplier.LOADER.list(1);
     register("multilayer_armor", data -> {
       ResourceLocation name = JsonHelper.getResourceLocation(data, "model_name");
-      SoundEvent sound = Loadables.SOUND_EVENT.getOrDefault(data, "equip_sound", SoundEvents.ARMOR_EQUIP_GENERIC.value());
+      ResourceLocation soundName = JsonHelper.getResourceLocation(data, "equip_sound", null);
       ArmorItem.Type slot = TinkerLoadables.ARMOR_SLOT.getIfPresent(data, "slot");
-      return (IToolItemFactory<MultilayerArmorItem>)(props, builder) -> add(ARMOR_ITEMS, new MultilayerArmorItem(new DummyArmorMaterial(name, sound), slot, props, ToolDefinition.create(builder.getRegistryName())));
+      return (IToolItemFactory<MultilayerArmorItem>)(props, builder) -> {
+        Holder<SoundEvent> sound = soundName == null ? SoundEvents.ARMOR_EQUIP_GENERIC : TinkerLoadables.SOUND_EVENT.fromKey(soundName, "equip_sound");
+        MultilayerArmorItem item = new MultilayerArmorItem(slot, ToolDefinition.create(builder.getRegistryName()), sound, props);
+        ARMOR_ITEMS.add(item);
+        MUTLILAYER_ARMOR.put(name, item);
+        return item;
+      };
     });
   }
 

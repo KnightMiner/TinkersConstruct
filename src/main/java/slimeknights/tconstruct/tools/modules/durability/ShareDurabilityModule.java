@@ -18,10 +18,10 @@ import slimeknights.tconstruct.library.modifiers.hook.behavior.ToolDamageModifie
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -69,7 +69,7 @@ public record ShareDurabilityModule(ModifierHolder shield, LevelingInt grant, Le
       List<ItemStack> options = new ArrayList<>(10);
       // if the stack is armor, consider all armor slots
       if (tool.hasTag(TinkerTags.Items.WORN_ARMOR)) {
-        for (EquipmentSlot slot : ModifiableArmorMaterial.ARMOR_SLOTS) {
+        for (EquipmentSlot slot : ArmorDefinition.ARMOR_SLOTS) {
           ItemStack check = holder.getItemBySlot(slot);
           // with armor, we can check the items as a heuristic to work around the potential of null stack
           if (canTarget(check) && check.getItem() != tool.getItem()) {

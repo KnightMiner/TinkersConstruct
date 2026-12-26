@@ -10,7 +10,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.level.ItemLike;
 import slimeknights.mantle.data.GenericDataProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
-import slimeknights.tconstruct.library.tools.definition.ModifiableArmorMaterial;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinitionData;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinitionDataBuilder;
@@ -49,18 +49,17 @@ public abstract class AbstractToolDefinitionDataProvider extends GenericDataProv
   }
 
   /** Defines the given ID as a tool definition */
-  @SuppressWarnings("deprecation")  // best way to get an item key
   protected ToolDefinitionDataBuilder define(ItemLike item) {
     return define(BuiltInRegistries.ITEM.getKey(item.asItem()));
   }
 
   /** Defines the given ID as a tool definition */
   protected ToolDefinitionDataBuilder define(ToolDefinition definition) {
-    return define(definition.getId());
+    return define(definition.id());
   }
 
   /** Defines an armor data builder */
-  protected ArmorDataBuilder defineArmor(ModifiableArmorMaterial armorMaterial) {
+  protected ArmorDataBuilder defineArmor(ArmorDefinition armorMaterial) {
     return new ArmorDataBuilder(armorMaterial);
   }
 
@@ -68,11 +67,11 @@ public abstract class AbstractToolDefinitionDataProvider extends GenericDataProv
   public CompletableFuture<?> run(CachedOutput cache) {
     addToolDefinitions();
     Map<ResourceLocation,ToolDefinition> relevantDefinitions = ToolDefinitionLoader.getInstance().getRegisteredToolDefinitions().stream()
-                                                                                   .filter(def -> def.getId().getNamespace().equals(modId))
-                                                                                   .collect(Collectors.toMap(ToolDefinition::getId, Function.identity()));
+      .filter(def -> def.id().getNamespace().equals(modId))
+      .collect(Collectors.toMap(ToolDefinition::id, Function.identity()));
     // ensure all required definitions are included
     for (ToolDefinition definition : relevantDefinitions.values()) {
-      ResourceLocation name = definition.getId();
+      ResourceLocation name = definition.id();
       if (!allTools.containsKey(name)) {
         throw new IllegalStateException(String.format("Missing tool definition for '%s'", name));
       }
@@ -96,12 +95,12 @@ public abstract class AbstractToolDefinitionDataProvider extends GenericDataProv
     private final ResourceLocation name;
     private final ToolDefinitionDataBuilder[] builders;
     private final List<ArmorItem.Type> slotTypes;
-    private ArmorDataBuilder(ModifiableArmorMaterial armorMaterial) {
-      this.name = armorMaterial.getId();
+    private ArmorDataBuilder(ArmorDefinition armorMaterial) {
+      this.name = armorMaterial.id();
       this.builders = new ToolDefinitionDataBuilder[4];
       ImmutableList.Builder<ArmorItem.Type> slotTypes = ImmutableList.builder();
       for (ArmorItem.Type slotType : ArmorItem.Type.values()) {
-        ToolDefinition definition = armorMaterial.getArmorDefinition(slotType);
+        ToolDefinition definition = armorMaterial.get(slotType);
         if (definition != null) {
           this.builders[slotType.ordinal()] = define(definition);
           slotTypes.add(slotType);
