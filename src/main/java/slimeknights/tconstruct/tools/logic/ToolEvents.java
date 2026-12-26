@@ -51,6 +51,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingTickEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHurtEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import slimeknights.mantle.data.predicate.damage.DamageSourcePredicate;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerDamageTypes;
@@ -81,6 +82,7 @@ import slimeknights.tconstruct.library.tools.definition.module.mining.IsEffectiv
 import slimeknights.tconstruct.library.tools.helper.ArmorUtil;
 import slimeknights.tconstruct.library.tools.helper.ModifierUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
+import slimeknights.tconstruct.library.tools.helper.ToolHarvestLogic;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
@@ -136,6 +138,22 @@ public class ToolEvents {
           // update the speed
           event.setNewSpeed(speed);
         }
+      }
+    }
+  }
+
+  @SubscribeEvent
+  static void onBlockBreak(BlockEvent.BreakEvent event) {
+    Player player = event.getPlayer();
+    ItemStack stack = player.getMainHandItem();
+    if (!stack.isEmpty() && stack.is(TinkerTags.Items.HARVEST) && !player.getData(TinkerData.IS_HARVESTING)) {
+      // block harvest entirely if the stack size is 1 or more
+      if (stack.getCount() > 1) {
+        event.setCanceled(true);
+      }
+      // if the harvest logic is successful, suppress vanilla logic
+      if (ToolHarvestLogic.handleBlockBreak(stack, event.getPos(), player)) {
+        event.setCanceled(true);
       }
     }
   }

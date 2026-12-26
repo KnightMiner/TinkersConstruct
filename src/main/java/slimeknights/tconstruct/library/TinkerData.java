@@ -99,6 +99,9 @@ public class TinkerData {
   public static final DeferredAttachment<GlobalPos> RETURNING_TARGET = ATTACHMENTS.registerType("returning_target", () -> AttachmentType.<GlobalPos>builder(e -> {
     throw new UnsupportedOperationException("Returning target does not support #getData. Use #getExistingDataOrNull");
   }).serialize(GlobalPos.CODEC).sync(GlobalPos.STREAM_CODEC));
+  /** If true, the entity is currently harvesting blocks using a tinkers tool, so we should not cancel block break events. Used to allow firing the event for the AOE block breaks. */
+  @Internal
+  public static final DeferredAttachment<Boolean> IS_HARVESTING = ATTACHMENTS.registerType("is_harvesting", () -> AttachmentType.builder(e -> false));
 
   // armor data
   /** Caches of max levels for modifiers. Not persistent, updated using {@link slimeknights.tconstruct.library.modifiers.hook.armor.EquipmentChangeModifierHook}. */
@@ -138,9 +141,6 @@ public class TinkerData {
   /** Last hit face from the block break event. Access through {@link slimeknights.tconstruct.library.utils.BlockSideHitListener}. */
   @Internal
   public static final DeferredAttachment<Direction> LAST_HIT_FACE = ATTACHMENTS.registerType("last_hit_face", () -> AttachmentType.builder(e -> Direction.UP));
-  /** Last XP from the block break event. Access through {@link slimeknights.tconstruct.library.utils.BlockSideHitListener}. */
-  @Internal
-  public static final DeferredAttachment<Integer> LAST_BLOCK_XP = ATTACHMENTS.registerType("last_block_xp", () -> AttachmentType.builder(e -> 0));
 
 
   /** Multiplier for FOV clientside. See {@link slimeknights.tconstruct.tools.modules.FovModule} */
