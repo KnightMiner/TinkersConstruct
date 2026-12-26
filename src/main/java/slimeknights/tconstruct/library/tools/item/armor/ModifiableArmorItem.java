@@ -1,22 +1,20 @@
 package slimeknights.tconstruct.library.tools.item.armor;
 
-import com.google.common.collect.ImmutableMultimap;
-import com.google.common.collect.Multimap;
 import lombok.Getter;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SlotAccess;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.EnderMan;
@@ -27,14 +25,17 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.ItemAbility;
 import slimeknights.mantle.client.SafeClientAccess;
 import slimeknights.mantle.client.TooltipKey;
+import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
+import slimeknights.tconstruct.library.modifiers.hook.behavior.AttributesModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.behavior.EnchantmentModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.display.DurabilityDisplayModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.SlotStackModifierHook;
@@ -56,15 +57,23 @@ import slimeknights.tconstruct.library.tools.stat.ToolStats;
 import slimeknights.tconstruct.library.utils.Util;
 
 import javax.annotation.Nullable;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 public class ModifiableArmorItem extends ArmorItem implements IModifiableDisplay {
   /** Gets all armor types worn by players. */
   public static final Type[] STANDARD_ARMOR = {Type.HELMET, Type.CHESTPLATE, Type.LEGGINGS, Type.BOOTS};
+
+  /** Cache of attribute IDs */
+  public static final Map<Type,ResourceLocation> ARMOR_ATTRIBUTE_IDS = new EnumMap<>(Type.class);
+  static {
+    for (Type type : ArmorItem.Type.values()) {
+      ARMOR_ATTRIBUTE_IDS.put(type, ResourceLocation.withDefaultNamespace("armor." + type.getName()));
+    }
+  }
 
   @Getter
   private final ToolDefinition toolDefinition;
@@ -272,47 +281,44 @@ public class ModifiableArmorItem extends ArmorItem implements IModifiableDisplay
     return false;
   }
 
-
   @Override
-  public Multimap<Attribute,AttributeModifier> getAttributeModifiers(ToolStackView tool, EquipmentSlot slot) {
-    if (slot != getEquipmentSlot()) {
-      return ImmutableMultimap.of();
-    }
-
-    ImmutableMultimap.Builder<Attribute, AttributeModifier> builder = ImmutableMultimap.builder();
-    if (!tool.isBroken()) {
-      // base stats
-      StatValues statValues = tool.getStats();
-      UUID uuid = ARMOR_MODIFIER_UUID_PER_TYPE.get(type);
-      float armor = statValues.get(ToolStats.ARMOR);
-      if (armor > 0) {
-        builder.put(Attributes.ARMOR, new AttributeModifier(uuid, "tconstruct.armor.armor", armor, AttributeModifier.Operation.ADDITION));
-      }
-      float toughness = statValues.get(ToolStats.ARMOR_TOUGHNESS);
-      if (toughness > 0) {
-        builder.put(Attributes.ARMOR_TOUGHNESS, new AttributeModifier(uuid, "tconstruct.armor.toughness", toughness, AttributeModifier.Operation.ADDITION));
-      }
-      double knockbackResistance = statValues.get(ToolStats.KNOCKBACK_RESISTANCE);
-      if (knockbackResistance > 0) {
-        builder.put(Attributes.KNOCKBACK_RESISTANCE, new AttributeModifier(uuid, "tconstruct.armor.knockback_resistance", knockbackResistance, AttributeModifier.Operation.ADDITION));
-      }
-      // grab attributes from modifiers
-      BiConsumer<Attribute,AttributeModifier> attributeConsumer = builder::put;
-      for (ModifierEntry entry : tool.getModifierList()) {
-        entry.getHook(ModifierHooks.ATTRIBUTES).addAttributes(tool, entry, slot, attributeConsumer);
-      }
-    }
-
-    return builder.build();
+  public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
+    return stack.has(TinkerData.BROKEN) ? ItemAttributeModifiers.EMPTY : getAttributeModifiers(ToolStack.from(stack));
   }
 
   @Override
-  public Multimap<Attribute,AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
-    CompoundTag nbt = stack.getTag();
-    if (slot != getEquipmentSlot() || nbt == null) {
-      return ImmutableMultimap.of();
+  public ItemAttributeModifiers getAttributeModifiers(ToolStackView tool) {
+    if (tool.isBroken()) {
+      return ItemAttributeModifiers.EMPTY;
     }
-    return getAttributeModifiers(ToolStack.from(stack), slot);
+
+    // make a builder for just our armor slot
+    EquipmentSlot slot = getEquipmentSlot();
+    AttributesModifierHook.AbstractBuilder builder = new AttributesModifierHook.AbstractBuilder(slot) {
+      @Override
+      public boolean isValid(EquipmentSlotGroup slotGroup) {
+        return slotGroup.test(slot);
+      }
+    };
+
+    // base stats
+    StatValues statValues = tool.getStats();
+    ResourceLocation id = ARMOR_ATTRIBUTE_IDS.get(type);
+    EquipmentSlotGroup armorSlot = EquipmentSlotGroup.bySlot(getEquipmentSlot());
+    float armor = statValues.get(ToolStats.ARMOR);
+    if (armor > 0) {
+      builder.add(Attributes.ARMOR, id, armor, Operation.ADD_VALUE, armorSlot);
+    }
+    float toughness = statValues.get(ToolStats.ARMOR_TOUGHNESS);
+    if (toughness > 0) {
+      builder.add(Attributes.ARMOR_TOUGHNESS, id, toughness, Operation.ADD_VALUE, armorSlot);
+    }
+    double knockbackResistance = statValues.get(ToolStats.KNOCKBACK_RESISTANCE);
+    if (knockbackResistance > 0) {
+      builder.add(Attributes.KNOCKBACK_RESISTANCE, id, knockbackResistance, Operation.ADD_VALUE, armorSlot);
+    }
+    // grab attributes from modifiers
+    return AttributesModifierHook.getModifiers(tool, builder);
   }
 
 
@@ -386,21 +392,17 @@ public class ModifiableArmorItem extends ArmorItem implements IModifiableDisplay
   }
 
   @Override
-  public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-    TooltipUtil.addInformation(this, stack, level, tooltip, SafeClientAccess.getTooltipKey(), flag);
+  public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    TooltipUtil.addInformation(this, stack, context, tooltip, SafeClientAccess.getTooltipKey(), flag);
   }
 
   @Override
-  public List<Component> getStatInformation(ToolStackView tool, @Nullable Player player, List<Component> tooltips, TooltipKey key, TooltipFlag tooltipFlag) {
+  public List<Component> getStatInformation(ToolStackView tool, TooltipContext context, @Nullable Player player, List<Component> tooltips, TooltipKey key, TooltipFlag tooltipFlag) {
     tooltips = TooltipUtil.getArmorStats(tool, player, tooltips, key, tooltipFlag);
-    TooltipUtil.addAttributes(this, tool, player, tooltips, TooltipUtil.SHOW_ARMOR_ATTRIBUTES, getEquipmentSlot());
+    TooltipUtil.addAttributes(this, tool, context, player, tooltips, tooltipFlag, TooltipUtil.SHOW_ARMOR_ATTRIBUTES, EquipmentSlotGroup.bySlot(getEquipmentSlot()));
     return tooltips;
   }
 
-  @Override
-  public int getDefaultTooltipHideFlags(ItemStack stack) {
-    return TooltipUtil.getModifierHideFlags(getToolDefinition());
-  }
 
   /* Display items */
 

@@ -1,8 +1,10 @@
 package slimeknights.tconstruct.library.tools.helper;
 
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -12,6 +14,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -24,7 +27,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.ForgeHooks;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import slimeknights.mantle.util.CombatHelper;
 import slimeknights.tconstruct.TConstruct;
@@ -33,6 +36,7 @@ import slimeknights.tconstruct.library.TinkerEffects;
 import slimeknights.tconstruct.library.json.predicate.EntityTargetPredicate;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
+import slimeknights.tconstruct.library.modifiers.hook.behavior.AttributesModifierHook;
 import slimeknights.tconstruct.library.tools.context.ToolAttackContext;
 import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
@@ -43,11 +47,45 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.BiConsumer;
 
 public class ToolAttackUtil {
   private static final float DEGREE_TO_RADIANS = (float)Math.PI / 180F;
-  private static final AttributeModifier ANTI_KNOCKBACK_MODIFIER = new AttributeModifier(TConstruct.MOD_ID + ".anti_knockback", 1f, Operation.ADDITION);
+  private static final AttributeModifier ANTI_KNOCKBACK_MODIFIER = new AttributeModifier(TConstruct.getResource("anti_knockback"), 1, Operation.ADD_VALUE);
+
+  /** Builder for calling {@link AttributesModifierHook} */
+  private record AttributeBuilder(Holder<Attribute> attribute, Map<Operation, Set<AttributeModifier>> modifiers) implements AttributesModifierHook.Builder {
+    private static final List<EquipmentSlot> MAINHAND_SLOT = List.of(EquipmentSlot.MAINHAND);
+    @Override
+    public boolean isValid(EquipmentSlotGroup slot) {
+      return slot.test(EquipmentSlot.MAINHAND);
+    }
+
+    @Override
+    public boolean isValid(Holder<Attribute> holder) {
+      return holder.equals(attribute);
+    }
+
+    @Override
+    public List<EquipmentSlot> supportedSlots() {
+      return MAINHAND_SLOT;
+    }
+
+    @Override
+    public AttributesModifierHook.Builder add(Holder<Attribute> attribute, AttributeModifier modifier, EquipmentSlotGroup slot) {
+      if (isValid(slot)) {
+        modifiers.get(modifier.operation()).add(modifier);
+      }
+      return this;
+    }
+
+    @Override
+    public AttributesModifierHook.Builder add(Holder<Attribute> attribute, ResourceLocation id, double amount, Operation operation, EquipmentSlotGroup slot) {
+      if (isValid(slot)) {
+        modifiers.get(operation).add(new AttributeModifier(id, amount, operation));
+      }
+      return this;
+    }
+  }
 
   /**
    * Gets the attack damage for the given tool, acting as though it was used in the main hand. Used for offhand attack and chestplate attack notably.
@@ -55,15 +93,15 @@ public class ToolAttackUtil {
    * If your goal is damage for display, you are better off checking the tool attack damage stat directly, then displaying relevant attribute modifiers in the tooltip.
    * Inefficient to call when the tool is in the mainhand.
    * @param tool     Held tool
-   * @param holder   Entity holding the tool
+   * @param living   Entity holding the tool
    * @param attribute  Attribute to fetch
    * @return  Base value of the attribute
    */
-  public static float getToolAttribute(ToolStackView tool, LivingEntity holder, Attribute attribute, float toolValue) {
+  public static float getToolAttribute(ToolStackView tool, LivingEntity living, Holder<Attribute> attribute, float toolValue) {
     // fetch attribute instance
-    AttributeInstance instance = holder.getAttribute(attribute);
+    AttributeInstance instance = living.getAttribute(attribute);
     if (instance == null) {
-      return (float) holder.getAttributeBaseValue(attribute);
+      return (float) living.getAttributeBaseValue(attribute);
     }
 
     // Mantle optimizes this method by skipping if the mainhand and offhand have no attributes
@@ -74,22 +112,19 @@ public class ToolAttackUtil {
     Map<Operation, Set<AttributeModifier>> modifiers = CombatHelper.copyModifiers(instance);
 
     // remove mainhand attributes
-    ItemStack mainStack = CombatHelper.getMainhandAttributeStack(holder);
+    ItemStack mainStack = CombatHelper.getMainhandAttributeStack(living);
     if (!mainStack.isEmpty()) {
-      for (AttributeModifier modifier : mainStack.getAttributeModifiers(EquipmentSlot.MAINHAND).get(attribute)) {
-        modifiers.get(modifier.getOperation()).remove(modifier);
-      }
+      mainStack.getAttributeModifiers().forEach(EquipmentSlot.MAINHAND, (holder, modifier) -> {
+        if (holder.equals(attribute)) {
+          modifiers.get(modifier.operation()).remove(modifier);
+        }
+      });
     }
 
     // start adding in "mainhand" attributes for the given slot and attribute
-    BiConsumer<Attribute, AttributeModifier> attributeConsumer = (check, modifier) -> {
-      if (check == attribute) {
-        // this will remove duplicates due to AttributeModifier equals only checking UUID
-        modifiers.get(modifier.getOperation()).add(modifier);
-      }
-    };
+    AttributesModifierHook.Builder builder = new AttributeBuilder(attribute, modifiers);
     for (ModifierEntry entry : tool.getModifierList()) {
-      entry.getHook(ModifierHooks.ATTRIBUTES).addAttributes(tool, entry, EquipmentSlot.MAINHAND, attributeConsumer);
+      entry.getHook(ModifierHooks.ATTRIBUTES).addAttributes(tool, entry, builder);
     }
 
     // add in the tool value and build the stat
@@ -104,9 +139,9 @@ public class ToolAttackUtil {
 
     float criticalModifier = isCritical ? 1.5f : 1.0f;
     if (attackerPlayer != null) {
-      CriticalHitEvent hitResult = ForgeHooks.getCriticalHit(attackerPlayer, target, isCritical, criticalModifier);
-      if (hitResult != null) {
-        criticalModifier = hitResult.getDamageModifier();
+      CriticalHitEvent hitResult = CommonHooks.fireCriticalHit(attackerPlayer, target, isCritical, criticalModifier);
+      if (hitResult.isCriticalHit()) {
+        criticalModifier = hitResult.getDamageMultiplier();
       } else {
         criticalModifier = 1;
       }
@@ -378,7 +413,7 @@ public class ToolAttackUtil {
   public static AttributeInstance disableKnockback(@Nullable LivingEntity living) {
     if (living != null) {
       AttributeInstance instance = living.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
-      if (instance != null && !instance.hasModifier(ANTI_KNOCKBACK_MODIFIER)) {
+      if (instance != null && !instance.hasModifier(ANTI_KNOCKBACK_MODIFIER.id())) {
         instance.addTransientModifier(ANTI_KNOCKBACK_MODIFIER);
         return instance;
       }

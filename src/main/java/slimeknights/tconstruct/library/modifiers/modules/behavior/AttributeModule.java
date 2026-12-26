@@ -6,6 +6,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -37,19 +38,17 @@ import slimeknights.tconstruct.library.modifiers.modules.util.ModifierCondition.
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.context.EquipmentChangeContext;
-import slimeknights.tconstruct.library.tools.helper.TooltipUtil;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import java.util.Collection;
-import java.util.EnumSet;
+import java.util.EnumMap;
 import java.util.List;
-import java.util.Set;
-import java.util.function.BiConsumer;
+import java.util.Map;
 
 /**
  * Module to add an attribute to a tool.
  */
-public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribute, Operation operation, ToolFormula formula, ResourceLocation[] slotIDs, TooltipStyle tooltipStyle, ModifierCondition<ToolStackView> condition) implements AttributesModifierHook, ModifierModule, EquipmentChangeModifierHook, TooltipModifierHook, ConditionalModule<ToolStackView> {
+public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribute, Operation operation, ToolFormula formula, Map<EquipmentSlot,ResourceLocation> slotIDs, TooltipStyle tooltipStyle, ModifierCondition<ToolStackView> condition) implements AttributesModifierHook, ModifierModule, EquipmentChangeModifierHook, TooltipModifierHook, ConditionalModule<ToolStackView> {
   /** Default variables */
   private static final String[] VARIABLES = { "level" };
   /** Loader for the variables */
@@ -64,7 +63,7 @@ public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribu
     Loadables.ATTRIBUTE.requiredField("attribute", AttributeModule::attribute),
     TinkerLoadables.OPERATION.requiredField("operation", AttributeModule::operation),
     VARIABLE_LOADER.directField(AttributeModule::formula),
-    TinkerLoadables.EQUIPMENT_SLOT_SET.requiredField("slots", m -> idsToSlots(m.slotIDs)),
+    TinkerLoadables.EQUIPMENT_SLOT_SET.requiredField("slots", m -> m.slotIDs.keySet()),
     TooltipStyle.LOADABLE.defaultField("tooltip_style", TooltipStyle.ATTRIBUTE, AttributeModule::tooltipStyle),
     ModifierCondition.TOOL_FIELD,
     (unique, attribute, operation, amount, slots, tooltipStyle, condition) -> new AttributeModule(unique, attribute, operation, amount, slotsToIDs(unique, slots), tooltipStyle, condition));
@@ -75,23 +74,12 @@ public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribu
   }
 
   /** Converts a list of slots to an array of UUIDs at each index */
-  public static ResourceLocation[] slotsToIDs(ResourceLocation name, Collection<EquipmentSlot> slots) {
-    ResourceLocation[] slotIDs = new ResourceLocation[slots.size()];
+  public static Map<EquipmentSlot,ResourceLocation> slotsToIDs(ResourceLocation name, Collection<EquipmentSlot> slots) {
+    Map<EquipmentSlot,ResourceLocation> map = new EnumMap<>(EquipmentSlot.class);
     for (EquipmentSlot slot : slots) {
-      slotIDs[slot.getFilterFlag()] = getID(name, slot);
+      map.put(slot, getID(name, slot));
     }
-    return slotIDs;
-  }
-
-  /** Maps the UUID array to a set for serializing */
-  public static Set<EquipmentSlot> idsToSlots(ResourceLocation[] uuids) {
-    Set<EquipmentSlot> set = EnumSet.noneOf(EquipmentSlot.class);
-    for (EquipmentSlot slot : EquipmentSlot.values()) {
-      if (uuids[slot.getFilterFlag()] != null) {
-        set.add(slot);
-      }
-    }
-    return set;
+    return map;
   }
 
   /** @apiNote Internal constructor, use {@link #builder(Holder, Operation)} */
@@ -101,7 +89,7 @@ public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribu
   /** Gets the UUID for this slot */
   @Nullable
   private ResourceLocation getID(EquipmentSlot slot) {
-    return slotIDs[slot.getFilterFlag()];
+    return slotIDs.get(slot);
   }
 
   /** Creates an attribute for the given slot */
@@ -109,21 +97,41 @@ public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribu
   private AttributeModifier createModifier(ToolStackView tool, ModifierEntry modifier, EquipmentSlot slot) {
     ResourceLocation id = getID(slot);
     if (id != null) {
-      return new AttributeModifier(id, formula.apply(tool, modifier), operation);
+      float value = formula.apply(tool, modifier);
+      if (value != 0) {
+        return new AttributeModifier(id, value, operation);
+      }
     }
     return null;
   }
 
   @Override
-  public void addAttributes(ToolStackView tool, ModifierEntry modifier, EquipmentSlot slot, BiConsumer<Attribute,AttributeModifier> consumer) {
-    if (condition.matches(tool, modifier)) {
-      AttributeModifier attributeModifier = createModifier(tool, modifier, slot);
-      if (attributeModifier != null) {
-        consumer.accept(attribute.value(), attributeModifier);
+  public void addAttributes(ToolStackView tool, ModifierEntry modifier, AttributesModifierHook.Builder builder) {
+    if (condition.matches(tool, modifier) && builder.isValid(attribute)) {
+      // figure out if any slot we handle is supported in the builder
+      // saves computing an expensive formula if its going to be unused
+      boolean isSupported = false;
+      for (EquipmentSlot slot : builder.supportedSlots()) {
+        if (getID(slot) != null) {
+          isSupported = true;
+          break;
+        }
+      }
+      // if supported, compute formula and add to all supported stats
+      if (isSupported) {
+        float value = formula.apply(tool, modifier);
+        if (value != 0) {
+          for (EquipmentSlot slot : builder.supportedSlots()) {
+            ResourceLocation id = getID(slot);
+            if (id != null) {
+              // if the group is invalid, builder will ignore it without any allocation
+              builder.add(attribute, id, value, operation, EquipmentSlotGroup.bySlot(slot));
+            }
+          }
+        }
       }
     }
   }
-
 
   /* Equipment change approach, for when you wish to not show the attribute in the tooltip */
   @Override
@@ -131,6 +139,7 @@ public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribu
     if (condition.matches(tool, modifier)) {
       AttributeInstance instance = context.getEntity().getAttribute(attribute);
       if (instance != null) {
+        // TODO: move this to a separate module?
         AttributeModifier attributeModifier = createModifier(tool, modifier, context.getChangedSlot());
         if (attributeModifier != null) {
           // for safety, remove it already there
@@ -155,9 +164,9 @@ public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribu
   }
 
   /** Adds the tooltip for the given attribute */
-  public static void addTooltip(Modifier modifier, Holder<Attribute> attribute, Operation operation, TooltipStyle tooltipStyle, float amount, @Nullable ResourceLocation id, @Nullable Player player, List<Component> tooltip) {
+  public static void addTooltip(Modifier modifier, Holder<Attribute> attribute, Operation operation, TooltipStyle tooltipStyle, float amount, ResourceLocation id, List<Component> tooltip) {
     switch (tooltipStyle) {
-      case ATTRIBUTE -> TooltipUtil.addAttribute(attribute, operation, amount, id, player, tooltip);
+      case ATTRIBUTE -> tooltip.add(attribute.value().toComponent(new AttributeModifier(id, amount, operation), TooltipFlag.NORMAL));
       case BOOST -> TooltipModifierHook.addFlatBoost(modifier, Component.translatable(attribute.value().getDescriptionId()), amount, tooltip);
       case PERCENT -> TooltipModifierHook.addPercentBoost(modifier, Component.translatable(attribute.value().getDescriptionId()), amount, tooltip);
     }
@@ -168,7 +177,7 @@ public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribu
     if (condition.matches(tool, modifier)) {
       float value = formula.apply(tool, modifier);
       if (value != 0) {
-        addTooltip(modifier.getModifier(), attribute, operation, tooltipStyle, value, null, player, tooltip);
+        addTooltip(modifier.getModifier(), attribute, operation, tooltipStyle, value, unique, tooltip);
       }
     }
   }

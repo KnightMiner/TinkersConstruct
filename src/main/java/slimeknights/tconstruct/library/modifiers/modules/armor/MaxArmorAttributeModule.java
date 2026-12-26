@@ -83,7 +83,7 @@ public record MaxArmorAttributeModule(Holder<Attribute> attribute, Operation ope
     if (MaxArmorLevelModule.shouldAddTooltip(this, tool, modifier, player)) {
       float value = amount.computeForLevel(modifier.getEffectiveLevel());
       if (value != 0) {
-        AttributeModule.addTooltip(modifier.getModifier(), attribute, operation, tooltipStyle, value, getKey(modifier), player, tooltip);
+        AttributeModule.addTooltip(modifier.getModifier(), attribute, operation, tooltipStyle, value, getKey(modifier), tooltip);
       }
     }
   }

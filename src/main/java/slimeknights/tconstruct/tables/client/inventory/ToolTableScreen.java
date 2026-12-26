@@ -140,7 +140,8 @@ public abstract class ToolTableScreen<T extends BlockEntity, C extends TabbedCon
     ToolStack tool = lazyToolStack.getTool();
     if (tool.getItem() instanceof ITinkerStationDisplay display) {
       tinkerInfo.setCaption(display.getLocalizedName());
-      tinkerInfo.setText(display.getStatInformation(tool, Minecraft.getInstance().player, new ArrayList<>(), SafeClientAccess.getTooltipKey(), TinkerTooltipFlags.TINKER_STATION));
+      assert minecraft != null;
+      tinkerInfo.setText(display.getStatInformation(tool, Item.TooltipContext.of(minecraft.level), minecraft.player, new ArrayList<>(), SafeClientAccess.getTooltipKey(), TinkerTooltipFlags.TINKER_STATION));
     }
     else {
       ItemStack result = lazyToolStack.getStack();

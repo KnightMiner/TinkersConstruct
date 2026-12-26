@@ -348,7 +348,9 @@ public class TinkerData {
     // volatile data - these will be rebuilt, but we clear them anyway to prevent them being accessed during rebuild
     ToolStack.registerVolatile(TOOL_STATS, STAT_MULTIPLIERS, VOLATILE_SLOTS, VOLATILE_FLAGS, VOLATILE_INTEGER, ALL_MODIFIERS, HOOK_MATERIAL);
     // vanilla components - this only affects tool stacks so no harm marking it with our system
-    ToolStack.registerVolatile(DataComponents.RARITY);
+    // attribute is registered as it breaks the attributes modifier hook so try to remove when reasonable; modifiers should use our system
+    ToolStack.registerVolatile(DataComponents.RARITY, DataComponents.ATTRIBUTE_MODIFIERS);
+    ToolStack.registerRestricted(DataComponents.ATTRIBUTE_MODIFIERS);
 
     // register attachments with the loadable
     AttachmentTypeLoadable.INTEGERS.register(KNOCKBACK_ANGLE_RESTRICTION.value());

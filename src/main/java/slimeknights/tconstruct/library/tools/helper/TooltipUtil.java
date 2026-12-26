@@ -1,15 +1,14 @@
 package slimeknights.tconstruct.library.tools.helper;
 
+import com.google.common.collect.LinkedListMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
@@ -17,10 +16,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStack.TooltipPart;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.util.AttributeTooltipContext;
+import net.neoforged.neoforge.common.util.AttributeUtil;
 import slimeknights.mantle.client.SafeClientAccess;
 import slimeknights.mantle.client.TooltipKey;
 import slimeknights.tconstruct.TConstruct;
@@ -33,6 +33,7 @@ import slimeknights.tconstruct.library.materials.stats.IMaterialStats;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatsId;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
+import slimeknights.tconstruct.library.modifiers.hook.behavior.AttributesModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.EntityInteractionModifierHook;
 import slimeknights.tconstruct.library.modifiers.util.ModifierTooltip;
 import slimeknights.tconstruct.library.tools.component.ToolMaterials;
@@ -43,6 +44,7 @@ import slimeknights.tconstruct.library.tools.definition.module.material.ToolPart
 import slimeknights.tconstruct.library.tools.item.IModifiable;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
 import slimeknights.tconstruct.library.tools.item.ITinkerStationDisplay;
+import slimeknights.tconstruct.library.tools.item.armor.ModifiableArmorItem;
 import slimeknights.tconstruct.library.tools.part.IToolPart;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
@@ -51,9 +53,10 @@ import slimeknights.tconstruct.library.utils.Util;
 
 import javax.annotation.Nullable;
 import java.util.List;
-import java.util.Map.Entry;
-import java.util.UUID;
-import java.util.function.BiPredicate;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /** Helper functions for adding tooltips to tools */
 public class TooltipUtil {
@@ -65,17 +68,14 @@ public class TooltipUtil {
   /** Tag to set name without name being italic */
   private static final String KEY_NAME = "tic_name";
 
+  private static final Set<ResourceLocation> MELEE_IDS = Set.of(Item.BASE_ATTACK_DAMAGE_ID, Item.BASE_ATTACK_SPEED_ID, AttributesModifierHook.MAINHAND_ARMOR, AttributesModifierHook.OFFHAND_ARMOR);
+  private static final Set<ResourceLocation> ARMOR_IDS = Set.copyOf(ModifiableArmorItem.ARMOR_ATTRIBUTE_IDS.values());
   /** Function to show all attributes in the tooltip */
-  public static final BiPredicate<Attribute, Operation> SHOW_ALL_ATTRIBUTES = (att, op) -> true;
-  /** Function to show all attributes in the tooltip */
-  public static final BiPredicate<Attribute, Operation> SHOW_MELEE_ATTRIBUTES = (att, op) -> op != Operation.ADDITION || (att != Attributes.ATTACK_DAMAGE && att != Attributes.ATTACK_SPEED && att != Attributes.ARMOR && att != Attributes.ARMOR_TOUGHNESS && att != Attributes.KNOCKBACK_RESISTANCE);
-  /** Function to show all attributes in the tooltip */
-  public static final BiPredicate<Attribute, Operation> SHOW_ARMOR_ATTRIBUTES = (att, op) -> op != Operation.ADDITION || (att != Attributes.ARMOR && att != Attributes.ARMOR_TOUGHNESS && att != Attributes.KNOCKBACK_RESISTANCE);
-
-  /** Flags used when not holding control or shift */
-  private static final int DEFAULT_HIDE_FLAGS = TooltipPart.ENCHANTMENTS.getMask();
-  /** Flags used when holding control or shift */
-  private static final int MODIFIER_HIDE_FLAGS = TooltipPart.ENCHANTMENTS.getMask() | TooltipPart.MODIFIERS.getMask();
+  public static final Predicate<Map.Entry<Holder<Attribute>, AttributeModifier>> SHOW_ALL_ATTRIBUTES = (entry) -> false;
+  /** Function to hide melee stat attributes */
+  public static final Predicate<Map.Entry<Holder<Attribute>, AttributeModifier>> SHOW_MELEE_ATTRIBUTES = entry -> entry.getValue().operation() == Operation.ADD_VALUE && MELEE_IDS.contains(entry.getValue().id());
+  /** Function to hide armor stat attributes */
+  public static final Predicate<Map.Entry<Holder<Attribute>, AttributeModifier>> SHOW_ARMOR_ATTRIBUTES = entry -> entry.getValue().operation() == Operation.ADD_VALUE && ARMOR_IDS.contains(entry.getValue().id());
 
   private TooltipUtil() {}
 
@@ -122,15 +122,15 @@ public class TooltipUtil {
   }
 
   /** Replaces the world argument with the local player */
-  public static void addInformation(IModifiableDisplay item, ItemStack stack, @Nullable Level world, List<Component> tooltip, TooltipKey tooltipKey, TooltipFlag tooltipFlag) {
-    Player player = world == null ? null : SafeClientAccess.getPlayer();
-    TooltipUtil.addInformation(item, stack, player, tooltip, tooltipKey, tooltipFlag);
+  public static void addInformation(IModifiableDisplay item, ItemStack stack, Item.TooltipContext tooltipContext, List<Component> tooltip, TooltipKey tooltipKey, TooltipFlag tooltipFlag) {
+    Player player = tooltipContext.level() == null ? null : SafeClientAccess.getPlayer();
+    TooltipUtil.addInformation(item, stack, tooltipContext, player, tooltip, tooltipKey, tooltipFlag);
   }
 
   /**
    * Full logic for adding tooltip information, other than attributes
    */
-  public static void addInformation(IModifiableDisplay item, ItemStack stack, @Nullable Player player, List<Component> tooltip, TooltipKey tooltipKey, TooltipFlag tooltipFlag) {
+  public static void addInformation(IModifiableDisplay item, ItemStack stack, Item.TooltipContext tooltipContext, @Nullable Player player, List<Component> tooltip, TooltipKey tooltipKey, TooltipFlag tooltipFlag) {
     // if the display tag is set, just show modifiers
     ToolDefinition definition = item.getToolDefinition();
     if (isDisplay(stack)) {
@@ -149,7 +149,7 @@ public class TooltipUtil {
     } else {
       switch (tooltipKey) {
         case SHIFT:
-          item.getStatInformation(ToolStack.from(stack), player, tooltip, tooltipKey, tooltipFlag);
+          item.getStatInformation(ToolStack.from(stack), tooltipContext, player, tooltip, tooltipKey, tooltipFlag);
           break;
         case CONTROL:
           if (definition.hasMaterials()) {
@@ -160,6 +160,8 @@ public class TooltipUtil {
         default:
           ToolStack tool = ToolStack.from(stack);
           getDefaultInfo(stack, tool, player, tooltip, tooltipFlag);
+          // add all attributes using our logic, as we suppress the Neo tooltip
+          addAttributes(item, tool, tooltipContext, player, tooltip, tooltipFlag, SHOW_ALL_ATTRIBUTES, EquipmentSlotGroup.values());
           break;
       }
     }
@@ -182,18 +184,6 @@ public class TooltipUtil {
           tooltips.add(Component.translatable(KEY_ID_FORMAT, name, Component.literal(entry.id().toString())).withStyle(ChatFormatting.DARK_GRAY));
         } else {
           tooltips.add(name);
-        }
-      }
-    }
-    if (!stack.isEmpty()) {
-      CompoundTag tag = stack.getTag();
-      if (tag != null && tag.contains("Enchantments", Tag.TAG_LIST)) {
-        ListTag enchantments = tag.getList("Enchantments", Tag.TAG_COMPOUND);
-        for (int i = 0; i < enchantments.size(); ++i) {
-          CompoundTag enchantmentTag = enchantments.getCompound(i);
-          // TODO: is this the best place for this, or should we let vanilla run?
-          BuiltInRegistries.ENCHANTMENT.getOptional(ResourceLocation.tryParse(enchantmentTag.getString("id")))
-                                       .ifPresent(enchantment -> tooltips.add(enchantment.getFullname(enchantmentTag.getInt("lvl"))));
         }
       }
     }
@@ -345,7 +335,7 @@ public class TooltipUtil {
       return;
     }
     // no materials is bad
-    ToolMaterials materials = ToolStack.from(stack).getMaterials();
+    ToolMaterials materials = stack.getOrDefault(TinkerData.MATERIALS, ToolMaterials.EMPTY);
     if (materials.isEmpty()) {
       tooltips.add(NO_DATA);
       return;
@@ -387,90 +377,35 @@ public class TooltipUtil {
 
   /**
    * Adds attributes to the tooltip
-   * @param item           Modifiable item instance
-   * @param tool           Tool instance, primary source of info for the tool
-   * @param player         Player instance
-   * @param tooltip        Tooltip instance
-   * @param showAttribute  Predicate to determine whether an attribute should show
-   * @param slots          List of slots to display
+   *
+   * @param item            Modifiable item instance
+   * @param tool            Tool instance, primary source of info for the tool
+   * @param tooltipContext  Tooltip context for level access
+   * @param player          Player instance
+   * @param tooltip         Tooltip instance
+   * @param tooltipFlag     Tooltip flag for advanced
+   * @param hideAttribute   Predicate to determine whether an attribute should be hidden
+   * @param slots           List of slots to display
    */
-  public static void addAttributes(ITinkerStationDisplay item, ToolStackView tool, @Nullable Player player, List<Component> tooltip, BiPredicate<Attribute, Operation> showAttribute, EquipmentSlot... slots) {
-    for (EquipmentSlot slot : slots) {
-      Multimap<Attribute,AttributeModifier> modifiers = item.getAttributeModifiers(tool, slot);
-      if (!modifiers.isEmpty()) {
-        if (slots.length > 1) {
-          tooltip.add(Component.empty());
-          tooltip.add((Component.translatable("item.modifiers." + slot.getName())).withStyle(ChatFormatting.GRAY));
-        }
-
-        for (Entry<Attribute, AttributeModifier> entry : modifiers.entries()) {
-          Attribute attribute = entry.getKey();
-          AttributeModifier modifier = entry.getValue();
-          Operation operation = modifier.getOperation();
-          // allow suppressing specific attributes
-          if (!showAttribute.test(attribute, operation)) {
-            continue;
+  public static void addAttributes(ITinkerStationDisplay item, ToolStackView tool, Item.TooltipContext tooltipContext, @Nullable Player player, List<Component> tooltip, TooltipFlag tooltipFlag, Predicate<Map.Entry<Holder<Attribute>, AttributeModifier>> hideAttribute, EquipmentSlotGroup... slots) {
+    ItemAttributeModifiers attributes = item.getAttributeModifiers(tool);
+    if (attributes != ItemAttributeModifiers.EMPTY) {
+      // TODO: is there a way we can fire the neo event? would require passing a marker so we know to not skip
+      Consumer<Component> addToTooltip = tooltip::add;
+      AttributeTooltipContext context = AttributeTooltipContext.of(player, tooltipContext, tooltipFlag);
+      for (EquipmentSlotGroup slot : slots) {
+        Multimap<Holder<Attribute>, AttributeModifier> modifiers = LinkedListMultimap.create();
+        attributes.forEach(slot, modifiers::put);
+        modifiers.entries().removeIf(hideAttribute);
+        if (modifiers.isEmpty()) {
+          if (slots.length > 1) {
+            tooltip.add(Component.empty());
+            tooltip.add(Component.translatable("item.modifiers." + slot.getSerializedName()).withStyle(ChatFormatting.GRAY));
           }
-          addAttribute(attribute, operation, modifier.getAmount(), modifier.getId(), player, tooltip);
+          // TODO: should this use the real stack? Neo doesn't bother with it
+          AttributeUtil.applyTextFor(ItemStack.EMPTY, addToTooltip, modifiers, context);
         }
       }
     }
-  }
-
-  /**
-   * Adds a single attribute to the tooltip
-   * @param attribute  Attribute type
-   * @param operation  Attribute operationm
-   * @param amount     Attribute amount
-   * @param uuid       Attribute UUID
-   * @param player     Player instance
-   * @param tooltip    Tooltip list
-   */
-  public static void addAttribute(Attribute attribute, Operation operation, double amount, @Nullable UUID uuid, @Nullable Player player, List<Component> tooltip) {
-    // find value
-    boolean showEquals = false;
-    if (player != null) {
-      if (uuid == Item.BASE_ATTACK_DAMAGE_UUID) {
-        amount += player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE);
-        showEquals = true;
-      } else if (uuid == Item.BASE_ATTACK_SPEED_UUID) {
-        amount += player.getAttributeBaseValue(Attributes.ATTACK_SPEED);
-        showEquals = true;
-      }
-    }
-    // some numbers display a bit different
-    double displayValue = amount;
-    if (operation == Operation.ADDITION) {
-      // vanilla multiplies knockback resist by 10 for some odd reason
-      if (attribute.equals(Attributes.KNOCKBACK_RESISTANCE)) {
-        displayValue *= 10;
-      }
-    } else {
-      // display multiply as percentage
-      displayValue *= 100;
-    }
-    // final tooltip addition
-    Component name = Component.translatable(attribute.getDescriptionId());
-    if (showEquals) {
-      tooltip.add(Component.literal(" ")
-                           .append(Component.translatable("attribute.modifier.equals." + operation.toValue(), ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(displayValue), name))
-                           .withStyle(ChatFormatting.DARK_GREEN));
-    } else if (amount > 0.0D) {
-      tooltip.add((Component.translatable("attribute.modifier.plus." + operation.toValue(), ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(displayValue), name))
-                    .withStyle(ChatFormatting.BLUE));
-    } else if (amount < 0.0D) {
-      displayValue *= -1;
-      tooltip.add((Component.translatable("attribute.modifier.take." + operation.toValue(), ItemStack.ATTRIBUTE_MODIFIER_FORMAT.format(displayValue), name))
-                    .withStyle(ChatFormatting.RED));
-    }
-  }
-
-  /** Gets the tooltip flags for the current ctrl+shift combination, used to hide enchantments and modifiers from the tooltip as needed */
-  public static int getModifierHideFlags(ToolDefinition definition) {
-    TooltipKey key = SafeClientAccess.getTooltipKey();
-    if (key == TooltipKey.SHIFT || (key == TooltipKey.CONTROL && definition.hasMaterials())) {
-      return MODIFIER_HIDE_FLAGS;
-    }
-    return DEFAULT_HIDE_FLAGS;
   }
 }

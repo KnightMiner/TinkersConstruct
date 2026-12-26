@@ -324,8 +324,8 @@ public class ModifiableCrossbowItem extends ModifiableLauncherItem {
   }
 
   @Override
-  public List<Component> getStatInformation(ToolStackView tool, @Nullable Player player, List<Component> tooltips, TooltipKey key, TooltipFlag tooltipFlag) {
-    tooltips = super.getStatInformation(tool, player, tooltips, key, tooltipFlag);
+  public List<Component> getStatInformation(ToolStackView tool, TooltipContext context, @Nullable Player player, List<Component> tooltips, TooltipKey key, TooltipFlag tooltipFlag) {
+    tooltips = super.getStatInformation(tool, context, player, tooltips, key, tooltipFlag);
 
     // if we have ammo, render that in the tooltip
     SimpleItemContent heldAmmo = tool.getOrDefault(TinkerData.CROSSBOW_AMMO, SimpleItemContent.EMPTY);

@@ -40,6 +40,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.GatherSkippedAttributeTooltipsEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.enchanting.EnchantedBlockLootEvent;
 import net.neoforged.neoforge.event.enchanting.EnchantedEntityLootEvent;
@@ -94,6 +95,16 @@ import java.util.Objects;
  */
 @EventBusSubscriber(modid = TConstruct.MOD_ID)
 public class ToolEvents {
+  @SubscribeEvent(priority = EventPriority.HIGH)
+  static void onAttributeTooltip(GatherSkippedAttributeTooltipsEvent event) {
+    // disable attribute tooltips on all modifiable items
+    // neo is pretty inefficient at how it computes it (calling the logic to compute it once per slot) and we want to suppress them entirely when holding control or shift
+    ItemStack stack = event.getStack();
+    if (stack.is(TinkerTags.Items.MODIFIABLE)) {
+      event.setSkipAll(true);
+    }
+  }
+
   @SubscribeEvent
   static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
     Player player = event.getEntity();
