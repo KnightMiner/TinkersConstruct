@@ -123,7 +123,7 @@ public enum ZoomModule implements ModifierModule, GeneralInteractionModifierHook
   }
 
   @Override
-  public int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+  public int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
     return 1200;
   }
 

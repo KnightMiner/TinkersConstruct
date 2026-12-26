@@ -50,7 +50,7 @@ public interface UsingToolModifierHook {
   /** Helper to call when the tool is done being used */
   static void afterStopUsing(ToolStackView tool, LivingEntity living, int timeLeft) {
     ModifierEntry activeModifier = GeneralInteractionModifierHook.getActiveModifier(tool);
-    int duration = activeModifier.getHook(ModifierHooks.GENERAL_INTERACT).getUseDuration(tool, activeModifier);
+    int duration = activeModifier.getHook(ModifierHooks.GENERAL_INTERACT).getUseDuration(tool, activeModifier, living);
     for (ModifierEntry entry : tool.getModifiers()) {
       entry.getHook(ModifierHooks.TOOL_USING).afterStopUsing(tool, entry, living, duration, timeLeft, activeModifier);
     }

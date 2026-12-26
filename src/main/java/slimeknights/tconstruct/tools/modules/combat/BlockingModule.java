@@ -2,6 +2,7 @@ package slimeknights.tconstruct.tools.modules.combat;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.UseAnim;
 import net.neoforged.neoforge.common.ItemAbilities;
@@ -58,7 +59,7 @@ public enum BlockingModule implements ModifierModule, GeneralInteractionModifier
   }
 
   @Override
-  public int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+  public int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
     return 72000;
   }
 

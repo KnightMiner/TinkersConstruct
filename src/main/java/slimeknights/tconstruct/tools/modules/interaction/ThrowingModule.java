@@ -55,7 +55,7 @@ public enum ThrowingModule implements ModifierModule, GeneralInteractionModifier
   }
 
   @Override
-  public int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+  public int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
     return 72000;
   }
 
@@ -83,7 +83,7 @@ public enum ThrowingModule implements ModifierModule, GeneralInteractionModifier
   @Override
   public void onStoppedUsing(ToolStackView tool, ModifierEntry modifier, LivingEntity entity, int timeLeft) {
     if (entity instanceof Player player) {
-      int chargeTime = getUseDuration(tool, modifier) - timeLeft;
+      int chargeTime = getUseDuration(tool, modifier, entity) - timeLeft;
       if (chargeTime > 10) {
         Level level = player.level();
         ItemStack stack = player.getUseItem();

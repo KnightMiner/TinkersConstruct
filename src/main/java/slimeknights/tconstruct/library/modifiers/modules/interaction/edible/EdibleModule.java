@@ -92,7 +92,7 @@ public enum EdibleModule implements ModifierModule, GeneralInteractionModifierHo
   }
 
   @Override
-  public int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+  public int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
     return tool.getStats().getInt(EAT_DURATION);
   }
 

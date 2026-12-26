@@ -85,7 +85,7 @@ public enum BrushModule implements ModifierModule, GeneralInteractionModifierHoo
   }
 
   @Override
-  public int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+  public int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
     return 200;
   }
 
@@ -129,7 +129,7 @@ public enum BrushModule implements ModifierModule, GeneralInteractionModifierHoo
       HitResult hit = calculateHitResult(entity);
       if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult blockHit) {
         // from this point on we have succeeded at interaction so will not stop using, but we still don't act every tick
-        if ((getUseDuration(tool, modifier) - timeLeft + 1) % 10 == 5) {
+        if ((getUseDuration(tool, modifier, entity) - timeLeft + 1) % 10 == 5) {
           Level level = entity.level();
           BlockPos pos = blockHit.getBlockPos();
           BlockState state = level.getBlockState(pos);

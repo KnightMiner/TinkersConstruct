@@ -77,7 +77,7 @@ public interface SlingModule extends ModifierModule, GeneralInteractionModifierH
   }
 
   @Override
-  default int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+  default int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
     return 72000;
   }
 
@@ -89,7 +89,7 @@ public interface SlingModule extends ModifierModule, GeneralInteractionModifierH
   @Override
   default void beforeReleaseUsing(ToolStackView tool, ModifierEntry modifier, LivingEntity entity, int useDuration, int timeLeft, ModifierEntry activeModifier) {
     if (!tool.isBroken() && condition().matches(tool, modifier)) {
-      int chargeTime = getUseDuration(tool, modifier) - timeLeft;
+      int chargeTime = getUseDuration(tool, modifier, entity) - timeLeft;
       if (chargeTime > 0) {
         sling(tool, modifier, entity, chargeTime, activeModifier);
       }

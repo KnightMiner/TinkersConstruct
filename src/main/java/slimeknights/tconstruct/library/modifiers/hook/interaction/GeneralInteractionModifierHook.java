@@ -61,7 +61,7 @@ public interface GeneralInteractionModifierHook {
 
   /**
    * Called on the active modifier when the use duration on this modifier reaches the end. See {@link #onStoppedUsing(ToolStackView, ModifierEntry, LivingEntity, int)} for unfinished interaction.
-   * To setup, use {@link LivingEntity#startUsingItem(InteractionHand)} in {@link #onToolUse(ToolStackView, ModifierEntry, Player, InteractionHand, InteractionSource)} and set the duration in {@link #getUseDuration(ToolStackView, ModifierEntry)}
+   * To setup, use {@link LivingEntity#startUsingItem(InteractionHand)} in {@link #onToolUse(ToolStackView, ModifierEntry, Player, InteractionHand, InteractionSource)} and set the duration in {@link #getUseDuration(ToolStackView, ModifierEntry, LivingEntity)}
    * @param tool       Tool performing interaction
    * @param modifier   Modifier instance
    * @param entity     Interacting entity
@@ -71,11 +71,13 @@ public interface GeneralInteractionModifierHook {
 
   /**
    * Called on the active modifier to determines how long usage lasts on a tool.
-   * @param tool       Tool performing interaction
-   * @param modifier   Modifier instance
-   * @return  For how many ticks the modifier should run its use action
+   *
+   * @param tool     Tool performing interaction
+   * @param modifier Modifier instance
+   * @param entity   Entity using the tool
+   * @return For how many ticks the modifier should run its use action
    */
-  default int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+  default int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
     return 0;
   }
 
@@ -208,9 +210,9 @@ public interface GeneralInteractionModifierHook {
     }
 
     @Override
-    public int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+    public int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
       for (GeneralInteractionModifierHook module : modules) {
-        int duration = module.getUseDuration(tool, modifier);
+        int duration = module.getUseDuration(tool, modifier, entity);
         if (duration > 0) {
           return duration;
         }

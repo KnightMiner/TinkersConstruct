@@ -133,7 +133,7 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
   }
 
   @Override
-  public int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+  public int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
     return duration.compute(modifier.getEffectiveLevel());
   }
 
@@ -156,7 +156,7 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
     }
 
     // if we reached the end, finish drinking; don't have to release the current use
-    int duration = getUseDuration(tool, modifier);
+    int duration = getUseDuration(tool, modifier, entity);
     if (notActive && useTime == duration) {
       finishDrinking(tool, modifier, entity, true);
       tool.remove(TinkerData.SLURPING_TIME);
@@ -176,7 +176,7 @@ public record SlurpingModule(LevelingValue strength, LevelingInt duration) imple
 
   @Override
   public void beforeReleaseUsing(ToolStackView tool, ModifierEntry modifier, LivingEntity entity, int useDuration, int timeLeft, ModifierEntry activeModifier) {
-    if (useDuration - timeLeft == getUseDuration(tool, modifier)) {
+    if (useDuration - timeLeft == getUseDuration(tool, modifier, entity)) {
       finishDrinking(tool, modifier, entity, modifier != activeModifier);
     }
     tool.remove(TinkerData.SLURPING_TIME);

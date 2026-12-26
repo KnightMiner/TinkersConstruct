@@ -356,7 +356,7 @@ public class ModifierEvents {
             ModifierEntry activeModifier = GeneralInteractionModifierHook.getActiveModifier(tool);
             if (activeModifier != ModifierEntry.EMPTY) {
               GeneralInteractionModifierHook hook = activeModifier.getHook(ModifierHooks.GENERAL_INTERACT);
-              int time = hook.getUseDuration(tool, activeModifier) - target.getUseItemRemainingTicks();
+              int time = hook.getUseDuration(tool, activeModifier, target) - target.getUseItemRemainingTicks();
               // must be blocking, started blocking within the last 2*level seconds, and be within the block angle
               if (hook.getUseAction(tool, activeModifier) == UseAnim.BLOCK
                 && (time >= 5 && time < reflectingTime)

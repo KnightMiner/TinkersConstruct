@@ -62,7 +62,7 @@ public class ParryingModifier extends OffhandAttackModifier implements ItemAbili
   }
 
   @Override
-  public int getUseDuration(ToolStackView tool, ModifierEntry modifier) {
+  public int getUseDuration(ToolStackView tool, ModifierEntry modifier, LivingEntity entity) {
     return 20;
   }
 

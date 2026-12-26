@@ -296,14 +296,14 @@ public class ModifiableCrossbowItem extends ModifiableLauncherItem {
     ToolStack tool = ToolStack.from(bow);
 
     // call the stop using modifier hook
-    int duration = getUseDuration(bow);
+    int duration = getUseDuration(bow, living);
     for (ModifierEntry entry : tool.getModifiers()) {
       entry.getHook(ModifierHooks.TOOL_USING).beforeReleaseUsing(tool, entry, living, duration, chargeRemaining, ModifierEntry.EMPTY);
     }
 
     // any reason we shouldn't load?
     // specifically: broken, not fully charged, already have ammo
-    if (tool.isBroken() || getUseDuration(bow) - chargeRemaining < tool.getOrDefault(TinkerData.DRAWTIME, 20) || tool.has(TinkerData.CROSSBOW_AMMO)) {
+    if (tool.isBroken() || getUseDuration(bow, living) - chargeRemaining < tool.getOrDefault(TinkerData.DRAWTIME, 20) || tool.has(TinkerData.CROSSBOW_AMMO)) {
       return;
     }
 

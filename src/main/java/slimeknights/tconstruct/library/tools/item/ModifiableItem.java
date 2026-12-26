@@ -399,17 +399,17 @@ public class ModifiableItem extends TieredItem implements IModifiableDisplay {
   }
 
   @Override
-  public void onUseTick(Level pLevel, LivingEntity entityLiving, ItemStack stack, int timeLeft) {
+  public void onUseTick(Level pLevel, LivingEntity entity, ItemStack stack, int timeLeft) {
     ToolStack tool = ToolStack.from(stack);
     ModifierEntry activeModifier = GeneralInteractionModifierHook.getActiveModifier(tool);
     // new hook gets called on all actively in use modifiers
     GeneralInteractionModifierHook hook = activeModifier.getHook(ModifierHooks.GENERAL_INTERACT);
-    int duration = hook.getUseDuration(tool, activeModifier);
+    int duration = hook.getUseDuration(tool, activeModifier, entity);
     for (ModifierEntry entry : tool.getModifiers()) {
-      entry.getHook(ModifierHooks.TOOL_USING).onUsingTick(tool, entry, entityLiving, duration, timeLeft, activeModifier);
+      entry.getHook(ModifierHooks.TOOL_USING).onUsingTick(tool, entry, entity, duration, timeLeft, activeModifier);
     }
     // old hook is called on just the main modifier
-    hook.onUsingTick(tool, activeModifier, entityLiving, timeLeft);
+    hook.onUsingTick(tool, activeModifier, entity, timeLeft);
   }
 
   @Override
@@ -423,28 +423,28 @@ public class ModifiableItem extends TieredItem implements IModifiableDisplay {
   }
 
   @Override
-  public ItemStack finishUsingItem(ItemStack stack, Level worldIn, LivingEntity entityLiving) {
+  public ItemStack finishUsingItem(ItemStack stack, Level worldIn, LivingEntity entity) {
     ToolStack tool = ToolStack.from(stack);
     ModifierEntry activeModifier = GeneralInteractionModifierHook.getActiveModifier(tool);
     GeneralInteractionModifierHook hook = activeModifier.getHook(ModifierHooks.GENERAL_INTERACT);
-    int duration = hook.getUseDuration(tool, activeModifier);
+    int duration = hook.getUseDuration(tool, activeModifier, entity);
     for (ModifierEntry entry : tool.getModifiers()) {
-      entry.getHook(ModifierHooks.TOOL_USING).beforeReleaseUsing(tool, entry, entityLiving, duration, 0, activeModifier);
+      entry.getHook(ModifierHooks.TOOL_USING).beforeReleaseUsing(tool, entry, entity, duration, 0, activeModifier);
     }
-    hook.onFinishUsing(tool, activeModifier, entityLiving);
+    hook.onFinishUsing(tool, activeModifier, entity);
     return stack;
   }
 
   @Override
-  public void releaseUsing(ItemStack stack, Level worldIn, LivingEntity entityLiving, int timeLeft) {
+  public void releaseUsing(ItemStack stack, Level worldIn, LivingEntity entity, int timeLeft) {
     ToolStack tool = ToolStack.from(stack);
     ModifierEntry activeModifier = GeneralInteractionModifierHook.getActiveModifier(tool);
     GeneralInteractionModifierHook hook = activeModifier.getHook(ModifierHooks.GENERAL_INTERACT);
-    int duration = hook.getUseDuration(tool, activeModifier);
+    int duration = hook.getUseDuration(tool, activeModifier, entity);
     for (ModifierEntry entry : tool.getModifiers()) {
-      entry.getHook(ModifierHooks.TOOL_USING).beforeReleaseUsing(tool, entry, entityLiving, duration, timeLeft, activeModifier);
+      entry.getHook(ModifierHooks.TOOL_USING).beforeReleaseUsing(tool, entry, entity, duration, timeLeft, activeModifier);
     }
-    hook.onStoppedUsing(tool, activeModifier, entityLiving, timeLeft);
+    hook.onStoppedUsing(tool, activeModifier, entity, timeLeft);
   }
 
   @Override
@@ -456,11 +456,11 @@ public class ModifiableItem extends TieredItem implements IModifiableDisplay {
   }
 
   @Override
-  public int getUseDuration(ItemStack stack) {
+  public int getUseDuration(ItemStack stack, LivingEntity entity) {
     ToolStack tool = ToolStack.from(stack);
     ModifierEntry activeModifier = GeneralInteractionModifierHook.getActiveModifier(tool);
     if (activeModifier != ModifierEntry.EMPTY) {
-      return activeModifier.getHook(ModifierHooks.GENERAL_INTERACT).getUseDuration(tool, activeModifier);
+      return activeModifier.getHook(ModifierHooks.GENERAL_INTERACT).getUseDuration(tool, activeModifier, entity);
     }
     return 0;
   }
