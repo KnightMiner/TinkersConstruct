@@ -25,14 +25,12 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.common.ItemAbilities;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import slimeknights.mantle.client.TooltipKey;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.TinkerData;
-import slimeknights.tconstruct.library.client.item.ModifiableCrossbowClientExtension;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.build.ConditionalStatModifierHook;
@@ -51,9 +49,12 @@ import slimeknights.tconstruct.tools.TinkerModifiers;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+/**
+ * Logic for a modifiable crossbow.
+ * Need to register the client component {@link slimeknights.tconstruct.library.client.item.ModifiableCrossbowClientExtension} in {@link net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent}.
+ */
 public class ModifiableCrossbowItem extends ModifiableLauncherItem {
   private static final String PROJECTILE_KEY = "item.minecraft.crossbow.projectile";
   @Getter
@@ -100,11 +101,6 @@ public class ModifiableCrossbowItem extends ModifiableLauncherItem {
   @Override
   public boolean useOnRelease(ItemStack stack) {
     return true;
-  }
-
-  @Override
-  public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-    consumer.accept(ModifiableCrossbowClientExtension.INSTANCE);
   }
 
 

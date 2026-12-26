@@ -30,6 +30,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
@@ -50,6 +51,8 @@ import slimeknights.tconstruct.library.client.book.content.material.AbstractMate
 import slimeknights.tconstruct.library.client.data.material.GeneratorPartTextureJsonGenerator;
 import slimeknights.tconstruct.library.client.data.material.MaterialPaletteDebugGenerator;
 import slimeknights.tconstruct.library.client.data.material.MaterialPartTextureGenerator;
+import slimeknights.tconstruct.library.client.item.ModifiableCrossbowClientExtension;
+import slimeknights.tconstruct.library.client.item.ModifiableItemClientExtension;
 import slimeknights.tconstruct.library.client.materials.MaterialTooltipCache;
 import slimeknights.tconstruct.library.client.model.TinkerItemProperties;
 import slimeknights.tconstruct.library.client.model.tools.MaterialBlockModel;
@@ -235,6 +238,25 @@ public class ToolClientEvents extends ClientEventBase {
     event.registerSpriteSet(TinkerTools.hammerAttackParticle.get(), factory);
     event.registerSpriteSet(TinkerTools.axeAttackParticle.get(), factory);
     event.registerSpriteSet(TinkerTools.bonkAttackParticle.get(), factory);
+  }
+
+  @SubscribeEvent
+  static void registerExtensions(RegisterClientExtensionsEvent event) {
+    event.registerItem(ModifiableItemClientExtension.INSTANCE,
+      TinkerTools.pickaxe.asItem(), TinkerTools.sledgeHammer.asItem(), TinkerTools.veinHammer.asItem(),
+      TinkerTools.mattock.asItem(), TinkerTools.pickadze.asItem(), TinkerTools.excavator.asItem(),
+      TinkerTools.handAxe.asItem(), TinkerTools.broadAxe.asItem(), TinkerTools.kama.asItem(), TinkerTools.scythe.asItem(),
+      TinkerTools.dagger.asItem(), TinkerTools.sword.asItem(), TinkerTools.cleaver.asItem(),
+      TinkerTools.longbow.asItem(), TinkerTools.fishingRod.asItem(), TinkerTools.javelin.asItem(),
+      TinkerTools.flintAndBrick.asItem(),
+      TinkerTools.skyStaff.asItem(), TinkerTools.earthStaff.asItem(), TinkerTools.ichorStaff.asItem(), TinkerTools.enderStaff.asItem(),
+      TinkerTools.meltingPan.asItem(), TinkerTools.warPick.asItem(), TinkerTools.battlesign.asItem(), TinkerTools.swasher.asItem(),
+      TinkerTools.travelersShield.asItem(), TinkerTools.plateShield.asItem()
+    );
+    event.registerItem(ModifiableCrossbowClientExtension.INSTANCE, TinkerTools.crossbow.asItem());
+    if (TinkerTools.minotaurAxe.isBound()) {
+      event.registerItem(ModifiableCrossbowClientExtension.INSTANCE, TinkerTools.minotaurAxe.asItem());
+    }
   }
 
   @SubscribeEvent

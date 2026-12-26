@@ -30,12 +30,10 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.common.ItemAbility;
 import slimeknights.mantle.client.SafeClientAccess;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.TinkerData;
-import slimeknights.tconstruct.library.client.item.ModifiableItemClientExtension;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.behavior.AttributesModifierHook;
@@ -69,7 +67,8 @@ import java.util.function.Consumer;
 
 /**
  * A standard modifiable item which implements melee hooks
- * This class handles how all the modifier hooks and display data for items made out of different materials
+ * This class handles how all the modifier hooks and display data for items made out of different materials.
+ * Need to register the client component {@link slimeknights.tconstruct.library.client.item.ModifiableItemClientExtension} in {@link net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent}.
  */
 public class ModifiableItem extends TieredItem implements IModifiableDisplay {
   /** Tool definition for the given tool */
@@ -497,11 +496,6 @@ public class ModifiableItem extends TieredItem implements IModifiableDisplay {
       toolForRendering = ToolBuildHandler.buildToolForRendering(this, this.getToolDefinition());
     }
     return toolForRendering;
-  }
-
-  @Override
-  public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-    consumer.accept(ModifiableItemClientExtension.INSTANCE);
   }
 
 
