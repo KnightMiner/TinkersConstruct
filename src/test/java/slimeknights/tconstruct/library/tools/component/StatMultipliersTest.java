@@ -3,13 +3,13 @@ package slimeknights.tconstruct.library.tools.component;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import slimeknights.tconstruct.library.materials.MaterialRegistryExtension;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.utils.TagUtil;
 import slimeknights.tconstruct.test.BaseMcTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -76,7 +76,7 @@ class StatMultipliersTest extends BaseMcTest {
       .set(ToolStats.MINING_SPEED, 4)
       .set(ToolStats.ATTACK_SPEED, 5)
       .build();
-    CompoundTag nbt = testStatsNBT.serializeToNBT();
+    CompoundTag nbt = (CompoundTag) TagUtil.encode(StatMultipliers.CODEC, testStatsNBT);
 
     // 1 is ignored as default
     assertThat(nbt.getAllKeys()).hasSize(3);
@@ -88,7 +88,7 @@ class StatMultipliersTest extends BaseMcTest {
 
   @Test
   void serializeEmpty_emptyList() {
-    CompoundTag nbt = StatMultipliers.EMPTY.serializeToNBT();
+    CompoundTag nbt = (CompoundTag) TagUtil.encode(StatMultipliers.CODEC, StatMultipliers.EMPTY);
     assertThat(nbt.size()).isEqualTo(0);
   }
 
@@ -101,7 +101,7 @@ class StatMultipliersTest extends BaseMcTest {
     nbt.putFloat(ToolStats.ATTACK_SPEED.getId().toString(), 2);
     nbt.putFloat(ToolStats.ARMOR.getId().toString(), 1);
 
-    StatMultipliers multipliers = StatMultipliers.readFromNBT(nbt);
+    StatMultipliers multipliers = TagUtil.decode(StatMultipliers.CODEC, "stat multipliers", nbt).orElse(StatMultipliers.EMPTY);
 
     // multiplier of 1 is skipped
     assertThat(multipliers.getContainedStats()).hasSize(4);
@@ -115,15 +115,8 @@ class StatMultipliersTest extends BaseMcTest {
   @Test
   void deserializeNoData_empty() {
     CompoundTag nbt = new CompoundTag();
-    StatMultipliers multipliers = StatMultipliers.readFromNBT(nbt);
+    StatMultipliers multipliers = TagUtil.decode(StatMultipliers.CODEC, "stat multipliers", nbt).orElse(StatMultipliers.EMPTY);
     assertThat(multipliers).isEqualTo(StatMultipliers.EMPTY);
-  }
-
-  @Test
-  void wrongNbtType_empty() {
-    Tag wrongNbt = new CompoundTag();
-    StatValues statValues = StatValues.readFromNBT(wrongNbt);
-    assertThat(statValues).isEqualTo(StatValues.EMPTY);
   }
 
   @Test

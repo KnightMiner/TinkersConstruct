@@ -7,9 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import slimeknights.mantle.data.loadable.Loadable;
 import slimeknights.mantle.data.loadable.common.CodecLoadable;
@@ -19,7 +17,6 @@ import slimeknights.tconstruct.library.resource.ResourceId;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 import slimeknights.tconstruct.library.tools.stat.IToolStat;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
-import slimeknights.tconstruct.library.utils.TagUtil;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -150,32 +147,6 @@ public class StatValues implements CollectionComponent {
     return null;
   }
 
-  /** use {@link #CODEC} */
-  @Deprecated
-  public static StatValues readFromNBT(@Nullable Tag tag) {
-    return tag == null ? EMPTY : TagUtil.decode(CODEC, "tool stats", tag).orElse(EMPTY);
-  }
-
-  /** use {@link #CODEC} */
-  @Deprecated
-  public Tag serializeToNBT() {
-    return TagUtil.encode(CODEC, this);
-  }
-
-
-  /* Network */
-
-  /** use {@link #STREAM_CODEC} */
-  @Deprecated
-  public void toNetwork(FriendlyByteBuf buffer) {
-    STREAM_CODEC.encode(buffer, this);
-  }
-
-  /** use {@link #STREAM_CODEC} */
-  @Deprecated
-  public static StatValues fromNetwork(RegistryFriendlyByteBuf buffer) {
-    return STREAM_CODEC.decode(buffer);
-  }
 
   /** Create a builder for stats, really just safety checks on the generics for the set method */
   @NoArgsConstructor(access = AccessLevel.PRIVATE)

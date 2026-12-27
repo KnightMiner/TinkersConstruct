@@ -8,8 +8,6 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import slimeknights.mantle.data.loadable.Loadable;
@@ -17,10 +15,8 @@ import slimeknights.mantle.data.loadable.primitive.FloatLoadable;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
 
-import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -108,34 +104,6 @@ public class StatMultipliers implements CollectionComponent {
       map.put(stat, value);
     }
     return new StatMultipliers(Map.copyOf(map));
-  }
-
-
-  /* NBT */
-
-  /** Reads the multipliers from NBT */
-  public static StatMultipliers readFromNBT(@Nullable Tag inbt) {
-    if (inbt == null || inbt.getId() != Tag.TAG_COMPOUND) {
-      return EMPTY;
-    }
-    // simply try each key as a tool stat
-    Builder builder = builder();
-    CompoundTag nbt = (CompoundTag)inbt;
-    for (String key : nbt.getAllKeys()) {
-      if (nbt.contains(key, Tag.TAG_ANY_NUMERIC) && StatValues.readStatIdFromNBT(key) instanceof INumericToolStat<?> stat) {
-        builder.set(stat, nbt.getFloat(key));
-      }
-    }
-    return builder.build();
-  }
-
-  /** Writes these stats to NBT */
-  public CompoundTag serializeToNBT() {
-    CompoundTag nbt = new CompoundTag();
-    for (Entry<INumericToolStat<?>,Float> entry : stats.entrySet()) {
-      nbt.putFloat(entry.getKey().getId().toString(), entry.getValue());
-    }
-    return nbt;
   }
 
 

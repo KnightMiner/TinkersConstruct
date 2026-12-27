@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import slimeknights.tconstruct.library.materials.MaterialRegistryExtension;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.utils.TagUtil;
 import slimeknights.tconstruct.test.BaseMcTest;
 
 import java.util.Objects;
@@ -24,6 +25,14 @@ class StatValuesTest extends BaseMcTest {
   @BeforeAll
   static void setupTiers() {
     setupTierSorting();
+  }
+  
+  private static StatValues readStats(@Nullable Tag tag) {
+    return tag == null ? StatValues.EMPTY : TagUtil.decode(StatValues.CODEC, "tool stats", tag).orElse(StatValues.EMPTY);
+  }
+
+  private static CompoundTag writeStats(StatValues stats) {
+    return (CompoundTag) TagUtil.encode(StatValues.CODEC, stats);
   }
 
   @Test
@@ -68,8 +77,8 @@ class StatValuesTest extends BaseMcTest {
       .build();
 
     RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.OTHER);
-    stats.toNetwork(buffer);
-    StatValues decoded = StatValues.fromNetwork(buffer);
+    StatValues.STREAM_CODEC.encode(buffer, stats);
+    StatValues decoded = StatValues.STREAM_CODEC.decode(buffer);
 
     assertThat(decoded.getContainedStats()).hasSize(5);
     assertThat(decoded.get(ToolStats.DURABILITY)).isEqualTo(4f);
@@ -89,8 +98,8 @@ class StatValuesTest extends BaseMcTest {
       .set(ToolStats.MINING_SPEED, 4f)
       .set(ToolStats.ATTACK_SPEED, 5f)
       .build();
-    CompoundTag nbt = testStatValues.serializeToNBT();
-    
+    CompoundTag nbt = writeStats(testStatValues);
+
     assertThat(nbt.getInt(ToolStats.DURABILITY.getId().toString())).isEqualTo(1);
     assertThat(nbt.getString(ToolStats.HARVEST_TIER.getId().toString())).isEqualTo(Objects.requireNonNull(TierSortingRegistry.getName(Tiers.NETHERITE)).toString());
     assertThat(nbt.getFloat(ToolStats.ATTACK_DAMAGE.getId().toString())).isEqualTo(3);
@@ -100,7 +109,7 @@ class StatValuesTest extends BaseMcTest {
 
   @Test
   void serializeEmpty_emptyList() {
-    CompoundTag nbt = StatValues.EMPTY.serializeToNBT();
+    CompoundTag nbt = writeStats(StatValues.EMPTY);
 
     assertThat(nbt.size()).isEqualTo(0);
   }
@@ -114,7 +123,7 @@ class StatValuesTest extends BaseMcTest {
     nbt.putFloat(ToolStats.MINING_SPEED.getId().toString(), 3.5f);
     nbt.putFloat(ToolStats.ATTACK_SPEED.getId().toString(), 2);
 
-    StatValues statValues = StatValues.readFromNBT(nbt);
+    StatValues statValues = readStats(nbt);
 
     assertThat(statValues.getContainedStats()).hasSize(5);
     assertThat(statValues.getInt(ToolStats.DURABILITY)).isEqualTo(6);
@@ -127,14 +136,14 @@ class StatValuesTest extends BaseMcTest {
   @Test
   void deserializeNoData_empty() {
     CompoundTag nbt = new CompoundTag();
-    StatValues statValues = StatValues.readFromNBT(nbt);
+    StatValues statValues = readStats(nbt);
     assertThat(statValues).isEqualTo(StatValues.EMPTY);
   }
 
   @Test
   void wrongNbtType_empty() {
     Tag wrongNbt = new CompoundTag();
-    StatValues statValues = StatValues.readFromNBT(wrongNbt);
+    StatValues statValues = readStats(wrongNbt);
     assertThat(statValues).isEqualTo(StatValues.EMPTY);
   }
 
