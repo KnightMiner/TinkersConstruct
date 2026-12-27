@@ -50,7 +50,6 @@ import slimeknights.tconstruct.gadgets.TinkerGadgets;
 import slimeknights.tconstruct.library.TinkerAttributes;
 import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.TinkerEffects;
-import slimeknights.tconstruct.library.TinkerItemDisplays;
 import slimeknights.tconstruct.library.advancement.TinkerAdvancements;
 import slimeknights.tconstruct.library.loot.TinkerLoot;
 import slimeknights.tconstruct.library.materials.MaterialRegistry;
@@ -103,7 +102,6 @@ public class TConstruct {
     instance = this;
 
     Config.init(modContainer);
-    TinkerItemDisplays.init();
     MaterialRegistry.init();
     // init deferred registers
     TinkerModule.initRegisters(modEventBus);
