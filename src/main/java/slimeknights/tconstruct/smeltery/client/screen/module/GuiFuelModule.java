@@ -8,7 +8,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.neoforge.fluids.FluidStack;
-import slimeknights.mantle.client.screen.ScalableElementScreen;
+import slimeknights.mantle.client.screen.element.ScreenElement;
+import slimeknights.mantle.client.screen.element.TextureElement;
 import slimeknights.mantle.fluid.tooltip.FluidTooltipHandler;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.client.GuiUtil;
@@ -43,7 +44,7 @@ public class GuiFuelModule implements IScreenWithFluidTank, ClickableTankModule 
   /** If true, UI has a fuel slot */
   private final boolean hasFuelSlot;
   /** Scalable fire instance */
-  private final ScalableElementScreen fire;
+  private final ScreenElement fire;
 
   private FuelInfo fuelInfo = FuelInfo.EMPTY;
 
@@ -95,7 +96,7 @@ public class GuiFuelModule implements IScreenWithFluidTank, ClickableTankModule 
     int fuel = fuelModule.getFuel();
     int fuelQuality = fuelModule.getFuelQuality();
     if (fuel > 0 && fuelQuality > 0) {
-      fire.drawScaledYUp(graphics, fireX + screen.leftPos, fireY + screen.topPos, 14 * fuel / fuelQuality);
+      fire.drawScaledUp(graphics, fireX + screen.leftPos, fireY + screen.topPos, 0, 14 * fuel / fuelQuality);
     }
 
     // draw tank second, it changes the image
@@ -175,8 +176,8 @@ public class GuiFuelModule implements IScreenWithFluidTank, ClickableTankModule 
     }
   }
 
-  @Override
   @Nullable
+  @Override
   public FluidLocation getFluidUnderMouse(int checkX, int checkY) {
     if (!hasFuelSlot && isHovered(checkX, checkY) && !fuelInfo.isEmpty()) {
       return new FluidLocation(fuelInfo.getFluid(), fluidLoc);
@@ -185,7 +186,7 @@ public class GuiFuelModule implements IScreenWithFluidTank, ClickableTankModule 
   }
 
   /** Creates the fire element from the standard location */
-  public static ScalableElementScreen makeFire(ResourceLocation background) {
-    return new ScalableElementScreen(background, 176, 136, 14, 14, 256, 256);
+  public static ScreenElement makeFire(ResourceLocation background) {
+    return new TextureElement(background, 176, 136, 14, 14, 256, 256);
   }
 }

@@ -226,7 +226,7 @@ public class GuiSmelteryTank implements IScreenWithFluidTank {
     int[] fluidHeights = new int[liquids.size()];
 
     int totalFluidAmount = 0;
-    if (liquids.size() > 0) {
+    if (!liquids.isEmpty()) {
       for(int i = 0; i < liquids.size(); i++) {
         FluidStack liquid = liquids.get(i);
 

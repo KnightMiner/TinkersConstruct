@@ -18,7 +18,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.joml.Matrix4f;
-import slimeknights.mantle.client.screen.ElementScreen;
+import slimeknights.mantle.client.screen.element.ScreenElement;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -139,8 +139,8 @@ public final class GuiUtil {
   public static void renderTiledTextureAtlas(PoseStack matrices, AbstractContainerScreen<?> screen, TextureAtlasSprite sprite, int x, int y, int width, int height, int depth, boolean upsideDown) {
     // start drawing sprites
     RenderUtils.bindTexture(sprite.atlasLocation());
-    BufferBuilder builder = Tesselator.getInstance().getBuilder();
-    builder.begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+    Tesselator tesselator = Tesselator.getInstance();
+    BufferBuilder buffer = tesselator.begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
 
     // tile vertically
     float u1 = sprite.getU0();
@@ -166,9 +166,9 @@ public final class GuiUtil {
         float u2 = sprite.getU((16f * renderWidth) / spriteWidth);
         if(upsideDown) {
           // FIXME: I think this causes tiling errors, look into it
-          buildSquare(matrix, builder, x2, x2 + renderWidth, startY, startY + renderHeight, depth, u1, u2, v2, v1);
+          buildSquare(matrix, buffer, x2, x2 + renderWidth, startY, startY + renderHeight, depth, u1, u2, v2, v1);
         } else {
-          buildSquare(matrix, builder, x2, x2 + renderWidth, startY, startY + renderHeight, depth, u1, u2, v1, v2);
+          buildSquare(matrix, buffer, x2, x2 + renderWidth, startY, startY + renderHeight, depth, u1, u2, v1, v2);
         }
         x2 += renderWidth;
       } while(widthLeft > 0);
@@ -177,7 +177,7 @@ public final class GuiUtil {
     } while(height > 0);
 
     // finish drawing sprites
-    BufferUploader.drawWithShader(builder.end());
+    BufferUploader.drawWithShader(buffer.buildOrThrow());
     // RenderSystem.enableAlphaTest();
     RenderSystem.enableDepthTest();
   }
@@ -196,32 +196,30 @@ public final class GuiUtil {
    * @param v2       Texture V end
    */
   private static void buildSquare(Matrix4f matrix, BufferBuilder builder, int x1, int x2, int y1, int y2, int z, float u1, float u2, float v1, float v2) {
-    builder.vertex(matrix, x1, y2, z).uv(u1, v2).endVertex();
-    builder.vertex(matrix, x2, y2, z).uv(u2, v2).endVertex();
-    builder.vertex(matrix, x2, y1, z).uv(u2, v1).endVertex();
-    builder.vertex(matrix, x1, y1, z).uv(u1, v1).endVertex();
+    builder.addVertex(matrix, x1, y2, z).setUv(u1, v2);
+    builder.addVertex(matrix, x2, y2, z).setUv(u2, v2);
+    builder.addVertex(matrix, x2, y1, z).setUv(u2, v1);
+    builder.addVertex(matrix, x1, y1, z).setUv(u1, v1);
   }
 
   /**
-   * Draws an upwards progress bar. TODO: is this just {@link slimeknights.mantle.client.screen.ScalableElementScreen}?
+   * Draws an upwards progress bar. Like {@link ScreenElement#drawScaledUp(GuiGraphics, int, int, int, int)} but works on a percentage.
    * @param element   Element to draw
    * @param x         X position to start
    * @param y         Y position to start
    * @param progress  Progress between 0 and 1
    */
-  public static void drawProgressUp(GuiGraphics graphics, ElementScreen element, int x, int y, float progress) {
+  public static void drawProgressUp(GuiGraphics graphics, ScreenElement element, int x, int y, float progress) {
     int height;
     if (progress > 1) {
-      height = element.h;
+      height = element.height();
     } else if (progress < 0) {
       height = 0;
     } else {
       // add an extra 0.5 so it rounds instead of flooring
-      height = (int)(progress * element.h + 0.5);
+      height = (int)(progress * element.height() + 0.5);
     }
-    // amount to offset element by for the height
-    int deltaY = element.h - height;
-    graphics.blit(element.texture, x, y + deltaY, element.x, element.y + deltaY, element.w, height, element.texW, element.texH);
+    element.drawScaledUp(graphics, x, y, 0, height);
   }
 
   /**

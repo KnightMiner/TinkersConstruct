@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import slimeknights.mantle.client.screen.ElementScreen;
+import slimeknights.mantle.client.screen.element.TextureElement;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.client.GuiUtil;
 import slimeknights.tconstruct.smeltery.block.entity.controller.MelterBlockEntity;
@@ -15,11 +15,13 @@ import slimeknights.tconstruct.smeltery.client.screen.module.GuiMeltingModule;
 import slimeknights.tconstruct.smeltery.client.screen.module.GuiTankModule;
 import slimeknights.tconstruct.smeltery.menu.MelterContainerMenu;
 
+import javax.annotation.Nullable;
+
 public class MelterScreen extends AbstractContainerScreen<MelterContainerMenu> implements IScreenWithFluidTank {
   private static final ResourceLocation BACKGROUND = TConstruct.getResource("textures/gui/melter.png");
-  private static final ElementScreen SCALA = new ElementScreen(BACKGROUND, 176, 0, 52, 52, 256, 256);
-  private static final ElementScreen FUEL_SLOT = new ElementScreen(BACKGROUND, 176, 52, 18, 36, 256, 256);
-  private static final ElementScreen FUEL_TANK = new ElementScreen(BACKGROUND, 194, 52, 14, 38, 256, 256);
+  private static final TextureElement SCALA = new TextureElement(BACKGROUND, 176, 0, 52, 52, 256, 256);
+  private static final TextureElement FUEL_SLOT = SCALA.move(176, 52, 18, 36);
+  private static final TextureElement FUEL_TANK = SCALA.move(194, 52, 14, 38);
 
   private final GuiMeltingModule melting;
   private final GuiFuelModule fuel;
@@ -41,7 +43,6 @@ public class MelterScreen extends AbstractContainerScreen<MelterContainerMenu> i
 
   @Override
   public void render(GuiGraphics graphics, int x, int y, float partialTicks) {
-    this.renderBackground(graphics);
     super.render(graphics, x, y, partialTicks);
     this.renderTooltip(graphics, x, y);
   }
@@ -120,6 +121,7 @@ public class MelterScreen extends AbstractContainerScreen<MelterContainerMenu> i
     return super.mouseClicked(mouseX, mouseY, button);
   }
 
+  @Nullable
   @Override
   public FluidLocation getFluidUnderMouse(int mouseX, int mouseY) {
     int checkX = mouseX - leftPos;

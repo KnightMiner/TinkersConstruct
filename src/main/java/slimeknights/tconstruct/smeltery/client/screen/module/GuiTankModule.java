@@ -183,6 +183,7 @@ public class GuiTankModule implements IScreenWithFluidTank, ClickableTankModule 
     }
   }
 
+  @Nullable
   @Override
   public FluidLocation getFluidUnderMouse(int mouseX, int mouseY) {
     if (isHovered(mouseX, mouseY) && isFluidHovered(horizontal ? mouseX : mouseY)) {
