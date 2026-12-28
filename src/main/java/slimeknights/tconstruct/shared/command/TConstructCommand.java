@@ -13,6 +13,7 @@ import slimeknights.mantle.command.argument.TagSourceArgument;
 import slimeknights.mantle.registration.deferred.ArgumentTypeDeferredRegister;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.materials.MaterialRegistry;
+import slimeknights.tconstruct.shared.command.argument.HarvestTierArgument;
 import slimeknights.tconstruct.shared.command.argument.MaterialArgument;
 import slimeknights.tconstruct.shared.command.argument.MaterialStatsArgument;
 import slimeknights.tconstruct.shared.command.argument.MaterialVariantArgument;
@@ -25,6 +26,7 @@ import slimeknights.tconstruct.shared.command.subcommand.DurabilityCommand;
 import slimeknights.tconstruct.shared.command.subcommand.GenerateHiddenFluidsCommand;
 import slimeknights.tconstruct.shared.command.subcommand.GenerateMeltingRecipesCommand;
 import slimeknights.tconstruct.shared.command.subcommand.GeneratePartTexturesCommand;
+import slimeknights.tconstruct.shared.command.subcommand.HarvestTiersCommand;
 import slimeknights.tconstruct.shared.command.subcommand.MaterialsCommand;
 import slimeknights.tconstruct.shared.command.subcommand.ModifierPriorityCommand;
 import slimeknights.tconstruct.shared.command.subcommand.ModifierUsageCommand;
@@ -48,6 +50,7 @@ public class TConstructCommand {
     ARGUMENT_TYPE.registerSingleton("material_variant", MaterialVariantArgument.class, MaterialVariantArgument::material);
     ARGUMENT_TYPE.registerSingleton("material_stat", MaterialStatsArgument.class, MaterialStatsArgument::stats);
     ARGUMENT_TYPE.registerSingleton("modifier_hook", ModifierHookArgument.class, ModifierHookArgument::modifierHook);
+    ARGUMENT_TYPE.registerSingleton("harvest_tier", HarvestTierArgument.class, HarvestTierArgument::tier);
 
     TagSourceArgument.registerCustom(ModifierTagSource.INSTANCE);
     TagSourceArgument.registerCustom(MaterialRegistry.getTagSource());
@@ -74,6 +77,7 @@ public class TConstructCommand {
     register(builder, "tool_stats", StatsCommand::register);
     register(builder, "slots", SlotsCommand::register);
     register(builder, "durability", DurabilityCommand::register);
+    register(builder, "harvest_tiers", HarvestTiersCommand::register);
     register(builder, "report", b -> {
       register(b, "modifier_usage", ModifierUsageCommand::register);
       register(b, "modifier_priority", ModifierPriorityCommand::register);

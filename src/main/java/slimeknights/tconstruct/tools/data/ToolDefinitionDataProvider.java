@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableMap;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.ItemAbilities;
 import slimeknights.mantle.data.predicate.block.BlockPredicate;
@@ -48,14 +47,15 @@ import slimeknights.tconstruct.library.tools.definition.module.material.PartStat
 import slimeknights.tconstruct.library.tools.definition.module.material.PartsModule;
 import slimeknights.tconstruct.library.tools.definition.module.material.RemappingMaterialsModule;
 import slimeknights.tconstruct.library.tools.definition.module.material.StatlessPartRepairModule;
+import slimeknights.tconstruct.library.tools.definition.module.mining.FixedTierModule;
 import slimeknights.tconstruct.library.tools.definition.module.mining.IsEffectiveModule;
-import slimeknights.tconstruct.library.tools.definition.module.mining.MaxTierModule;
 import slimeknights.tconstruct.library.tools.definition.module.mining.MiningSpeedModifierModule;
 import slimeknights.tconstruct.library.tools.definition.module.weapon.CircleWeaponAttack;
 import slimeknights.tconstruct.library.tools.definition.module.weapon.ParticleWeaponAttack;
 import slimeknights.tconstruct.library.tools.definition.module.weapon.SweepWeaponAttack;
 import slimeknights.tconstruct.library.tools.helper.ToolBuildHandler;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.tools.tier.HarvestTiers;
 import slimeknights.tconstruct.tools.ArmorDefinitions;
 import slimeknights.tconstruct.tools.TinkerItemAbilities;
 import slimeknights.tconstruct.tools.TinkerModifiers;
@@ -231,7 +231,7 @@ public class ToolDefinitionDataProvider extends AbstractToolDefinitionDataProvid
       // harvest
       .module(ItemAbilitiesModule.of(ItemAbilities.PICKAXE_DIG, ItemAbilities.SHOVEL_DIG))
       .module(IsEffectiveModule.tag(TinkerTags.Blocks.MINABLE_WITH_PICKADZE))
-      .module(new MaxTierModule(Tiers.GOLD))
+      .module(new FixedTierModule(HarvestTiers.single(TierIds.GOLD)))
       .module(BoxAOEIterator.builder(0, 0, 0).addHeight(1).build());
 
     define(ToolDefinitions.EXCAVATOR)
@@ -810,7 +810,7 @@ public class ToolDefinitionDataProvider extends AbstractToolDefinitionDataProvid
       // stats
       .module(new SetStatsModule(StatValues.builder()
         .set(ToolStats.MINING_SPEED, 6f)
-        .set(ToolStats.HARVEST_TIER, Tiers.STONE)
+        .set(ToolStats.HARVEST_TIER, HarvestTiers.single(TierIds.STONE))
         .set(ToolStats.KNOCKBACK_RESISTANCE, 0.1f)
         .set(ToolStats.BLOCK_AMOUNT, 10).build()))
       .module(ToolSlotsModule.builder()

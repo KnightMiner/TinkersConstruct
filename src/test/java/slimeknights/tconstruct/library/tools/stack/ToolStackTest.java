@@ -4,7 +4,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.Tiers;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import slimeknights.tconstruct.fixture.MaterialFixture;
@@ -20,13 +19,15 @@ import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
 import slimeknights.tconstruct.library.tools.item.ToolItemTest;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.tools.tier.HarvestTiers;
+import slimeknights.tconstruct.tools.data.TierIds;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ToolStackTest extends ToolItemTest {
   private final StatValues testStatValues = StatValues.builder()
     .set(ToolStats.DURABILITY, 100f)
-    .set(ToolStats.HARVEST_TIER, Tiers.NETHERITE)
+    .set(ToolStats.HARVEST_TIER, HarvestTiers.single(TierIds.NETHERITE))
     .set(ToolStats.ATTACK_DAMAGE, 2f)
     .set(ToolStats.MINING_SPEED, 3f)
     .set(ToolStats.ATTACK_SPEED, 5f)

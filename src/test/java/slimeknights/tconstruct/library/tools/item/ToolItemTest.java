@@ -12,8 +12,8 @@ import slimeknights.tconstruct.fixture.MaterialItemFixture;
 import slimeknights.tconstruct.fixture.ToolDefinitionFixture;
 import slimeknights.tconstruct.library.materials.MaterialRegistryExtension;
 import slimeknights.tconstruct.library.modifiers.ModifierFixture;
-import slimeknights.tconstruct.library.tools.helper.ToolBuildHandler;
 import slimeknights.tconstruct.library.tools.component.ToolMaterials;
+import slimeknights.tconstruct.library.tools.helper.ToolBuildHandler;
 import slimeknights.tconstruct.test.BaseMcTest;
 import slimeknights.tconstruct.test.TestHelper;
 
@@ -30,7 +30,6 @@ public abstract class ToolItemTest extends BaseMcTest {
       tool = new ModifiableItem(new Item.Properties().stacksTo(1), ToolDefinitionFixture.getStandardToolDefinition());
       Registry.register(BuiltInRegistries.ITEM, TestHelper.id("toolcore"), tool);
     }
-    setupTierSorting();
     // ModifierStatsBuilder.disableFilter();
   }
 

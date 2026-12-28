@@ -3,27 +3,26 @@ package slimeknights.tconstruct.tools.stats;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.Tiers;
+import slimeknights.mantle.data.loadable.field.LegacyField;
 import slimeknights.mantle.data.loadable.primitive.FloatLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.tconstruct.TConstruct;
-import slimeknights.tconstruct.library.json.TinkerLoadables;
 import slimeknights.tconstruct.library.materials.stats.IRepairableMaterialStats;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatType;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatsId;
 import slimeknights.tconstruct.library.tools.stat.ModifierStatsBuilder;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.tools.tier.HarvestTier;
 
 import java.util.List;
 
 /** Stats for melee/harvest head stats */
-public record HeadMaterialStats(int durability, float miningSpeed, Tier tier, float attack) implements IRepairableMaterialStats.ScaledTooltip {
+public record HeadMaterialStats(int durability, float miningSpeed, HarvestTier tier, float attack) implements IRepairableMaterialStats.ScaledTooltip {
   public static final MaterialStatsId ID = MaterialStatsId.create(TConstruct.MOD_ID, "head");
-  public static final MaterialStatType<HeadMaterialStats> TYPE = new MaterialStatType<>(ID, new HeadMaterialStats(1, 1f, Tiers.WOOD, 1f), RecordLoadable.create(
+  public static final MaterialStatType<HeadMaterialStats> TYPE = new MaterialStatType<>(ID, new HeadMaterialStats(1, 1f, HarvestTier.EMPTY, 1f), RecordLoadable.create(
     IRepairableMaterialStats.DURABILITY_FIELD,
     FloatLoadable.FROM_ZERO.defaultField("mining_speed", 1f, true, HeadMaterialStats::miningSpeed),
-    TinkerLoadables.TIER.defaultField("mining_tier", Tiers.WOOD, true, HeadMaterialStats::tier),
+    new LegacyField<>(HarvestTier.LOADABLE.defaultField("harvest_tier", HarvestTier.EMPTY, true, HeadMaterialStats::tier), "mining_tier"),
     FloatLoadable.FROM_ZERO.defaultField("melee_attack", 1f, true, HeadMaterialStats::attack),
     HeadMaterialStats::new));
 
@@ -56,7 +55,7 @@ public record HeadMaterialStats(int durability, float miningSpeed, Tier tier, fl
     ToolStats.DURABILITY.update(builder, durability * scale);
     ToolStats.ATTACK_DAMAGE.update(builder, attack * scale);
     ToolStats.MINING_SPEED.update(builder, miningSpeed * scale);
-    // no need to scale tier, we just take the max across everything
-    ToolStats.HARVEST_TIER.update(builder, tier);
+    // no need to scale tier, we just merge all tiers
+    ToolStats.HARVEST_TIER.add(builder, tier);
   }
 }

@@ -56,6 +56,7 @@ import slimeknights.tconstruct.library.json.predicate.tool.ItemAbilityPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.StatInRangePredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.StatInSetPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.ToolContextPredicate;
+import slimeknights.tconstruct.library.json.predicate.tool.ToolHarvestTierPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.ToolStackPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.ToolVariableRangePredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.VolatileFlagPredicate;
@@ -113,8 +114,8 @@ import slimeknights.tconstruct.library.tools.definition.module.material.PartsMod
 import slimeknights.tconstruct.library.tools.definition.module.material.RemappingMaterialsModule;
 import slimeknights.tconstruct.library.tools.definition.module.material.StatlessPartRepairModule;
 import slimeknights.tconstruct.library.tools.definition.module.material.ToolMaterialHook;
+import slimeknights.tconstruct.library.tools.definition.module.mining.FixedTierModule;
 import slimeknights.tconstruct.library.tools.definition.module.mining.IsEffectiveModule;
-import slimeknights.tconstruct.library.tools.definition.module.mining.MaxTierModule;
 import slimeknights.tconstruct.library.tools.definition.module.mining.MiningSpeedModifierModule;
 import slimeknights.tconstruct.library.tools.definition.module.mining.OneClickBreakModule;
 import slimeknights.tconstruct.library.tools.definition.module.weapon.CircleWeaponAttack;
@@ -132,8 +133,11 @@ import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableCrossbowItem;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.tools.tier.HarvestTierManager;
+import slimeknights.tconstruct.library.tools.tier.TagComparator;
 import slimeknights.tconstruct.library.utils.BlockSideHitListener;
 import slimeknights.tconstruct.plugin.ModIds;
+import slimeknights.tconstruct.tools.data.HarvestTierProvider;
 import slimeknights.tconstruct.tools.data.ModifierIds;
 import slimeknights.tconstruct.tools.data.StationSlotLayoutProvider;
 import slimeknights.tconstruct.tools.data.ToolDefinitionDataProvider;
@@ -172,6 +176,8 @@ public final class TinkerTools extends TinkerModule {
     SlotType.init();
     BlockSideHitListener.init();
     RandomMaterial.init();
+    HarvestTierManager.init();
+    TagComparator.init();
   }
 
   /*
@@ -338,7 +344,7 @@ public final class TinkerTools extends TinkerModule {
       // harvest
       ToolModule.LOADER.register(getResource("is_effective"), IsEffectiveModule.LOADER);
       ToolModule.LOADER.register(getResource("mining_speed_modifier"), MiningSpeedModifierModule.LOADER);
-      ToolModule.LOADER.register(getResource("max_tier"), MaxTierModule.LOADER);
+      ToolModule.LOADER.register(getResource("fixed_tier"), FixedTierModule.LOADER);
       ToolModule.LOADER.register(getResource("one_click_break"), OneClickBreakModule.LOADER);
       // material
       ToolModule.LOADER.register(getResource("material_stats"), MaterialStatsModule.LOADER);
@@ -384,6 +390,7 @@ public final class TinkerTools extends TinkerModule {
       ToolStackPredicate.LOADER.register(getResource("not_broken"), ToolStackPredicate.NOT_BROKEN.getLoader());
       ToolStackPredicate.LOADER.register(getResource("stat_in_range"), StatInRangePredicate.LOADER);
       ToolStackPredicate.LOADER.register(getResource("stat_in_set"), StatInSetPredicate.LOADER);
+      ToolStackPredicate.LOADER.register(getResource("contains_tier"), ToolHarvestTierPredicate.LOADER);
       ToolStackPredicate.LOADER.register(getResource("volatile_flag"), VolatileFlagPredicate.LOADER);
       ToolStackPredicate.LOADER.register(getResource("variable_range"), ToolVariableRangePredicate.LOADER);
       ToolStackPredicate.LOADER.register(getResource("item_ability"), ItemAbilityPredicate.LOADER);
@@ -406,6 +413,7 @@ public final class TinkerTools extends TinkerModule {
     generator.addProvider(server, new ToolDefinitionDataProvider(packOutput));
     generator.addProvider(server, new StationSlotLayoutProvider(packOutput));
     generator.addProvider(server, new MaterialTagProvider(packOutput, existingFileHelper));
+    generator.addProvider(server, new HarvestTierProvider(packOutput));
   }
 
   /** Adds all relevant items to the creative tab */

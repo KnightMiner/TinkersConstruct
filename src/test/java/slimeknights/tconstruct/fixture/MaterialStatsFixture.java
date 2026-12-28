@@ -1,11 +1,12 @@
 package slimeknights.tconstruct.fixture;
 
 import com.google.common.collect.ImmutableList;
-import net.minecraft.world.item.Tiers;
 import slimeknights.tconstruct.library.materials.stats.ComplexTestStats;
 import slimeknights.tconstruct.library.materials.stats.IMaterialStats;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatType;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatsId;
+import slimeknights.tconstruct.library.tools.tier.HarvestTier;
+import slimeknights.tconstruct.tools.data.TierIds;
 import slimeknights.tconstruct.tools.stats.HandleMaterialStats;
 import slimeknights.tconstruct.tools.stats.HeadMaterialStats;
 import slimeknights.tconstruct.tools.stats.StatlessMaterialStats;
@@ -24,7 +25,7 @@ public final class MaterialStatsFixture {
   public static final ComplexTestStats MATERIAL_STATS = new ComplexTestStats(COMPLEX_TYPE, 1, 2, "3");
   public static final ComplexTestStats MATERIAL_STATS_2 = new ComplexTestStats(ComplexTestStats.makeType(STATS_TYPE_2), 4, 5, "6");
 
-  public static final HeadMaterialStats MATERIAL_STATS_HEAD = new HeadMaterialStats(100, 1f, Tiers.GOLD, 1f);
+  public static final HeadMaterialStats MATERIAL_STATS_HEAD = new HeadMaterialStats(100, 1f, HarvestTier.create(TierIds.GOLD), 1f);
   public static final HandleMaterialStats MATERIAL_STATS_HANDLE = new HandleMaterialStats(0.5f, 0f, 0f, 0f);
   public static final StatlessMaterialStats MATERIAL_STATS_EXTRA = StatlessMaterialStats.BINDING;
 

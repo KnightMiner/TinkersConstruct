@@ -23,9 +23,9 @@ import slimeknights.tconstruct.library.tools.definition.module.material.Material
 import slimeknights.tconstruct.library.tools.definition.module.material.MissingMaterialsToolHook;
 import slimeknights.tconstruct.library.tools.definition.module.material.ToolMaterialHook;
 import slimeknights.tconstruct.library.tools.definition.module.material.ToolPartsHook;
+import slimeknights.tconstruct.library.tools.definition.module.mining.HarvestTierToolHook;
 import slimeknights.tconstruct.library.tools.definition.module.mining.IsEffectiveToolHook;
 import slimeknights.tconstruct.library.tools.definition.module.mining.MiningSpeedToolHook;
-import slimeknights.tconstruct.library.tools.definition.module.mining.MiningTierToolHook;
 import slimeknights.tconstruct.library.tools.definition.module.weapon.MeleeHitToolHook;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
@@ -113,7 +113,7 @@ public class ToolHooks {
   /** Hook for checking if a tool is effective against the given block */
   public static final ModuleHook<IsEffectiveToolHook> IS_EFFECTIVE = register("is_effective", IsEffectiveToolHook.class, (tool, state) -> false);
   /** Hook for modifying the tier from the stat */
-  public static final ModuleHook<MiningTierToolHook> MINING_TIER = register("mining_tier", MiningTierToolHook.class, MiningTierToolHook.ComposeMerger::new, (tool, tier) -> tier);
+  public static final ModuleHook<HarvestTierToolHook> HARVEST_TIER = register("harvest_tier", HarvestTierToolHook.class, HarvestTierToolHook.ComposeMerger::new, (tool, tier) -> tier);
   /** Hook for modifying the mining speed from the stat/effectiveness */
   public static final ModuleHook<MiningSpeedToolHook> MINING_SPEED = register("mining_speed_modifier", MiningSpeedToolHook.class, MiningSpeedToolHook.ComposeMerger::new, (tool, state, speed) -> speed);
   /** Logic for finding AOE blocks */

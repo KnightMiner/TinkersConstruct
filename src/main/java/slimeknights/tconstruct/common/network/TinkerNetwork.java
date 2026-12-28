@@ -11,6 +11,7 @@ import slimeknights.tconstruct.library.modifiers.UpdateModifiersPacket;
 import slimeknights.tconstruct.library.modifiers.fluid.UpdateFluidEffectsPacket;
 import slimeknights.tconstruct.library.tools.definition.UpdateToolDefinitionDataPacket;
 import slimeknights.tconstruct.library.tools.layout.UpdateTinkerSlotLayoutsPacket;
+import slimeknights.tconstruct.library.tools.tier.UpdateHarvestTiersPacket;
 import slimeknights.tconstruct.shared.network.GeneratePartTexturesPacket;
 import slimeknights.tconstruct.smeltery.network.ChannelFlowPacket;
 import slimeknights.tconstruct.smeltery.network.FaucetActivationPacket;
@@ -70,6 +71,7 @@ public class TinkerNetwork {
     registrar.playToClient(UpdateMaterialStatsPacket.TYPE, UpdateMaterialStatsPacket.CODEC, ISimplePacket.handle());
     registrar.playToClient(UpdateMaterialTraitsPacket.TYPE, UpdateMaterialTraitsPacket.CODEC, ISimplePacket.handle());
     registrar.playToClient(UpdateToolDefinitionDataPacket.TYPE, UpdateToolDefinitionDataPacket.CODEC, ISimplePacket.handle());
+    registrar.playToClient(UpdateHarvestTiersPacket.TYPE, UpdateHarvestTiersPacket.CODEC, ISimplePacket.handle());
     registrar.playToClient(ToolContainerFluidUpdatePacket.TYPE, ToolContainerFluidUpdatePacket.CODEC, ISimplePacket.handle());
 
     // modifiers

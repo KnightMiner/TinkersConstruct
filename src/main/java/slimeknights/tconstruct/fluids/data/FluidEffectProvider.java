@@ -16,7 +16,6 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
@@ -82,6 +81,7 @@ import slimeknights.tconstruct.library.recipe.FluidValues;
 import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.shared.TinkerCommons;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
+import slimeknights.tconstruct.tools.data.TierIds;
 import slimeknights.tconstruct.tools.modifiers.skull.StrongBonesModifier;
 import slimeknights.tconstruct.world.block.DirtType;
 
@@ -207,11 +207,11 @@ public class FluidEffectProvider extends AbstractFluidEffectProvider {
 
     // gems - direct damage and mining //
     RegistryLookup<Enchantment> enchantments = registries.lookupOrThrow(Registries.ENCHANTMENT);
-    addGem(TinkerFluids.moltenAmethyst).addBlockEffect(new HarvestTierPredicate(Tiers.STONE),     new BreakBlockFluidEffect(3));
-    addGem(TinkerFluids.moltenQuartz  ).addBlockEffect(new HarvestTierPredicate(Tiers.IRON),      new BreakBlockFluidEffect(5));
-    addGem(TinkerFluids.moltenEmerald ).addBlockEffect(new HarvestTierPredicate(Tiers.IRON),      new BreakBlockFluidEffect(10, enchantments.getOrThrow(Enchantments.SILK_TOUCH), 1));
-    addGem(TinkerFluids.moltenDiamond ).addBlockEffect(new HarvestTierPredicate(Tiers.DIAMOND),   new BreakBlockFluidEffect(10, enchantments.getOrThrow(Enchantments.FORTUNE), 3));
-    addMetal(TinkerFluids.moltenDebris).addBlockEffect(new HarvestTierPredicate(Tiers.NETHERITE), new BreakBlockFluidEffect(50));
+    addGem(TinkerFluids.moltenAmethyst).addBlockEffect(new HarvestTierPredicate(TierIds.STONE),     new BreakBlockFluidEffect(3));
+    addGem(TinkerFluids.moltenQuartz  ).addBlockEffect(new HarvestTierPredicate(TierIds.IRON),      new BreakBlockFluidEffect(5));
+    addGem(TinkerFluids.moltenEmerald ).addBlockEffect(new HarvestTierPredicate(TierIds.IRON),      new BreakBlockFluidEffect(10, enchantments.getOrThrow(Enchantments.SILK_TOUCH), 1));
+    addGem(TinkerFluids.moltenDiamond ).addBlockEffect(new HarvestTierPredicate(TierIds.DIAMOND),   new BreakBlockFluidEffect(10, enchantments.getOrThrow(Enchantments.FORTUNE), 3));
+    addMetal(TinkerFluids.moltenDebris).addBlockEffect(new HarvestTierPredicate(TierIds.NETHERITE), new BreakBlockFluidEffect(50));
 
     // foods - setup to give equivalent saturation on a full bowl/bottle to their food counterparts, though hunger may be slightly different
     addFluid(MantleFluids.honey.getTag(), FluidValues.SIP)

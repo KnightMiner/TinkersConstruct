@@ -14,6 +14,7 @@ import slimeknights.tconstruct.library.tools.component.StatMultipliers;
 import slimeknights.tconstruct.library.tools.component.StatValues;
 import slimeknights.tconstruct.library.tools.stat.impl.IntegerToolStat;
 import slimeknights.tconstruct.library.tools.stat.impl.PercentToolStat;
+import slimeknights.tconstruct.library.tools.tier.HarvestTierStat;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
@@ -122,7 +123,7 @@ public class ToolStats {
   /** How fast the tool breaks blocks */
   public static final FloatToolStat MINING_SPEED = register(new FloatToolStat(resourceId("mining_speed"), 0xFF78A0CD, 1, 0.1f, 2048f, TinkerTags.Items.HARVEST));
   /** Mining level for breaking blocks */
-  public static final ToolTierStat HARVEST_TIER = register(new ToolTierStat(resourceId("harvest_tier")));
+  public static final HarvestTierStat HARVEST_TIER = register(new HarvestTierStat(resourceId("harvest_tier")));
 
   // armor
   /** Main armor value */

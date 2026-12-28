@@ -31,7 +31,6 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -61,8 +60,8 @@ import slimeknights.tconstruct.library.json.predicate.tool.HasMaterialPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.HasModifierPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.ItemAbilityPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.StatInRangePredicate;
-import slimeknights.tconstruct.library.json.predicate.tool.StatInSetPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.ToolContextPredicate;
+import slimeknights.tconstruct.library.json.predicate.tool.ToolHarvestTierPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.ToolStackPredicate;
 import slimeknights.tconstruct.library.json.predicate.tool.VolatileFlagPredicate;
 import slimeknights.tconstruct.library.materials.MaterialId;
@@ -73,6 +72,7 @@ import slimeknights.tconstruct.library.tools.component.VolatileFlags;
 import slimeknights.tconstruct.library.tools.stack.ToolContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.tools.tier.HarvestTier;
 import slimeknights.tconstruct.shared.TinkerCommons;
 import slimeknights.tconstruct.shared.TinkerMaterials;
 import slimeknights.tconstruct.shared.block.SlimeType;
@@ -85,6 +85,7 @@ import slimeknights.tconstruct.tools.TinkerModifiers;
 import slimeknights.tconstruct.tools.TinkerToolParts;
 import slimeknights.tconstruct.tools.TinkerTools;
 import slimeknights.tconstruct.tools.data.ModifierIds;
+import slimeknights.tconstruct.tools.data.TierIds;
 import slimeknights.tconstruct.tools.data.material.MaterialIds;
 import slimeknights.tconstruct.world.TinkerStructures;
 import slimeknights.tconstruct.world.TinkerWorld;
@@ -136,7 +137,7 @@ public class AdvancementsProvider extends GenericRegistryDataProvider {
     AdvancementHolder harvestLevel = builder(Items.NETHERITE_INGOT, resource("tools/netherite_tier"), tinkerTool, AdvancementType.GOAL, builder ->
       builder.addCriterion("harvest_level", hasToolStack(ToolStackPredicate.and(
         ToolStackPredicate.tag(TinkerTags.Items.HARVEST),
-        new StatInSetPredicate<>(ToolStats.HARVEST_TIER, Tiers.NETHERITE)
+        new ToolHarvestTierPredicate(HarvestTier.create(TierIds.NETHERITE))
       ))));
     builder(Items.TARGET, resource("tools/perfect_aim"), tinkerTool, AdvancementType.GOAL, builder ->
       builder.addCriterion("accuracy", hasToolStack(ToolStackPredicate.and(
@@ -483,13 +484,13 @@ public class AdvancementsProvider extends GenericRegistryDataProvider {
     grantAdvancement(resource("internal/stone_pickaxe"), AdvancementIds.STONE_PICK, builder -> builder.addCriterion("stone_pick", hasToolStack(
       ToolStackPredicate.tag(TinkerTags.Items.HARVEST),
       new ItemAbilityPredicate(ItemAbilities.PICKAXE_DIG),
-      new StatInSetPredicate<>(ToolStats.HARVEST_TIER, Tiers.STONE)
+      new ToolHarvestTierPredicate(HarvestTier.create(TierIds.STONE))
     )));
     // pickaxes that mine iron tier grant iron tools advancement
     grantAdvancement(resource("internal/iron_pickaxe"), AdvancementIds.IRON_PICK, builder -> builder.addCriterion("iron_pick", hasToolStack(
       ToolStackPredicate.tag(TinkerTags.Items.HARVEST),
       new ItemAbilityPredicate(ItemAbilities.PICKAXE_DIG),
-      new StatInSetPredicate<>(ToolStats.HARVEST_TIER, Tiers.IRON)
+      new ToolHarvestTierPredicate(HarvestTier.create(TierIds.IRON))
     )));
     // anything with tilling and netherite grants netherite hoe
     grantAdvancement(resource("internal/netherite_hoe"), AdvancementIds.NETHERITE_HOE, builder -> builder.addCriterion("iron_pick", hasToolStack(

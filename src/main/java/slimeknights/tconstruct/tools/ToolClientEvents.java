@@ -71,7 +71,7 @@ import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.modifiers.ModifierManager;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
-import slimeknights.tconstruct.library.utils.HarvestTiers;
+import slimeknights.tconstruct.library.tools.tier.HarvestTierManager;
 import slimeknights.tconstruct.shared.effect.AntigravityEffect;
 import slimeknights.tconstruct.tools.client.CrystalshotRenderer;
 import slimeknights.tconstruct.tools.client.ShieldBannerModifierSpriteSource;
@@ -118,7 +118,7 @@ public class ToolClientEvents extends ClientEventBase {
     MaterialTooltipCache.init(manager);
     manager.registerReloadListener(MODIFIER_RELOAD_LISTENER);
     manager.registerReloadListener(SlimeskullArmorModel.RELOAD_LISTENER);
-    manager.registerReloadListener(HarvestTiers.RELOAD_LISTENER);
+    manager.registerReloadListener(HarvestTierManager.RESOURCE_RELOAD_LISTENER);
     ArmorModelManager.init(manager);
     manager.registerReloadListener(TrimArmorTextureSupplier.CACHE_INVALIDATOR);
     manager.registerReloadListener(BannerModifierModel.BANNER_TEXTURES);

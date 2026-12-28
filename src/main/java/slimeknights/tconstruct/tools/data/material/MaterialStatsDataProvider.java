@@ -3,6 +3,8 @@ package slimeknights.tconstruct.tools.data.material;
 import net.minecraft.data.PackOutput;
 import slimeknights.tconstruct.library.data.material.AbstractMaterialDataProvider;
 import slimeknights.tconstruct.library.data.material.AbstractMaterialStatsDataProvider;
+import slimeknights.tconstruct.library.tools.tier.HarvestTier;
+import slimeknights.tconstruct.tools.data.TierIds;
 import slimeknights.tconstruct.tools.stats.GripMaterialStats;
 import slimeknights.tconstruct.tools.stats.HandleMaterialStats;
 import slimeknights.tconstruct.tools.stats.HeadMaterialStats;
@@ -11,13 +13,6 @@ import slimeknights.tconstruct.tools.stats.PlatingMaterialStats;
 import slimeknights.tconstruct.tools.stats.RepairStats;
 import slimeknights.tconstruct.tools.stats.SlimeStats;
 import slimeknights.tconstruct.tools.stats.StatlessMaterialStats;
-
-import static net.minecraft.world.item.Tiers.DIAMOND;
-import static net.minecraft.world.item.Tiers.GOLD;
-import static net.minecraft.world.item.Tiers.IRON;
-import static net.minecraft.world.item.Tiers.NETHERITE;
-import static net.minecraft.world.item.Tiers.STONE;
-import static net.minecraft.world.item.Tiers.WOOD;
 
 public class MaterialStatsDataProvider extends AbstractMaterialStatsDataProvider {
   public MaterialStatsDataProvider(PackOutput packOutput, AbstractMaterialDataProvider materials) {
@@ -39,6 +34,14 @@ public class MaterialStatsDataProvider extends AbstractMaterialStatsDataProvider
   }
 
   private void addMeleeHarvest() {
+    // prepare objects for tiers
+    HarvestTier WOOD = HarvestTier.create(TierIds.WOOD);
+    HarvestTier GOLD = HarvestTier.create(TierIds.GOLD);
+    HarvestTier STONE = HarvestTier.create(TierIds.STONE);
+    HarvestTier IRON = HarvestTier.create(TierIds.IRON);
+    HarvestTier DIAMOND = HarvestTier.create(TierIds.DIAMOND);
+    HarvestTier NETHERITE = HarvestTier.create(TierIds.NETHERITE);
+
     // head order is durability, mining speed, mining level, damage
 
     // tier 1

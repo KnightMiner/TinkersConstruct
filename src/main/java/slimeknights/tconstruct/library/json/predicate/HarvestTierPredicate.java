@@ -1,24 +1,26 @@
 package slimeknights.tconstruct.library.json.predicate;
 
-import net.minecraft.world.item.Tier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.TierSortingRegistry;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
-import slimeknights.mantle.data.predicate.IJsonPredicate;
 import slimeknights.mantle.data.predicate.block.BlockPredicate;
-import slimeknights.tconstruct.library.json.TinkerLoadables;
+import slimeknights.tconstruct.library.tools.tier.HarvestTier;
 
-/** Block predicate matching anything minable by the given tier */
-public record HarvestTierPredicate(Tier tier) implements BlockPredicate {
-  public static final RecordLoadable<HarvestTierPredicate> LOADER = RecordLoadable.create(TinkerLoadables.TIER.requiredField("tier", HarvestTierPredicate::tier), HarvestTierPredicate::new);
+/** Block predicate matching anything mineable by the given tier */
+public record HarvestTierPredicate(HarvestTier tier) implements BlockPredicate {
+  public static final RecordLoadable<HarvestTierPredicate> LOADER = RecordLoadable.create(HarvestTier.LOADABLE.requiredField("tier", HarvestTierPredicate::tier), HarvestTierPredicate::new);
 
-  @Override
-  public boolean matches(BlockState state) {
-    return TierSortingRegistry.isCorrectTierForDrops(tier, state);
+  public HarvestTierPredicate(ResourceLocation id) {
+    this(HarvestTier.create(id));
   }
 
   @Override
-  public RecordLoadable<? extends IJsonPredicate<BlockState>> getLoader() {
+  public boolean matches(BlockState state) {
+    return tier.isCorrect(state);
+  }
+
+  @Override
+  public RecordLoadable<HarvestTierPredicate> getLoader() {
     return LOADER;
   }
 }

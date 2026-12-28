@@ -1,27 +1,15 @@
 package slimeknights.tconstruct.library.tools.stat;
 
-import net.minecraft.world.item.Tiers;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import slimeknights.tconstruct.library.tools.component.StatValues;
+import slimeknights.tconstruct.library.tools.tier.HarvestTier;
+import slimeknights.tconstruct.library.tools.tier.HarvestTiers;
 import slimeknights.tconstruct.test.BaseMcTest;
+import slimeknights.tconstruct.tools.data.TierIds;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ToolStatsModifierBuilderTest extends BaseMcTest {
-  private final StatValues testStatValues = StatValues.builder()
-    .set(ToolStats.DURABILITY, 100f)
-    .set(ToolStats.HARVEST_TIER, Tiers.STONE)
-    .set(ToolStats.ATTACK_DAMAGE, 2f)
-    .set(ToolStats.MINING_SPEED, 3f)
-    .set(ToolStats.ATTACK_SPEED, 5f)
-    .build();
-
-  @BeforeAll
-  static void setup() {
-    setupTierSorting();
-  }
-
   @Test
   void empty() {
     ModifierStatsBuilder builder = ModifierStatsBuilder.builder();
@@ -42,24 +30,25 @@ class ToolStatsModifierBuilderTest extends BaseMcTest {
   @Test
   void tierToolStat_set() {
     ModifierStatsBuilder builder = ModifierStatsBuilder.builder();
-    ToolStats.HARVEST_TIER.update(builder, Tiers.DIAMOND);
+    ToolStats.HARVEST_TIER.update(builder, HarvestTiers.single(TierIds.DIAMOND));
     StatValues nbt = builder.build();
-    assertThat(nbt.get(ToolStats.HARVEST_TIER)).isEqualTo(Tiers.DIAMOND);
+    assertThat(nbt.get(ToolStats.HARVEST_TIER)).isEqualTo(HarvestTiers.single(TierIds.DIAMOND));
   }
 
   @Test
   void tierToolStat_largest() {
     ModifierStatsBuilder builder = ModifierStatsBuilder.builder();
-    ToolStats.HARVEST_TIER.update(builder, Tiers.IRON);
-    ToolStats.HARVEST_TIER.update(builder, Tiers.DIAMOND);
+    ToolStats.HARVEST_TIER.add(builder, HarvestTier.create(TierIds.IRON));
+    ToolStats.HARVEST_TIER.add(builder, HarvestTier.create(TierIds.DIAMOND));
     StatValues nbt = builder.build();
-    assertThat(nbt.get(ToolStats.HARVEST_TIER)).isEqualTo(Tiers.DIAMOND);
+    // TODO: without tags, this is just going to use first so this test is way less useful
+    assertThat(nbt.get(ToolStats.HARVEST_TIER)).isEqualTo(HarvestTiers.single(TierIds.DIAMOND));
 
     builder = ModifierStatsBuilder.builder();
-    ToolStats.HARVEST_TIER.update(builder, Tiers.NETHERITE);
-    ToolStats.HARVEST_TIER.update(builder, Tiers.DIAMOND);
+    ToolStats.HARVEST_TIER.add(builder, HarvestTier.create(TierIds.NETHERITE));
+    ToolStats.HARVEST_TIER.add(builder, HarvestTier.create(TierIds.DIAMOND));
     nbt = builder.build();
-    assertThat(nbt.get(ToolStats.HARVEST_TIER)).isEqualTo(Tiers.NETHERITE);
+    assertThat(nbt.get(ToolStats.HARVEST_TIER)).isEqualTo(HarvestTiers.single(TierIds.NETHERITE));
   }
 
 

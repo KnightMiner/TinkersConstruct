@@ -19,7 +19,6 @@ import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Instrument;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -87,21 +86,6 @@ public class TinkerLoadables {
   public static final StringLoadable<IToolPart> TOOL_PART_ITEM = instance(Loadables.ITEM, IToolPart.class, "Expected item to be instance of IToolPart");
   public static final StringLoadable<SimpleParticleType> SIMPLE_PARTICLE = instance(Loadables.PARTICLE_TYPE, SimpleParticleType.class, "Expected particle type to be instance of SimpleParticleType");
   public static final StringLoadable<BlockItem> BLOCK_ITEM = instance(Loadables.ITEM, BlockItem.class, "Expected item to be instance of BlockItem");
-
-  /** Tier loadable from the forge tier sorting registry */
-  public static final StringLoadable<Tier> TIER = Loadables.RESOURCE_LOCATION.mapChecked((id, error) -> {
-    Tier tier = TierSortingRegistry.byName(id);
-    if (tier != null) {
-      return tier;
-    }
-    throw error.create("Unknown harvest tier " + id);
-  }, (tier, error) -> {
-    ResourceLocation id = TierSortingRegistry.getName(tier);
-    if (id != null) {
-      return id;
-    }
-    throw error.create("Attempt to serialize unregistered tier " + tier);
-  });
 
   /** Effect cures for potions */
   public static final StringLoadable<EffectCure> EFFECT_CURE = StringLoadable.DEFAULT.map(EffectCure::get, EffectCure::name);

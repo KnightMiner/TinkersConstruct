@@ -24,7 +24,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -182,6 +181,7 @@ import slimeknights.tconstruct.library.tools.definition.module.ToolHooks;
 import slimeknights.tconstruct.library.tools.stack.ToolContext;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.ToolStats;
+import slimeknights.tconstruct.library.tools.tier.HarvestTiers;
 import slimeknights.tconstruct.plugin.ModIds;
 import slimeknights.tconstruct.shared.TinkerCommons;
 import slimeknights.tconstruct.shared.block.SlimeType;
@@ -329,7 +329,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       // melee harvest
       .addModule(StatBoostModule.multiplyConditional(ToolStats.ATTACK_DAMAGE).flat(0.25f))
       .addModule(StatBoostModule.multiplyConditional(ToolStats.MINING_SPEED).flat(0.25f))
-      .addModule(SetStatModule.set(ToolStats.HARVEST_TIER).value(Tiers.IRON))
+      .addModule(SetStatModule.set(ToolStats.HARVEST_TIER).value(HarvestTiers.single(TierIds.IRON)))
       // ranged
       .addModule(StatBoostModule.add(ToolStats.ACCURACY).flat(0.1f));
     // diamond
@@ -343,7 +343,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       // melee harvest
       .addModule(StatBoostModule.add(ToolStats.ATTACK_DAMAGE).flat(0.5f))
       .addModule(StatBoostModule.add(ToolStats.MINING_SPEED).flat(2))
-      .addModule(SetStatModule.set(ToolStats.HARVEST_TIER).value(Tiers.DIAMOND))
+      .addModule(SetStatModule.set(ToolStats.HARVEST_TIER).value(HarvestTiers.single(TierIds.DIAMOND)))
       // ranged
       .addModule(StatBoostModule.add(ToolStats.PROJECTILE_DAMAGE).flat(0.5f))
       // achievement
@@ -360,7 +360,7 @@ public class ModifierProvider extends AbstractModifierProvider implements ICondi
       // melee harvest
       .addModule(StatBoostModule.multiplyBase(ToolStats.ATTACK_DAMAGE).flat(0.2f))
       .addModule(StatBoostModule.multiplyBase(ToolStats.MINING_SPEED).flat(0.25f))
-      .addModule(SetStatModule.set(ToolStats.HARVEST_TIER).value(Tiers.NETHERITE))
+      .addModule(SetStatModule.set(ToolStats.HARVEST_TIER).value(HarvestTiers.single(TierIds.NETHERITE)))
       // ranged
       .addModule(StatBoostModule.multiplyBase(ToolStats.VELOCITY).flat(0.1f))
       // achievement

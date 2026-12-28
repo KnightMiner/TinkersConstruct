@@ -17,7 +17,7 @@ import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.util.ModifierTooltip;
 import slimeknights.tconstruct.library.tools.SlotType;
-import slimeknights.tconstruct.library.tools.definition.module.mining.MiningTierToolHook;
+import slimeknights.tconstruct.library.tools.definition.module.mining.HarvestTierToolHook;
 import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stat.INumericToolStat;
 import slimeknights.tconstruct.library.tools.stat.IToolStat;
@@ -86,7 +86,7 @@ public class TooltipBuilder {
    * @return the tooltip builder
    */
   public TooltipBuilder addTier() {
-    this.tooltips.add(ToolStats.HARVEST_TIER.formatValue(MiningTierToolHook.getTier(tool)));
+    this.tooltips.add(ToolStats.HARVEST_TIER.formatValue(HarvestTierToolHook.getTier(tool)));
     return this;
   }
 

@@ -3727,7 +3727,7 @@
   "stat.tconstruct.head": "Head",
   "tool_stat.tconstruct.mining_speed": "Mining Speed: ",
   "tool_stat.tconstruct.mining_speed.description": "How fast a tool with a tool head of this material can mine blocks.\nMay be influenced by other toolparts.",
-  "tool_stat.tconstruct.harvest_tier": "Mining Tier: ",
+  "tool_stat.tconstruct.harvest_tier": "Harvest Tier: ",
   "tool_stat.tconstruct.harvest_tier.description": "What range of blocks a tool with a tool head of this material can mine.",
   "tool_stat.tconstruct.attack_damage": "Melee Damage: ",
   "tool_stat.tconstruct.attack_damage.description": "Base value for melee attack damage calculations.\nThe end result depends on the tool itself and the other components used.",
@@ -3821,6 +3821,8 @@
 
   "stat.tconstruct.repair_kit": "Repair Kit",
 
+  "stat.tconstruct.harvest_tier.separator": "/",
+  "stat.tconstruct.harvest_tier.tconstruct.empty": "Nothing",
   "stat.tconstruct.harvest_tier.minecraft.wood": "Wood",
   "stat.tconstruct.harvest_tier.minecraft.gold": "Gold",
   "stat.tconstruct.harvest_tier.minecraft.stone": "Stone",
@@ -4129,6 +4131,14 @@
   "command.tconstruct.materials.success.traits.stat": "%s traits for %s:",
   "command.tconstruct.materials.failure.no_traits": "No traits",
 
+  "command.tconstruct.harvest_tiers.list.success": "All Harvest Tiers:",
+  "command.tconstruct.harvest_tiers.list.incorrect_tag": "Incorrect Block Tag: '%s'",
+  "command.tconstruct.harvest_tiers.compare.success": "Harvest Tiers compared to argument %s:",
+  "command.tconstruct.harvest_tiers.compare.equal": "Equal: harvest same blocks",
+  "command.tconstruct.harvest_tiers.compare.subset": "Subset: argument harvests fewer blocks",
+  "command.tconstruct.harvest_tiers.compare.superset": "Superset: argument harvests more blocks",
+  "command.tconstruct.harvest_tiers.compare.disjoint": "Disjoint: both tiers have unique blocks",
+
   "command.tconstruct.slots.success.add.single": "Applied %s %s slots to %s's item",
   "command.tconstruct.slots.success.add.multiple": "Applied %s %s slots to %s entities",
   "command.tconstruct.slots.success.set.single": "Set %s slots to %s on %s's item",
@@ -4270,7 +4280,7 @@
   "advancements.tconstruct.tools.tool_smith.title": "Tool Smith",
   "advancements.tconstruct.tools.tool_smith.description": "Create one of every default small tool",
   "advancements.tconstruct.tools.netherite_tier.title": "Netherite Tier",
-  "advancements.tconstruct.tools.netherite_tier.description": "Create a tool with the netherite mining tier",
+  "advancements.tconstruct.tools.netherite_tier.description": "Create a tool with the netherite harvest tier",
   "advancements.tconstruct.tools.perfect_aim.title": "Perfect Aim",
   "advancements.tconstruct.tools.perfect_aim.description": "Create a bow with 1.0 accuracy",
   "advancements.tconstruct.tools.one_shot.title": "One Shot",
