@@ -18,7 +18,6 @@ import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
@@ -47,7 +46,6 @@ public class TinkerTags {
     Items.init();
     Fluids.init();
     EntityTypes.init();
-    TileEntityTypes.init();
     Biomes.init();
     Modifiers.init();
     Materials.init();
@@ -151,9 +149,10 @@ public class TinkerTags {
 
     /** Blocks that render a transparent overlay when you are inside */
     public static final TagKey<Block> TRANSPARENT_OVERLAY = local("transparent_overlay");
-
     /** Things the platform connects to */
     public static final TagKey<Block> PLATFORM_CONNECTIONS = local("platform_connections");
+    /** Block in this tag can be used as a side inventory for the crafting station and alike */
+    public static final TagKey<Block> SIDE_INVENTORIES = local("side_inventories");
 
     // Slime spawn
     /** Blocks skyslimes can spawn on in the overworld */
@@ -703,18 +702,6 @@ public class TinkerTags {
 
     private static TagKey<EntityType<?>> common(String name) {
       return TagKey.create(Registries.ENTITY_TYPE, commonResource(name));
-    }
-  }
-
-  public static class TileEntityTypes {
-    private static void init() {}
-
-    /** Block entities in this tag can be used as a side inventory for the crafting station and alike */
-    public static final TagKey<BlockEntityType<?>> SIDE_INVENTORIES = local("side_inventories");
-
-    @SuppressWarnings("SameParameterValue")  // may want more tags later
-    private static TagKey<BlockEntityType<?>> local(String name) {
-      return TagKey.create(Registries.BLOCK_ENTITY_TYPE, getResource(name));
     }
   }
 

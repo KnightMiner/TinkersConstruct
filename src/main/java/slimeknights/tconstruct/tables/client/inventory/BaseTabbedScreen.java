@@ -3,11 +3,13 @@ package slimeknights.tconstruct.tables.client.inventory;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import slimeknights.mantle.client.screen.MultiModuleScreen;
 import slimeknights.mantle.client.screen.element.ScreenElement;
@@ -18,7 +20,7 @@ import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 import slimeknights.tconstruct.tables.client.inventory.module.SideInventoryScreen;
 import slimeknights.tconstruct.tables.client.inventory.widget.TinkerTabsWidget;
 import slimeknights.tconstruct.tables.menu.TabbedContainerMenu;
-import slimeknights.tconstruct.tables.menu.module.SideInventoryContainer;
+import slimeknights.tconstruct.tables.menu.module.SideInventoryMenu;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -81,16 +83,24 @@ public class BaseTabbedScreen<TILE extends BlockEntity, CONTAINER extends Tabbed
 
   /** Adds the chest screen, returning true if it was added */
   protected boolean addChestSideInventory(Inventory inventory) {
-    SideInventoryContainer<?> sideInventoryContainer = getMenu().getFirstModule(SideInventoryContainer.class);
-    if (sideInventoryContainer != null) {
-      // no title if missing one
-      Component sideInventoryName = Component.empty();
-      BlockEntity te = sideInventoryContainer.getBlockEntity();
-      if (te instanceof MenuProvider menuProvider) {
-        sideInventoryName = menuProvider.getDisplayName();
+    SideInventoryMenu sideInventoryMenu = getMenu().getFirstModule(SideInventoryMenu.class);
+    if (sideInventoryMenu != null) {
+      // determine title from the position
+      Level level = inventory.player.level();
+      BlockPos pos = sideInventoryMenu.getPos();
+      Component title;
+      if (pos != null) {
+        if (level.getBlockEntity(pos) instanceof MenuProvider menuProvider) {
+          title = menuProvider.getDisplayName();
+        } else {
+          title = level.getBlockState(pos).getBlock().getName();
+        }
+      } else {
+        // no position? no useful title
+        // generally means the side inventory is for the same block as the parent
+        title = Component.empty();
       }
-
-      this.addModule(new SideInventoryScreen<>(this, sideInventoryContainer, inventory, sideInventoryName, sideInventoryContainer.getSlotCount(), sideInventoryContainer.getColumns()));
+      this.addModule(new SideInventoryScreen<>(this, sideInventoryMenu, inventory, title, sideInventoryMenu.getSlotCount(), sideInventoryMenu.getColumns()));
       return true;
     }
     return false;

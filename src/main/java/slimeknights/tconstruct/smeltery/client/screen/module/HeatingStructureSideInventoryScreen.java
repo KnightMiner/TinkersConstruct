@@ -5,16 +5,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import slimeknights.mantle.client.screen.element.TextureElement;
-import slimeknights.tconstruct.smeltery.block.entity.controller.HeatingStructureBlockEntity;
 import slimeknights.tconstruct.smeltery.client.screen.HeatingStructureScreen;
 import slimeknights.tconstruct.tables.client.inventory.module.SideInventoryScreen;
-import slimeknights.tconstruct.tables.menu.module.SideInventoryContainer;
+import slimeknights.tconstruct.tables.menu.module.SideInventoryMenu;
 
-public class HeatingStructureSideInventoryScreen extends SideInventoryScreen<HeatingStructureScreen,SideInventoryContainer<? extends HeatingStructureBlockEntity>> {
+public class HeatingStructureSideInventoryScreen extends SideInventoryScreen<HeatingStructureScreen, SideInventoryMenu> {
   public static final ResourceLocation SLOT_LOCATION = HeatingStructureScreen.BACKGROUND;
 
-  // TODO: read from a proper place
-  public HeatingStructureSideInventoryScreen(HeatingStructureScreen parent, SideInventoryContainer<? extends HeatingStructureBlockEntity> container, Inventory playerInventory, int slotCount, int columns) {
+  public HeatingStructureSideInventoryScreen(HeatingStructureScreen parent, SideInventoryMenu container, Inventory playerInventory, int slotCount, int columns) {
     super(parent, container, playerInventory, Component.empty(), slotCount, columns, false, true);
     slot = new TextureElement(SLOT_LOCATION, 0, 238, 22, 18, 256, 256);
     slotEmpty = new TextureElement(SLOT_LOCATION, 22, 238, 22, 18, 256, 256);

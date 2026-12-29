@@ -23,7 +23,7 @@ import slimeknights.tconstruct.smeltery.block.entity.controller.HeatingStructure
 import slimeknights.tconstruct.smeltery.block.entity.module.MeltingModuleInventory;
 import slimeknights.tconstruct.smeltery.block.entity.module.MultitankFuelModule;
 import slimeknights.tconstruct.smeltery.block.entity.tank.SmelteryTank;
-import slimeknights.tconstruct.tables.menu.module.SideInventoryContainer;
+import slimeknights.tconstruct.tables.menu.module.SideInventoryMenu;
 
 import javax.annotation.Nullable;
 import java.util.function.Consumer;
@@ -32,7 +32,7 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
   /** List of directions to consider. Not using values() as we want to ensure future potential reverse direction is not used. */
   private static final TransferDirection[] TRANSFER_DIRECTIONS = { TransferDirection.AUTO, TransferDirection.EMPTY_ITEM, TransferDirection.FILL_ITEM };
   @Getter
-  private final SideInventoryContainer<HeatingStructureBlockEntity> sideInventory;
+  private final SideInventoryMenu sideInventory;
   @Getter
   private final Container bucketContainer;
   @Getter
@@ -55,7 +55,8 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
       // can hold 7 in a column, so try to fill the first column first
       // cap to 4 columns
       MeltingModuleInventory inventory = structure.getMeltingInventory();
-      sideInventory = new SideInventoryContainer<>(TinkerSmeltery.smelteryContainer.get(), id, structure, 0, 0, calcColumns(inventory.getSlots()));
+      // no need to pass in the structure as it's only used for valid checks which our parent handles, and we will skip the title
+      sideInventory = new SideInventoryMenu(TinkerSmeltery.smelteryContainer.get(), id, inventory, 0, 0, calcColumns(inventory.getSlots()));
       addSubmodule(sideInventory, true);
 
       Consumer<DataSlot> referenceConsumer = this::addDataSlot;

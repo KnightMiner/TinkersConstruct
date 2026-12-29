@@ -215,6 +215,18 @@ public class BlockTagProvider extends BlockTagProviderExtension {
     this.tag(TinkerTags.Blocks.TREE_LOGS).addTag(BlockTags.LOGS);
     // blocks that drop gold and should drop more gold
     this.tag(TinkerTags.Blocks.CHRYSOPHILITE_ORES).addTag(Tags.Blocks.ORES_GOLD).add(Blocks.GILDED_BLACKSTONE);
+
+    // whitelist any blocks we can use as side inventories to the table
+    // TODO 1.21: verify if BlockEntityType.CHISELED_BOOKSHELF has fixed the bug where setItem(ItemStack.EMPTY) doesn't work so it can be whitelisted.
+    IntrinsicTagAppender<Block> sideInventories = tag(TinkerTags.Blocks.SIDE_INVENTORIES);
+    sideInventories.addTags(Tags.Blocks.CHESTS, Tags.Blocks.BARRELS_WOODEN, BlockTags.SHULKER_BOXES)
+      .add(Blocks.DISPENSER, Blocks.DROPPER, Blocks.HOPPER)
+      .addOptional(ResourceLocation.fromNamespaceAndPath(ModIds.IMMERSIVE_ENGINEERING, "crate"));
+    for (String name : new String[] {"iron", "gold", "diamond", "copper", "crystal", "obsidian", "dirt"}) {
+      ResourceLocation chest = ResourceLocation.fromNamespaceAndPath("ironchest", name + "_chest");
+      sideInventories.addOptional(chest).addOptional(chest.withPrefix("trapped_"));
+      // iron shulker boxes are in the minecraft shulker boxes tag
+    }
   }
 
 

@@ -24,6 +24,8 @@ public interface ModIds {
   String TOOLS_COMPLEMENT = "tools_complement";
   /** Mod ID for Twilight Forest, for material and tool compatability. */
   String TWILIGHT_FOREST = "twilightforest";
+  /** Mod ID of iron chests for the side inventory whitelist */
+  String IRON_CHESTS = "ironchest";
 
   /** ID for the light data component from the headlight mod. */
   ResourceLocation HEADLIGHT_COMPONENT = ResourceLocation.fromNamespaceAndPath(HEADLIGHT, "level");

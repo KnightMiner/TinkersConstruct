@@ -6,30 +6,26 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 import org.apache.commons.lang3.tuple.Pair;
-import slimeknights.mantle.util.RegistryHelper;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.config.Config;
 import slimeknights.tconstruct.shared.inventory.TriggeringMultiModuleContainerMenu;
 import slimeknights.tconstruct.tables.TinkerTables;
 import slimeknights.tconstruct.tables.block.ITabbedBlock;
 import slimeknights.tconstruct.tables.client.inventory.BaseTabbedScreen;
-import slimeknights.tconstruct.tables.menu.module.SideInventoryContainer;
+import slimeknights.tconstruct.tables.menu.module.SideInventoryMenu;
 
 import javax.annotation.Nullable;
 import java.util.ArrayDeque;
@@ -111,8 +107,8 @@ public class TabbedContainerMenu<TILE extends BlockEntity> extends TriggeringMul
     Level world = blockEntity.getLevel();
     if (world != null) {
       // detect side inventory
-      BlockEntity inventoryTE = null;
-      Direction accessDir = null;
+      BlockPos chestPos = null;
+      IItemHandler chest = null;
 
       BlockPos pos = blockEntity.getBlockPos();
       horizontals:
@@ -125,56 +121,42 @@ public class TabbedContainerMenu<TILE extends BlockEntity> extends TriggeringMul
           }
         }
 
-        // fetch tile entity
-        BlockEntity te = world.getBlockEntity(neighbor);
-        if (te != null && isUsable(te, inv.player)) {
-          // try internal access first
-          if (hasItemHandler(te, null)) {
-            inventoryTE = te;
-            break;
-          }
+        // if the block is not whitelisted, skip
+        if (!Config.COMMON.disableSideInventoryWhitelist.get() && !world.getBlockState(pos).is(TinkerTags.Blocks.SIDE_INVENTORIES)) {
+          continue;
+        }
 
-          // try sided access next
-          Direction side = dir.getOpposite();
-          if (hasItemHandler(te, side)) {
-            inventoryTE = te;
-            accessDir = side;
-            break;
-          }
+        // fetch capability
+        // try internal access first
+        chest = getItemHandler(world, neighbor, null);
+        if (chest != null) {
+          chestPos = neighbor;
+          break;
+        }
+
+        // try sided access next
+        chest = getItemHandler(world, neighbor, dir.getOpposite());
+        if (chest != null) {
+          chestPos = neighbor;
+          break;
         }
       }
 
       // if we found something, add the side inventory
-      if (inventoryTE != null) {
-        int invSlots = inventoryTE.getCapability(ForgeCapabilities.ITEM_HANDLER, accessDir).orElse(EmptyItemHandler.INSTANCE).getSlots();
-        int columns = Mth.clamp((invSlots - 1) / 9 + 1, 3, 6);
-        this.addSubmodule(new SideInventoryContainer<>(TinkerTables.craftingStationContainer.get(), containerId, inventoryTE, accessDir, -6 - 18 * 6, 8, columns), false);
+      if (chest != null) {
+        int columns = Mth.clamp((chest.getSlots() - 1) / 9 + 1, 3, 6);
+        this.addSubmodule(new SideInventoryMenu(TinkerTables.craftingStationContainer.get(), containerId, inv, chestPos, chest, -6 - 18 * 6, 8, columns), false);
       }
     }
   }
 
   /**
-   * Checks if the given tile entity is blacklisted
-   * @param tileEntity  Tile to check
-   * @return  True if blacklisted
+   * Gets the item handler at the given location, or null if not present.
    */
-  private static boolean isUsable(BlockEntity tileEntity, Player player) {
-    // must not be blacklisted and be usable
-    return (Config.COMMON.disableSideInventoryWhitelist.get() || RegistryHelper.contains(BuiltInRegistries.BLOCK_ENTITY_TYPE, TinkerTags.TileEntityTypes.SIDE_INVENTORIES, tileEntity.getType()))
-           && (!(tileEntity instanceof Container) || ((Container)tileEntity).stillValid(player));
+  @Nullable
+  private static IItemHandlerModifiable getItemHandler(Level level, BlockPos pos, @Nullable Direction direction) {
+    return level.getCapability(Capabilities.ItemHandler.BLOCK, pos, direction) instanceof IItemHandlerModifiable handler ? handler : null;
   }
-
-  /**
-   * Checks to see if the given Tile Entity has an item handler that's compatible with the side inventory
-   * The Tile Entity's item handler must be an instance of IItemHandlerModifiable
-   * @param tileEntity Tile to check
-   * @param direction the given direction
-   * @return True if compatible.
-   */
-  private static boolean hasItemHandler(BlockEntity tileEntity, @Nullable Direction direction) {
-    return tileEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, direction).filter(cap -> cap instanceof IItemHandlerModifiable).isPresent();
-  }
-
 
   /**
    * Sends a update to the client's current screen.

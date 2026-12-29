@@ -190,7 +190,7 @@ public class Config {
         .define("forceIntegrationMaterials", false);
       this.disableSideInventoryWhitelist = builder
         .comment("Set to true if you wish to test whether a side inventory works without constantly reloading datapacks.",
-                "Once you find an inventory works, add it to the block entity tag `tconstruct:side_inventories` and disable this option; leaving it enabled will lead to crashes and dupe bugs.")
+                "Once you find an inventory works, add it to the block tag `tconstruct:side_inventories` and disable this option; leaving it enabled will lead to crashes and dupe bugs.")
         .define("disableSideInventoryWhitelist", false);
       this.quickApplyToolModifiersSurvival = builder
         .comment("If true, modifier crystals and creative slots can be applied to tools in the inventory on right click for operators in survival. If false, this only works for players in creative mode.",
