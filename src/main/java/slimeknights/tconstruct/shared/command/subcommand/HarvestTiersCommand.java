@@ -5,8 +5,13 @@ import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.ClickEvent.Action;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import slimeknights.mantle.command.MantleCommand;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.tools.tier.HarvestTier;
@@ -57,10 +62,29 @@ public class HarvestTiersCommand {
     Collection<HarvestTier> tiers = HarvestTierManager.INSTANCE.getAllTiers();
     context.getSource().sendSuccess(() -> {
       MutableComponent output = TConstruct.makeTranslation("command", "harvest_tiers.compare.success", tier.getDisplayName());
+      TagKey<Block> tierTag = tier.getIncorrectForDrops();
       for (HarvestTier compare : tiers) {
         if (!compare.equals(tier)) {
           output = appendNameAndId(output.append("\n* "), tier);
-          output = output.append(TConstruct.makeTranslation("command", "harvest_tiers.compare." + tier.getRelationship(compare).toString().toLowerCase(Locale.ROOT)));
+          MutableComponent relationship = TConstruct.makeTranslation("command", "harvest_tiers.compare." + tier.getRelationship(compare).toString().toLowerCase(Locale.ROOT));
+          // add click event to the result so you can see why the result happened
+          TagKey<Block> compareTag = compare.getIncorrectForDrops();
+          Style underline = Style.EMPTY.withUnderlined(true);
+          if (tierTag != null) {
+            String tierTagString = tierTag.registry().location() + " " + tierTag.location();
+            // if both tags are present, add compare
+            if (compareTag != null) {
+              relationship.setStyle(underline.withClickEvent(new ClickEvent(Action.SUGGEST_COMMAND, "/mantle tags compare " + tierTagString + " " + compareTag.location())));
+            } else {
+              // only tier? view it
+              relationship.setStyle(underline.withClickEvent(new ClickEvent(Action.SUGGEST_COMMAND, "/mantle tags view " + tierTagString)));
+            }
+          } else if (compareTag != null) {
+            // only compare? view it
+            relationship.setStyle(underline.withClickEvent(new ClickEvent(Action.SUGGEST_COMMAND, "/mantle tags view " + compareTag.registry().location() + " " + compareTag.location())));
+          }
+          // neither tag exists? no click event or underline, should show as equal in that case
+          output = output.append(relationship);
         }
       }
       return output;
