@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.smeltery.block.entity.module.alloying;
 
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import slimeknights.mantle.block.entity.MantleBlockEntity;
 import slimeknights.tconstruct.library.recipe.TinkerRecipes;
@@ -13,6 +14,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /** Module to handle running alloys via a fluid handler, can alloy multiple recipes at once */
 public class MultiAlloyingModule implements IAlloyingModule {
@@ -47,7 +49,13 @@ public class MultiAlloyingModule implements IAlloyingModule {
    */
   private List<AlloyRecipe> getRecipes() {
     if (lastRecipes == null) {
-      lastRecipes = getLevel().getRecipeManager().getRecipesFor(TinkerRecipes.alloyingType.get(), alloyTank, getLevel());
+      Level level = getLevel();
+      // based on getRecipesFor, but skips the sorting as we plan to shuffle, and resolves as recipes instead of holders
+      lastRecipes = level.getRecipeManager().byType(TinkerRecipes.alloyingType.get())
+        .stream()
+        .map(RecipeHolder::value)
+        .filter(recipe -> recipe.matches(alloyTank, level))
+        .collect(Collectors.toList());
     }
     return lastRecipes;
   }
@@ -89,7 +97,7 @@ public class MultiAlloyingModule implements IAlloyingModule {
   public void doAlloy() {
     List<AlloyRecipe> recipes = getRecipes();
     if (recipes.isEmpty()) return;
-    // shuffle the recipe list, in case we have mutually exclusive recipes it makes them less dependant on name order
+    // shuffle the recipe list, in case we have mutually exclusive recipes it makes them less dependent on name order
     Collections.shuffle(recipes);
     // recipes is the same as lastRecipes at this time, so the iterator will use the shuffled list
     iterateRecipes(performRecipe);

@@ -6,20 +6,16 @@ import lombok.Setter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
-import net.neoforged.neoforge.common.util.LazyOptional;
-import net.neoforged.neoforge.common.util.NonNullConsumer;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.templates.EmptyFluidHandler;
+import org.jetbrains.annotations.Nullable;
 import slimeknights.mantle.block.entity.MantleBlockEntity;
-import slimeknights.mantle.util.WeakConsumerWrapper;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.recipe.alloying.MutableAlloyRecipeInput;
 
-import javax.annotation.Nullable;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -41,9 +37,7 @@ public class MixerAlloyRecipeInput implements MutableAlloyRecipeInput {
 
   // side tank cache
   /** Cache of tanks for each of the sides */
-  private final Map<Direction,LazyOptional<IFluidHandler>> inputs = new EnumMap<>(Direction.class);
-  /** Map of invalidation listeners for each side */
-  private final Map<Direction,NonNullConsumer<LazyOptional<IFluidHandler>>> listeners = new EnumMap<>(Direction.class);
+  private final Map<Direction, IFluidHandler> inputs = new EnumMap<>(Direction.class);
   /** Map of tank index to tank on the side */
   @Nullable
   private IFluidHandler[] indexedList = null;
@@ -69,9 +63,10 @@ public class MixerAlloyRecipeInput implements MutableAlloyRecipeInput {
         int nextTank = 0;
         for (Direction direction : Direction.values()) {
           if (direction != Direction.DOWN) {
-            LazyOptional<IFluidHandler> handler = inputs.getOrDefault(direction, LazyOptional.empty());
-            if (handler.isPresent()) {
-              indexedList[nextTank] = handler.orElse(EmptyFluidHandler.INSTANCE);
+            // empty means both uncached and absent
+            IFluidHandler handler = inputs.getOrDefault(direction, EmptyFluidHandler.INSTANCE);
+            if (handler != EmptyFluidHandler.INSTANCE) {
+              indexedList[nextTank] = handler;
               nextTank++;
             }
           }
@@ -128,39 +123,28 @@ public class MixerAlloyRecipeInput implements MutableAlloyRecipeInput {
    * After calling this method, all five tank sides will have been fetched
    */
   private void checkTanks() {
-    // need world to do anything
-    Level world = parent.getLevel();
-    if (world == null) {
-      return;
-    }
     if (needsRefresh) {
+      // need world to do anything
+      Level world = parent.getLevel();
+      if (world == null) {
+        return;
+      }
+      BlockPos pos = parent.getBlockPos();
       for (Direction direction : Direction.values()) {
         // update each direction we are missing
         if (direction != Direction.DOWN && !inputs.containsKey(direction)) {
-          BlockPos target = parent.getBlockPos().relative(direction);
-          // limit by blocks as that gives the modpack more control, say they want to allow only scorched tanks
+          BlockPos target = pos.relative(direction);
+          // ensure it has the right block tag, though it generally should be a block entity to be properly drainable
           if (world.getBlockState(target).is(TinkerTags.Blocks.ALLOYER_TANKS)) {
-            BlockEntity te = world.getBlockEntity(target);
-            if (te != null) {
-              // if we found a tank, increment the number of tanks
-              LazyOptional<IFluidHandler> capability = te.getCapability(ForgeCapabilities.FLUID_HANDLER, direction.getOpposite());
-              if (capability.isPresent()) {
-                // attach a listener so we know when the side invalidates
-                capability.addListener(listeners.computeIfAbsent(direction, dir -> new WeakConsumerWrapper<>(this, (self, handler) -> {
-                  if (handler == self.inputs.get(dir)) {
-                    refresh(dir, false);
-                  }
-                })));
-                inputs.put(direction, capability);
-                currentTanks++;
-              } else {
-                inputs.put(direction, LazyOptional.empty());
-              }
-            } else {
-              inputs.put(direction, LazyOptional.empty());
+            IFluidHandler handler = world.getCapability(Capabilities.FluidHandler.BLOCK, target, direction.getOpposite());
+            if (handler != null) {
+              inputs.put(direction, handler);
+              currentTanks++;
+              continue;
             }
           }
         }
+        inputs.put(direction, EmptyFluidHandler.INSTANCE);
       }
       needsRefresh = false;
     }
@@ -175,7 +159,7 @@ public class MixerAlloyRecipeInput implements MutableAlloyRecipeInput {
     if (direction == Direction.DOWN) {
       return;
     }
-    if (!checkInput || (inputs.containsKey(direction) && inputs.get(direction).isPresent())) {
+    if (!checkInput || inputs.getOrDefault(direction, EmptyFluidHandler.INSTANCE) != EmptyFluidHandler.INSTANCE) {
       currentTanks--;
     }
     inputs.remove(direction);
