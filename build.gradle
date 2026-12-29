@@ -17,31 +17,30 @@ plugins {
 repositories {
     mavenCentral()
     maven { // Mantle
-        name 'DVS1 Maven FS'
-        url 'https://dvs1.progwml6.com/files/maven'
+        name = 'DVS1 Maven FS'
+        url = 'https://dvs1.progwml6.com/files/maven'
     }
     maven { // TOP
-        name 'tterrag maven'
-        url "https://maven.tterrag.com/"
+        name = 'tterrag maven'
+        url = "https://maven.tterrag.com/"
     }
     maven { // CraftTweaker, Immersive Engineering, JEI
-        name 'BlameJared Maven'
-        url 'https://maven.blamejared.com'
+        name = 'BlameJared Maven'
+        url = 'https://maven.blamejared.com'
     }
     maven { // JSON Things
-        name 'Dogforce Games'
-        url 'https://www.dogforce-games.com/maven/'
+        name = 'Dogforce Games'
+        url = 'https://www.dogforce-games.com/maven/'
     }
     maven {
-        url "https://www.cursemaven.com"
+        url = "https://www.cursemaven.com"
         content {
             includeGroup "curse.maven"
         }
     }
-    // If you have mod jar dependencies in ./libs, you can declare them as a repository like so:
-     flatDir {
-         dir '../Mantle/build/libs'
-     }
+    flatDir {
+        dir '../Mantle/build/libs'
+    }
 }
 
 tasks.named('wrapper', Wrapper).configure {
@@ -193,6 +192,7 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+    addModdingDependenciesTo(project.sourceSets.test)
 }
 
 configurations {
