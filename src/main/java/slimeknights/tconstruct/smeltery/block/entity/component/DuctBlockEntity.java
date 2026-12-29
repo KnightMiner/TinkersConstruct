@@ -60,7 +60,7 @@ public class DuctBlockEntity extends SmelteryFluidIO implements MenuProvider {
   @Nullable
   @Override
   public AbstractContainerMenu createMenu(int id, Inventory inventory, Player playerEntity) {
-    return new SingleItemContainerMenu(id, inventory, this);
+    return new SingleItemContainerMenu(TinkerSmeltery.ductMenu.get(), id, inventory, this, itemHandler);
   }
 
 

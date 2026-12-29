@@ -38,7 +38,7 @@ public class HeaterBlockEntity extends NameableBlockEntity {
   @Nullable
   @Override
   public AbstractContainerMenu createMenu(int id, Inventory inventory, Player playerEntity) {
-    return new SingleItemContainerMenu(id, inventory, this);
+    return new SingleItemContainerMenu(TinkerSmeltery.heaterMenu.get(), id, inventory, this, itemHandler);
   }
 
 

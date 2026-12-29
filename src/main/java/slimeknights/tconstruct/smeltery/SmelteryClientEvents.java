@@ -60,7 +60,8 @@ public class SmelteryClientEvents extends ClientEventBase {
   static void registerScreens(RegisterMenuScreensEvent event) {
     event.register(TinkerSmeltery.melterContainer.get(), MelterScreen::new);
     event.register(TinkerSmeltery.smelteryContainer.get(), HeatingStructureScreen::new);
-    event.register(TinkerSmeltery.singleItemContainer.get(), new SingleItemScreenFactory());
+    event.register(TinkerSmeltery.heaterMenu.get(), SingleItemScreenFactory.forName(TinkerSmeltery.heaterMenu.getId()));
+    event.register(TinkerSmeltery.ductMenu.get(), SingleItemScreenFactory.forName(TinkerSmeltery.ductMenu.getId()));
     event.register(TinkerSmeltery.alloyerContainer.get(), AlloyerScreen::new);
   }
 

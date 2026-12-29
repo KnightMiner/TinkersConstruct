@@ -396,8 +396,9 @@ public final class TinkerSmeltery extends TinkerModule {
    */
   public static final DeferredMenu<MelterContainerMenu> melterContainer = MENUS.register("melter", MelterContainerMenu::new);
   public static final DeferredMenu<HeatingStructureContainerMenu> smelteryContainer = MENUS.register("smeltery", HeatingStructureContainerMenu::new);
-  public static final DeferredMenu<SingleItemContainerMenu> singleItemContainer = MENUS.register("single_item", SingleItemContainerMenu::new);
   public static final DeferredMenu<AlloyerContainerMenu> alloyerContainer = MENUS.register("alloyer", AlloyerContainerMenu::new);
+  public static final DeferredMenu<SingleItemContainerMenu> heaterMenu = MENUS.register("heater", (id, inv, buffer) -> SingleItemContainerMenu.forClient(TinkerSmeltery.heaterMenu.get(), id, inv, buffer));
+  public static final DeferredMenu<SingleItemContainerMenu> ductMenu = MENUS.register("duct", (id, inv, buffer) -> SingleItemContainerMenu.forClient(TinkerSmeltery.ductMenu.get(), id, inv, buffer));
 
 
   /** Creates a tank handler for the given capacity */
