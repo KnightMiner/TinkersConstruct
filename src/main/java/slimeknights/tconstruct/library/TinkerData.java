@@ -60,6 +60,7 @@ import slimeknights.tconstruct.library.tools.component.StatValues;
 import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.item.ranged.ModifiableBowItem.BallistaFilter;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.tools.logic.EquipmentChangeWatcher;
 import slimeknights.tconstruct.tools.logic.InteractionHandler;
 import slimeknights.tconstruct.tools.modules.armor.GoldenAttributeModule;
 import slimeknights.tconstruct.tools.modules.durability.OverburnModule;
@@ -119,6 +120,9 @@ public class TinkerData {
   /** Data stored from {@link InteractionHandler} to track when interactions stated and which slots are interacting for the sake of times during the stop interact hook. */
   @Internal
   public static final DeferredAttachment<Map<EquipmentSlot,InteractionHandler.ArmorInteractData>> ARMOR_INTERACTION = ATTACHMENTS.registerType("armor_interaction", () -> AttachmentType.builder(e -> new EnumMap<>(EquipmentSlot.class)));
+  /** Data keeping track of last slot equipment in {@link EquipmentChangeWatcher}. Only updated clientside, unused serverside. */
+  @Internal
+  public static final DeferredAttachment<EquipmentChangeWatcher> EQUIPMENT_WATCHER = ATTACHMENTS.registerType("equipment_watcher", () -> AttachmentType.builder(e -> new EquipmentChangeWatcher()));
 
   // modifier levels
   /** If 1 or more, causes the offhand to show even when empty. Each source that wishes the offhand to show should add 1 to this. See {@link slimeknights.tconstruct.library.modifiers.modules.behavior.ShowOffhandModule}. */
