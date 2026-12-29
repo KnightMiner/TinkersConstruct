@@ -36,7 +36,7 @@ public class BaseTabbedScreen<TILE extends BlockEntity, CONTAINER extends Tabbed
 
   public BaseTabbedScreen(CONTAINER container, Inventory playerInventory, Component title) {
     super(container, playerInventory, title);
-    this.tile = container.getTile();
+    this.tile = container.getBlockEntity();
   }
 
   @Override
@@ -81,11 +81,11 @@ public class BaseTabbedScreen<TILE extends BlockEntity, CONTAINER extends Tabbed
 
   /** Adds the chest screen, returning true if it was added */
   protected boolean addChestSideInventory(Inventory inventory) {
-    SideInventoryContainer<?> sideInventoryContainer = getMenu().getSubContainer(SideInventoryContainer.class);
+    SideInventoryContainer<?> sideInventoryContainer = getMenu().getFirstModule(SideInventoryContainer.class);
     if (sideInventoryContainer != null) {
       // no title if missing one
       Component sideInventoryName = Component.empty();
-      BlockEntity te = sideInventoryContainer.getTile();
+      BlockEntity te = sideInventoryContainer.getBlockEntity();
       if (te instanceof MenuProvider menuProvider) {
         sideInventoryName = menuProvider.getDisplayName();
       }

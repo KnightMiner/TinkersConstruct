@@ -74,8 +74,8 @@ public abstract class TableBlockEntity extends InventoryBlockEntity {
     this.level.players().stream()
       // sync if they are viewing this tile
       .filter(player -> {
-        if (player.containerMenu instanceof TabbedContainerMenu) {
-          return ((TabbedContainerMenu<?>) player.containerMenu).getTile() == this;
+        if (player.containerMenu instanceof TabbedContainerMenu<?> tabbed) {
+          return tabbed.getBlockEntity() == this;
         }
         return false;
       })

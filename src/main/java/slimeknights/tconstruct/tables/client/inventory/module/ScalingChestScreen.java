@@ -7,15 +7,15 @@ import net.minecraft.world.inventory.Slot;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 import slimeknights.mantle.client.screen.MultiModuleScreen;
-import slimeknights.mantle.inventory.BaseContainerMenu;
+import slimeknights.mantle.inventory.menu.BlockEntityContainerMenu;
 import slimeknights.tconstruct.tables.block.entity.chest.AbstractChestBlockEntity;
 import slimeknights.tconstruct.tables.block.entity.inventory.IScalingContainer;
 
-public class ScalingChestScreen<T extends AbstractChestBlockEntity> extends DynamicContainerScreen<MultiModuleScreen<?>,BaseContainerMenu<T>> {
+public class ScalingChestScreen<B extends AbstractChestBlockEntity> extends DynamicContainerScreen<MultiModuleScreen<?>, BlockEntityContainerMenu<B>> {
   private final IScalingContainer scaling;
-  public ScalingChestScreen(MultiModuleScreen<?> parent, BaseContainerMenu<T> container, Inventory playerInventory, Component title) {
+  public ScalingChestScreen(MultiModuleScreen<?> parent, BlockEntityContainerMenu<B> container, Inventory playerInventory, Component title) {
     super(parent, container, playerInventory, title);
-    AbstractChestBlockEntity tile = container.getTile();
+    AbstractChestBlockEntity tile = container.getBlockEntity();
     IItemHandler handler = tile == null ? EmptyItemHandler.INSTANCE : tile.getItemHandler();
     this.scaling = handler instanceof IScalingContainer ? (IScalingContainer) handler : handler::getSlots;
     this.slotCount = scaling.getVisualSize();

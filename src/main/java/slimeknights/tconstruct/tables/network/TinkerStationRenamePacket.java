@@ -24,7 +24,7 @@ public record TinkerStationRenamePacket(String name) implements ISimplePacket {
   @Override
   public void handle(IPayloadContext context) {
     if (context.player().containerMenu instanceof TinkerStationContainerMenu station) {
-      TinkerStationBlockEntity tile = station.getTile();
+      TinkerStationBlockEntity tile = station.getBlockEntity();
       if (tile != null) {
         tile.setItemName(name);
       }

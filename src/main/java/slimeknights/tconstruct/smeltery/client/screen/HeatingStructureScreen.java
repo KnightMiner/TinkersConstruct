@@ -58,7 +58,7 @@ public class HeatingStructureScreen extends MultiModuleScreen<HeatingStructureCo
     super(container, playerInventory, title);
     this.imageHeight = 220;
 
-    HeatingStructureBlockEntity te = container.getTile();
+    HeatingStructureBlockEntity te = container.getBlockEntity();
     if (te != null) {
       this.te = te;
       this.tank = new GuiSmelteryTank(this, te.getTank(), 8, 16, 106, 106, Objects.requireNonNull(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(te.getType())));

@@ -15,7 +15,7 @@ public class TinkerChestScreen extends BaseTabbedScreen<AbstractChestBlockEntity
     super(container, playerInventory, title);
 
     this.imageHeight = 184;
-    TinkerChestContainerMenu.DynamicChestInventory chestContainer = container.getSubContainer(TinkerChestContainerMenu.DynamicChestInventory.class);
+    TinkerChestContainerMenu.DynamicChestInventory chestContainer = container.getFirstModule(TinkerChestContainerMenu.DynamicChestInventory.class);
     if (chestContainer != null) {
       this.scalingChestScreen = new ScalingChestScreen<>(this, chestContainer, playerInventory, title);
       // add one extra row to the height

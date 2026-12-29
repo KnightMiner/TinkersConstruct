@@ -49,7 +49,7 @@ public record UpdateTinkerStationRecipePacket(BlockPos pos, ResourceLocation rec
     }
     // if the menu is open, use that to get the TE
     if (player.containerMenu instanceof TinkerStationContainerMenu stationMenu) {
-      TinkerStationBlockEntity te = stationMenu.getTile();
+      TinkerStationBlockEntity te = stationMenu.getBlockEntity();
       if (te != null && te.getBlockPos().equals(pos)) {
         te.updateRecipe(recipe);
         // update the screen as we want to update the screen too

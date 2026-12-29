@@ -31,7 +31,7 @@ public class AlloyerScreen extends AbstractContainerScreen<AlloyerContainerMenu>
   private GuiTankModule[] inputTanks = new GuiTankModule[0];
   public AlloyerScreen(AlloyerContainerMenu container, Inventory inv, Component name) {
     super(container, inv, name);
-    AlloyerBlockEntity te = container.getTile();
+    AlloyerBlockEntity te = container.getBlockEntity();
     if (te != null) {
       FuelModule fuelModule = te.getFuelModule();
       fuel = new GuiFuelModule(this, fuelModule, 153, 32, 12, 36, 152, 15, container.isHasFuelSlot(), BACKGROUND);
@@ -45,7 +45,7 @@ public class AlloyerScreen extends AbstractContainerScreen<AlloyerContainerMenu>
 
   /** Updates the tanks from the tile entity */
   private void updateTanks() {
-    AlloyerBlockEntity te = menu.getTile();
+    AlloyerBlockEntity te = menu.getBlockEntity();
     if (te != null) {
       MixerAlloyRecipeInput alloyTank = te.getAlloyTank();
       int numTanks = alloyTank.getTanks();
@@ -62,7 +62,7 @@ public class AlloyerScreen extends AbstractContainerScreen<AlloyerContainerMenu>
   protected void containerTick() {
     super.containerTick();
     // if the input count changes, update
-    AlloyerBlockEntity te = menu.getTile();
+    AlloyerBlockEntity te = menu.getBlockEntity();
     if (te != null && te.getAlloyTank().getTanks() != inputTanks.length) {
       this.updateTanks();
     }

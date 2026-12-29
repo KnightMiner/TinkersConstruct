@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import slimeknights.mantle.fluid.FluidTransferHelper;
@@ -38,10 +38,10 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
   @Getter
   private TransferDirection transferDirection = TransferDirection.AUTO;
   private final Slot bucketResultSlot;
-  public HeatingStructureContainerMenu(int id, @Nullable Inventory inv, @Nullable HeatingStructureBlockEntity structure) {
+  public HeatingStructureContainerMenu(int id, Inventory inv, @Nullable HeatingStructureBlockEntity structure) {
     super(TinkerSmeltery.smelteryContainer.get(), id, inv, structure);
     bucketContainer = new SimpleContainer(2);
-    if (inv != null && structure != null) {
+    if (structure != null) {
       // slots for emptying/filling buckets - do first but filtered
       if (!inv.player.level().isClientSide) {
         IFluidHandler tank = structure.getTank();
@@ -55,8 +55,8 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
       // can hold 7 in a column, so try to fill the first column first
       // cap to 4 columns
       MeltingModuleInventory inventory = structure.getMeltingInventory();
-      sideInventory = new SideInventoryContainer<>(TinkerSmeltery.smelteryContainer.get(), id, inv, structure, 0, 0, calcColumns(inventory.getSlots()));
-      addSubContainer(sideInventory, true);
+      sideInventory = new SideInventoryContainer<>(TinkerSmeltery.smelteryContainer.get(), id, structure, 0, 0, calcColumns(inventory.getSlots()));
+      addSubmodule(sideInventory, true);
 
       Consumer<DataSlot> referenceConsumer = this::addDataSlot;
       ValidZeroDataSlot.trackIntArray(referenceConsumer, structure.getFuelModule());
@@ -65,25 +65,20 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
       sideInventory = null;
       bucketResultSlot = null;
     }
-    addInventorySlots();
+    addInventorySlots(inv, 138);
   }
 
-  public HeatingStructureContainerMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-    this(id, inv, getTileEntityFromBuf(buf, HeatingStructureBlockEntity.class));
-  }
-
-  @Override
-  protected int getInventoryYOffset() {
-    return 138;
+  public HeatingStructureContainerMenu(int id, Inventory inv, @Nullable FriendlyByteBuf buf) {
+    this(id, inv, getBlockEntity(buf, HeatingStructureBlockEntity.class));
   }
 
   /** Updates the bucket inventory */
   private void updateBucket(Player player) {
     // changing mode means we might have an update
-    if (!player.level().isClientSide && tile != null) {
+    if (!player.level().isClientSide && blockEntity != null) {
       ItemStack bucket = bucketContainer.getItem(0);
       if (!bucket.isEmpty() && bucketContainer.getItem(1).isEmpty()) {
-        TransferResult result = FluidTransferHelper.interactWithStack(tile.getTank(), bucket, transferDirection);
+        TransferResult result = FluidTransferHelper.interactWithStack(blockEntity.getTank(), bucket, transferDirection);
         if (result != null) {
           FluidTransferHelper.playUISound(player, result.getSound());
           bucketContainer.setItem(0, bucket);
@@ -114,25 +109,25 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
         return false;
       }
       // transfer the fluid
-      if (!player.level().isClientSide && tile != null) {
+      if (!player.level().isClientSide && blockEntity != null) {
         TransferResult result;
         if (id == 1) {
           // drain fuel into item
-          MultitankFuelModule fuelModule = tile.getFuelModule();
+          MultitankFuelModule fuelModule = blockEntity.getFuelModule();
           result = FluidTransferHelper.fillStack(fuelModule, held, fuelModule.getLastFluid());
         } else {
           // drain item into fuel/tank
-          result = FluidTransferHelper.interactWithStack(id == 2 ? tile.getFuelModule() : tile.getTank(), held, TransferDirection.EMPTY_ITEM);
+          result = FluidTransferHelper.interactWithStack(id == 2 ? blockEntity.getFuelModule() : blockEntity.getTank(), held, TransferDirection.EMPTY_ITEM);
         }
         setCarried(FluidTransferHelper.handleUIResult(player, held, result));
       }
       return true;
     }
     // id 4+ means we clicked a fluid. Try filling our item with the fluid, otherwise change order
-    if (id >= 4 && tile != null) {
+    if (id >= 4 && blockEntity != null) {
       // ensure we have a valid index, if not ignore
       int index = id - 4;
-      SmelteryTank<?> tank = tile.getTank();
+      SmelteryTank<?> tank = blockEntity.getTank();
       FluidStack fluid = tank.getFluidInTank(index);
       if (!fluid.isEmpty()) {
         if (!player.level().isClientSide) {
@@ -186,7 +181,7 @@ public class HeatingStructureContainerMenu extends TriggeringMultiModuleContaine
 
     @Override
     public boolean mayPlace(ItemStack stack) {
-      return FluidContainerTransferManager.INSTANCE.mayHaveTransfer(stack) || stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).isPresent();
+      return FluidContainerTransferManager.INSTANCE.mayHaveTransfer(stack) || stack.getCapability(Capabilities.FluidHandler.ITEM) != null;
     }
   }
 

@@ -17,6 +17,7 @@ import slimeknights.tconstruct.smeltery.menu.MelterContainerMenu;
 
 import javax.annotation.Nullable;
 
+/** Screen for {@link MelterContainerMenu} */
 public class MelterScreen extends AbstractContainerScreen<MelterContainerMenu> implements IScreenWithFluidTank {
   private static final ResourceLocation BACKGROUND = TConstruct.getResource("textures/gui/melter.png");
   private static final TextureElement SCALA = new TextureElement(BACKGROUND, 176, 0, 52, 52, 256, 256);
@@ -28,7 +29,7 @@ public class MelterScreen extends AbstractContainerScreen<MelterContainerMenu> i
   private final GuiTankModule tank;
   public MelterScreen(MelterContainerMenu container, Inventory inv, Component name) {
     super(container, inv, name);
-    MelterBlockEntity te = container.getTile();
+    MelterBlockEntity te = container.getBlockEntity();
     if (te != null) {
       FuelModule fuelModule = te.getFuelModule();
       melting = new GuiMeltingModule(this, te.getItemHandler(), 0, fuelModule::getTemperature, slot -> true, BACKGROUND);

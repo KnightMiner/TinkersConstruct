@@ -16,33 +16,31 @@ import slimeknights.tconstruct.tables.menu.slot.LazyResultSlot;
 
 import javax.annotation.Nullable;
 
+@Getter
 public class PartBuilderContainerMenu extends TabbedContainerMenu<PartBuilderBlockEntity> {
   // slots
-  @Getter
   private final Slot patternSlot;
-  @Getter
   private final Slot inputSlot;
-  @Getter
   private final LazyResultSlot outputSlot;
 
-  public PartBuilderContainerMenu(int windowIdIn, Inventory playerInventoryIn, @Nullable PartBuilderBlockEntity partBuilderTileEntity) {
-    super(TinkerTables.partBuilderContainer.get(), windowIdIn, playerInventoryIn, partBuilderTileEntity);
+  public PartBuilderContainerMenu(int windowIdIn, Inventory inv, @Nullable PartBuilderBlockEntity blockEntity) {
+    super(TinkerTables.partBuilderContainer.get(), windowIdIn, inv, blockEntity);
 
     // unfortunately, nothing works with no tile
-    if (tile != null) {
+    if (blockEntity != null) {
       // slots
-      this.addSlot(this.outputSlot = new LazyResultSlot(tile.getCraftingResult(), 148, 42));
+      this.addSlot(this.outputSlot = new LazyResultSlot(blockEntity.getCraftingResult(), 148, 42));
       // inputs
-      this.addSlot(this.patternSlot = new PatternSlot(tile, 8, 43));
-      this.addSlot(this.inputSlot = new MaterialSlot(tile, PartBuilderBlockEntity.MATERIAL_SLOT, 29, 43));
+      this.addSlot(this.patternSlot = new PatternSlot(blockEntity, 8, 43));
+      this.addSlot(this.inputSlot = new MaterialSlot(blockEntity, PartBuilderBlockEntity.MATERIAL_SLOT, 29, 43));
 
       // other inventories
-      this.addChestSideInventory();
-      this.addInventorySlots();
+      this.addChestSideInventory(inv);
+      this.addInventorySlots(inv, 102);
 
       // listen for the button to change in the tile
-      this.addDataSlot(new LambdaDataSlot(-1, tile::getSelectedIndex, i -> {
-        tile.selectRecipe(i);
+      this.addDataSlot(new LambdaDataSlot(-1, blockEntity::getSelectedIndex, i -> {
+        blockEntity.selectRecipe(i);
         this.updateScreen();
       }));
       // update for the first time
@@ -54,17 +52,12 @@ public class PartBuilderContainerMenu extends TabbedContainerMenu<PartBuilderBlo
     }
   }
 
-  public PartBuilderContainerMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-    this(id, inv, getTileEntityFromBuf(buf, PartBuilderBlockEntity.class));
+  public PartBuilderContainerMenu(int id, Inventory inv, @Nullable FriendlyByteBuf buf) {
+    this(id, inv, getBlockEntity(buf, PartBuilderBlockEntity.class));
   }
 
   @Override
-  protected int getInventoryYOffset() {
-    return 102;
-  }
-
-  @Override
-  public void slotsChanged(Container inventoryIn) {}
+  public void slotsChanged(Container container) {}
 
   /**
    * Called when a pattern button is pressed
@@ -75,8 +68,8 @@ public class PartBuilderContainerMenu extends TabbedContainerMenu<PartBuilderBlo
     if (playerIn.isSpectator()) {
       return false;
     }
-    if (id >= 0 && tile != null) {
-      tile.selectRecipe(id);
+    if (id >= 0 && blockEntity != null) {
+      blockEntity.selectRecipe(id);
     }
     return true;
   }

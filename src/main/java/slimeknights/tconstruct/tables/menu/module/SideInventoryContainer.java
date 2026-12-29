@@ -2,7 +2,6 @@ package slimeknights.tconstruct.tables.menu.module;
 
 import lombok.Getter;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -10,12 +9,12 @@ import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
 import net.neoforged.neoforge.common.util.LazyOptional;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.wrapper.EmptyHandler;
-import slimeknights.mantle.inventory.BaseContainerMenu;
 import slimeknights.mantle.inventory.SmartItemHandlerSlot;
+import slimeknights.mantle.inventory.menu.BlockEntityContainerMenu;
 
 import javax.annotation.Nullable;
 
-public class SideInventoryContainer<TILE extends BlockEntity> extends BaseContainerMenu<TILE> {
+public class SideInventoryContainer<BE extends BlockEntity> extends BlockEntityContainerMenu<BE> {
 
   @Getter
   private final int columns;
@@ -23,18 +22,18 @@ public class SideInventoryContainer<TILE extends BlockEntity> extends BaseContai
   private final int slotCount;
   protected final LazyOptional<IItemHandler> itemHandler;
 
-  public SideInventoryContainer(MenuType<?> containerType, int windowId, Inventory inv, @Nullable TILE tile, int x, int y, int columns) {
-    this(containerType, windowId, inv, tile, null, x, y, columns);
+  public SideInventoryContainer(MenuType<?> containerType, int windowId, @Nullable BE blockEntity, int x, int y, int columns) {
+    this(containerType, windowId, blockEntity, null, x, y, columns);
   }
 
-  public SideInventoryContainer(MenuType<?> containerType, int windowId, Inventory inv, @Nullable TILE tile, @Nullable Direction inventoryDirection, int x, int y, int columns) {
-    super(containerType, windowId, inv, tile);
+  public SideInventoryContainer(MenuType<?> containerType, int windowId, @Nullable BE blockEntity, @Nullable Direction inventoryDirection, int x, int y, int columns) {
+    super(containerType, windowId, blockEntity);
 
     // must have a TE
-    if (tile == null) {
+    if (blockEntity == null) {
       this.itemHandler = LazyOptional.of(() -> EmptyHandler.INSTANCE);
     } else {
-      this.itemHandler = tile.getCapability(ForgeCapabilities.ITEM_HANDLER, inventoryDirection);
+      this.itemHandler = blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, inventoryDirection);
     }
 
     // slot properties

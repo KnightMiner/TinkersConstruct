@@ -38,13 +38,13 @@ public class CraftingStationContainerMenu extends TabbedContainerMenu<CraftingSt
       // add result slot, will fetch result cache
       this.addSlot(resultSlot = new PlayerSensitiveLazyResultSlot(inv.player, tile.getCraftingResult(), 124, 35));
 
-      this.addChestSideInventory();
+      this.addChestSideInventory(inv);
     } else {
       // requirement for final variable
       resultSlot = null;
     }
 
-    this.addInventorySlots();
+    this.addInventorySlots(inv);
   }
 
   /**
@@ -53,8 +53,8 @@ public class CraftingStationContainerMenu extends TabbedContainerMenu<CraftingSt
    * @param inv  Player inventory
    * @param buf  Buffer for fetching tile
    */
-  public CraftingStationContainerMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-    this(id, inv, getTileEntityFromBuf(buf, CraftingStationBlockEntity.class));
+  public CraftingStationContainerMenu(int id, Inventory inv, @Nullable FriendlyByteBuf buf) {
+    this(id, inv, getBlockEntity(buf, CraftingStationBlockEntity.class));
   }
 
   @Override
@@ -62,32 +62,33 @@ public class CraftingStationContainerMenu extends TabbedContainerMenu<CraftingSt
     Slot slot = this.slots.get(index);
     // fix issue on shift clicking from the result slot if the recipe result mismatches the displayed item
     if (slot == resultSlot) {
-      if (tile != null && slot.hasItem()) {
+      if (blockEntity != null && slot.hasItem()) {
         // return the original result so shift click works
         ItemStack original = slot.getItem().copy();
         // but add the true result into the inventory
-        ItemStack result = tile.getResultForPlayer(player);
+        ItemStack result = blockEntity.getResultForPlayer(player);
         if (!result.isEmpty()) {
           // take the result before we put it in containers; lets events modify the stack
-          tile.takeResult(player, result, result.getCount());
+          blockEntity.takeResult(player, result, result.getCount());
           boolean nothingDone = true;
-          if (!subContainers.isEmpty()) { // the sub container check does not do well with 0 sub containers
-            nothingDone = this.refillAnyContainer(result, this.subContainers);
+          if (!submodules.isEmpty()) { // the sub container check does not do well with 0 sub containers
+            nothingDone = this.refillAnyModule(result, this.submodules);
           }
           nothingDone &= this.moveToPlayerInventory(result);
-          if (!subContainers.isEmpty()) {
-            nothingDone &= this.moveToAnyContainer(result, this.subContainers);
+          if (!submodules.isEmpty()) {
+            // TODO: moveToAnyEmptyModule
+            nothingDone &= this.moveToAnyModule(result, this.submodules);
           }
           // if successfully added to an inventory, update
           if (!nothingDone) {
             if (!result.isEmpty()) {
               player.drop(result, false);
             }
-            tile.getCraftingResult().clearContent();
+            blockEntity.getCraftingResult().clearContent();
             return original;
           }
         } else {
-          tile.notifyUncraftable(player);
+          blockEntity.notifyUncraftable(player);
         }
       }
       return ItemStack.EMPTY;

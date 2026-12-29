@@ -30,31 +30,30 @@ public class TinkerStationContainerMenu extends TabbedContainerMenu<TinkerStatio
 
   /**
    * Standard constructor
-   * @param id    Window ID
-   * @param inv   Player inventory
-   * @param tile  Relevant tile entity
+   * @param id           Window ID
+   * @param inv          Player inventory
+   * @param blockEntity  Relevant tile entity
    */
-  @SuppressWarnings("deprecation")
-  public TinkerStationContainerMenu(int id, Inventory inv, @Nullable TinkerStationBlockEntity tile) {
-    super(TinkerTables.tinkerStationContainer.get(), id, inv, tile);
+  public TinkerStationContainerMenu(int id, Inventory inv, @Nullable TinkerStationBlockEntity blockEntity) {
+    super(TinkerTables.tinkerStationContainer.get(), id, inv, blockEntity);
 
     // unfortunately, nothing works with no tile
-    if (tile != null) {
-      tile.setItemName("");
+    if (blockEntity != null) {
+      blockEntity.setItemName("");
       // send the player the current recipe, as we only sync to open containers
-      tile.syncRecipe(inv.player);
+      blockEntity.syncRecipe(inv.player);
 
       inputSlots = new ArrayList<>();
-      this.addSlot(new TinkerStationSlot(tile, TinkerStationBlockEntity.TINKER_SLOT, 0, 0));
+      this.addSlot(new TinkerStationSlot(blockEntity, TinkerStationBlockEntity.TINKER_SLOT, 0, 0));
 
-      for (int index = 0; index < tile.getContainerSize() - 1; index++) {
-        inputSlots.add(this.addSlot(new TinkerStationSlot(tile, index + TinkerStationBlockEntity.INPUT_SLOT, 0, 0)));
+      for (int index = 0; index < blockEntity.getContainerSize() - 1; index++) {
+        inputSlots.add(this.addSlot(new TinkerStationSlot(blockEntity, index + TinkerStationBlockEntity.INPUT_SLOT, 0, 0)));
       }
 
       // add result slot, will fetch result cache
-      this.addSlot(this.resultSlot = new LazyResultSlot(tile.getCraftingResult(), 114, 38));
+      this.addSlot(this.resultSlot = new LazyResultSlot(blockEntity.getCraftingResult(), 114, 38));
       // set initial slot filters and activations
-      setToolSelection(StationSlotLayoutLoader.getInstance().get(BuiltInRegistries.BLOCK.getKey(tile.getBlockState().getBlock())));
+      setToolSelection(StationSlotLayoutLoader.getInstance().get(BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock())));
     }
     else {
       // requirement for final variable
@@ -68,7 +67,7 @@ public class TinkerStationContainerMenu extends TabbedContainerMenu<TinkerStatio
     }
     this.addSlot(new Slot(inv, 40, 132, 74).setBackground(InventoryMenu.BLOCK_ATLAS, InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD));
 
-    this.addInventorySlots();
+    this.addInventorySlots(inv, 102);
   }
 
   /**
@@ -77,13 +76,8 @@ public class TinkerStationContainerMenu extends TabbedContainerMenu<TinkerStatio
    * @param inv  Player inventory
    * @param buf  Buffer for fetching tile
    */
-  public TinkerStationContainerMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-    this(id, inv, getTileEntityFromBuf(buf, TinkerStationBlockEntity.class));
-  }
-
-  @Override
-  protected int getInventoryYOffset() {
-    return 102;
+  public TinkerStationContainerMenu(int id, Inventory inv, @Nullable FriendlyByteBuf buf) {
+    this(id, inv, getBlockEntity(buf, TinkerStationBlockEntity.class));
   }
 
   @Override
@@ -96,8 +90,8 @@ public class TinkerStationContainerMenu extends TabbedContainerMenu<TinkerStatio
    * @param layout     New layout
    */
   public void setToolSelection(StationSlotLayout layout) {
-    assert this.tile != null;
-    int maxSize = tile.getContainerSize();
+    assert this.blockEntity != null;
+    int maxSize = blockEntity.getContainerSize();
     for (int i = 0; i < maxSize; i++) {
       Slot slot = this.slots.get(i);
       if (slot instanceof TinkerStationSlot slotToolPart) {
@@ -118,27 +112,27 @@ public class TinkerStationContainerMenu extends TabbedContainerMenu<TinkerStatio
     Slot slot = this.slots.get(index);
     // fix issue on shift clicking from the result slot if the recipe result mismatches the displayed item
     if (slot == resultSlot) {
-      if (tile != null && slot.hasItem()) {
+      if (blockEntity != null && slot.hasItem()) {
         // return the original result so shift click works
         ItemStack original = slot.getItem().copy();
         // but add the true result into the inventory
         ItemStack result = original.copy();
         // take the result before we put it in containers; lets events modify the stack
-        tile.onCraft(player, result, result.getCount());
+        blockEntity.onCraft(player, result, result.getCount());
         boolean nothingDone = true;
-        if (!subContainers.isEmpty()) { // the sub container check does not do well with 0 sub containers
-          nothingDone = this.refillAnyContainer(result, this.subContainers);
+        if (!submodules.isEmpty()) { // the sub container check does not do well with 0 sub containers
+          nothingDone = this.refillAnyModule(result, this.submodules);
         }
         nothingDone &= this.moveToPlayerInventory(result);
-        if (!subContainers.isEmpty()) {
-          nothingDone &= this.moveToAnyContainer(result, this.subContainers);
+        if (!submodules.isEmpty()) {
+          nothingDone &= this.moveToAnyModule(result, this.submodules);
         }
         // if successfully added to an inventory, update
         if (!nothingDone) {
           if (!result.isEmpty()) {
             player.drop(result, false);
           }
-          tile.getCraftingResult().clearContent();
+          blockEntity.getCraftingResult().clearContent();
           return original;
         }
       }

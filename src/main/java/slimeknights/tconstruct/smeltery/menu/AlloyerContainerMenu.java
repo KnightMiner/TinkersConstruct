@@ -29,12 +29,13 @@ import slimeknights.tconstruct.smeltery.block.entity.module.alloying.MixerAlloyR
 import javax.annotation.Nullable;
 import java.util.function.Consumer;
 
+/** Menu for {@link AlloyerBlockEntity} */
 public class AlloyerContainerMenu extends TriggeringBaseContainerMenu<AlloyerBlockEntity> {
   public static final ResourceLocation TOOLTIP_FORMAT = TConstruct.getResource("alloyer");
 
   @Getter
   private boolean hasFuelSlot = false;
-  public AlloyerContainerMenu(int id, @Nullable Inventory inv, @Nullable AlloyerBlockEntity alloyer) {
+  public AlloyerContainerMenu(int id, Inventory inv, @Nullable AlloyerBlockEntity alloyer) {
     super(TinkerSmeltery.alloyerContainer.get(), id, inv, alloyer);
 
     // create slots
@@ -60,7 +61,7 @@ public class AlloyerContainerMenu extends TriggeringBaseContainerMenu<AlloyerBlo
         }
       }
 
-      this.addInventorySlots();
+      this.addInventorySlots(inv);
 
       // syncing
       Consumer<DataSlot> referenceConsumer = this::addDataSlot;
@@ -68,25 +69,25 @@ public class AlloyerContainerMenu extends TriggeringBaseContainerMenu<AlloyerBlo
     }
   }
 
-  public AlloyerContainerMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-    this(id, inv, getTileEntityFromBuf(buf, AlloyerBlockEntity.class));
+  public AlloyerContainerMenu(int id, Inventory inv, @Nullable FriendlyByteBuf buf) {
+    this(id, inv, getBlockEntity(buf, AlloyerBlockEntity.class));
   }
 
   @Override
   public boolean clickMenuButton(Player player, int id) {
     ItemStack held = getCarried();
     if (id >= 0 && !held.isEmpty() && !player.isSpectator()) {
-      if (!player.level().isClientSide && tile != null) {
+      if (!player.level().isClientSide && blockEntity != null) {
         int index = id / 2;
         IFluidHandler handler;
         // first index is the internal tank
         if (index == 0) {
-          handler = tile.getTank();
+          handler = blockEntity.getTank();
         } else if (index == 1) {
-          handler = tile.getFuelModule().getTank();
+          handler = blockEntity.getFuelModule().getTank();
         } else {
           // index 2 and onwards is a handler tank
-          handler = tile.getAlloyTank().getFluidHandler(index - 2);
+          handler = blockEntity.getAlloyTank().getFluidHandler(index - 2);
         }
         // invalid index would make the handler empty through the alloy tank
         if (handler != EmptyFluidHandler.INSTANCE) {

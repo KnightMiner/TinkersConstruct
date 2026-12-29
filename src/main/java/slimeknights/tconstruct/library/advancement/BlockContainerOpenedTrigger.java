@@ -23,9 +23,9 @@ public class BlockContainerOpenedTrigger extends SimpleCriterionTrigger<BlockCon
   }
 
   /** Triggers this criteria */
-  public void trigger(@Nullable BlockEntity tileEntity, @Nullable Inventory inv) {
-    if (tileEntity != null && inv != null && inv.player instanceof ServerPlayer player) {
-      this.trigger(player, instance -> instance.test(tileEntity.getType()));
+  public void trigger(@Nullable BlockEntity blockEntity, Inventory inv) {
+    if (blockEntity != null && inv.player instanceof ServerPlayer player) {
+      this.trigger(player, instance -> instance.test(blockEntity.getType()));
     }
   }
 

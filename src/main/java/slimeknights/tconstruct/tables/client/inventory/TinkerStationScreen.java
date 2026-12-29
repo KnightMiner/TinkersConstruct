@@ -126,7 +126,7 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
 
     // determine number of inputs
     int max = 5;
-    TinkerStationBlockEntity te = container.getTile();
+    TinkerStationBlockEntity te = container.getBlockEntity();
     if (te != null) {
       max = te.getInputCount(); // TODO: not station sensitive
     }

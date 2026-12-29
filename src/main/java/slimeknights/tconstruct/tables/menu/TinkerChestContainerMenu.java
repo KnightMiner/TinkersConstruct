@@ -11,29 +11,24 @@ import javax.annotation.Nullable;
 
 public class TinkerChestContainerMenu extends TabbedContainerMenu<AbstractChestBlockEntity> {
   protected SideInventoryContainer<AbstractChestBlockEntity> inventory;
-  public TinkerChestContainerMenu(int id, Inventory inv, @Nullable AbstractChestBlockEntity tileEntity) {
-    super(TinkerTables.tinkerChestContainer.get(), id, inv, tileEntity);
+  public TinkerChestContainerMenu(int id, Inventory inv, @Nullable AbstractChestBlockEntity blockEntity) {
+    super(TinkerTables.tinkerChestContainer.get(), id, inv, blockEntity);
     // columns don't matter since they get set by gui
-    if (this.tile != null) {
-      this.inventory = new DynamicChestInventory(TinkerTables.tinkerChestContainer.get(), this.containerId, inv, this.tile, 8, 18, 8);
-      this.addSubContainer(inventory, true);
+    if (blockEntity != null) {
+      this.inventory = new DynamicChestInventory(TinkerTables.tinkerChestContainer.get(), this.containerId, blockEntity, 8, 18, 8);
+      this.addSubmodule(inventory, true);
     }
-    this.addInventorySlots();
+    this.addInventorySlots(inv, 102);
   }
 
-  public TinkerChestContainerMenu(int id, Inventory inv, FriendlyByteBuf buf) {
-    this(id, inv, getTileEntityFromBuf(buf, AbstractChestBlockEntity.class));
-  }
-
-  @Override
-  protected int getInventoryYOffset() {
-    return 102;
+  public TinkerChestContainerMenu(int id, Inventory inv, @Nullable FriendlyByteBuf buf) {
+    this(id, inv, getBlockEntity(buf, AbstractChestBlockEntity.class));
   }
 
   /** Resizable inventory */
   public static class DynamicChestInventory extends SideInventoryContainer<AbstractChestBlockEntity> {
-    public DynamicChestInventory(MenuType<?> containerType, int windowId, Inventory inv, AbstractChestBlockEntity tile, int x, int y, int columns) {
-      super(containerType, windowId, inv, tile, x, y, columns);
+    public DynamicChestInventory(MenuType<?> containerType, int windowId, AbstractChestBlockEntity tile, int x, int y, int columns) {
+      super(containerType, windowId, tile, x, y, columns);
     }
   }
 }

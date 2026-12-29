@@ -10,7 +10,6 @@ import slimeknights.mantle.client.screen.ModuleScreen;
 import slimeknights.mantle.client.screen.MultiModuleScreen;
 import slimeknights.mantle.client.screen.element.ScreenElement;
 import slimeknights.mantle.client.screen.widget.SliderWidget;
-import slimeknights.mantle.inventory.BaseContainerMenu;
 import slimeknights.tconstruct.tables.client.inventory.widget.BorderWidget;
 
 public class SideInventoryScreen<P extends MultiModuleScreen<?>, C extends AbstractContainerMenu> extends ModuleScreen<P,C> {
@@ -83,7 +82,8 @@ public class SideInventoryScreen<P extends MultiModuleScreen<?>, C extends Abstr
   }
 
   protected boolean shouldDrawName() {
-    return this.menu instanceof BaseContainerMenu<?>;
+    // TODO: should this be filtered somehow?
+    return true;
   }
 
   @Override

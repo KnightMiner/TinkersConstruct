@@ -34,6 +34,6 @@ public class SingleItemScreenFactory implements ScreenConstructor<SingleItemCont
 
   @Override
   public BackgroundContainerScreen<SingleItemContainerMenu> create(SingleItemContainerMenu container, Inventory inventory, Component name) {
-    return new BackgroundContainerScreen<>(container, inventory, name, HEIGHT, getBackground(container.getTile()));
+    return new BackgroundContainerScreen<>(container, inventory, name, HEIGHT, getBackground(container.getBlockEntity()));
   }
 }

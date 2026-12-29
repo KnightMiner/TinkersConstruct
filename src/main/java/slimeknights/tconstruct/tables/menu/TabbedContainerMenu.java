@@ -16,12 +16,12 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLEnvironment;
-import net.neoforged.neoforge.api.distmarker.Dist;
 import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 import org.apache.commons.lang3.tuple.Pair;
-import slimeknights.mantle.inventory.EmptyItemHandler;
 import slimeknights.mantle.util.RegistryHelper;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.config.Config;
@@ -43,7 +43,7 @@ public class TabbedContainerMenu<TILE extends BlockEntity> extends TriggeringMul
   private static final TinkerBlockComp COMPARATOR = new TinkerBlockComp();
   public final List<Pair<BlockPos, BlockState>> stationBlocks;
 
-  public TabbedContainerMenu(MenuType<?> containerType, int id, @Nullable Inventory inv, @Nullable TILE tile) {
+  public TabbedContainerMenu(MenuType<?> containerType, int id, Inventory inv, @Nullable TILE tile) {
     super(containerType, id, inv, tile);
 
     this.stationBlocks = Lists.newLinkedList();
@@ -104,17 +104,17 @@ public class TabbedContainerMenu<TILE extends BlockEntity> extends TriggeringMul
   }
 
   /** Adds a side inventory to this container */
-  protected void addChestSideInventory() {
-    if (tile == null || inv == null) {
+  protected void addChestSideInventory(Inventory inv) {
+    if (blockEntity == null) {
       return;
     }
-    Level world = tile.getLevel();
+    Level world = blockEntity.getLevel();
     if (world != null) {
       // detect side inventory
       BlockEntity inventoryTE = null;
       Direction accessDir = null;
 
-      BlockPos pos = tile.getBlockPos();
+      BlockPos pos = blockEntity.getBlockPos();
       horizontals:
       for (Direction dir : Direction.Plane.HORIZONTAL) {
         // skip any tables in this multiblock
@@ -148,7 +148,7 @@ public class TabbedContainerMenu<TILE extends BlockEntity> extends TriggeringMul
       if (inventoryTE != null) {
         int invSlots = inventoryTE.getCapability(ForgeCapabilities.ITEM_HANDLER, accessDir).orElse(EmptyItemHandler.INSTANCE).getSlots();
         int columns = Mth.clamp((invSlots - 1) / 9 + 1, 3, 6);
-        this.addSubContainer(new SideInventoryContainer<>(TinkerTables.craftingStationContainer.get(), containerId, inv, inventoryTE, accessDir, -6 - 18 * 6, 8, columns), false);
+        this.addSubmodule(new SideInventoryContainer<>(TinkerTables.craftingStationContainer.get(), containerId, inventoryTE, accessDir, -6 - 18 * 6, 8, columns), false);
       }
     }
   }
@@ -158,7 +158,6 @@ public class TabbedContainerMenu<TILE extends BlockEntity> extends TriggeringMul
    * @param tileEntity  Tile to check
    * @return  True if blacklisted
    */
-  @SuppressWarnings("deprecation")  // your tag utils are overkill
   private static boolean isUsable(BlockEntity tileEntity, Player player) {
     // must not be blacklisted and be usable
     return (Config.COMMON.disableSideInventoryWhitelist.get() || RegistryHelper.contains(BuiltInRegistries.BLOCK_ENTITY_TYPE, TinkerTags.TileEntityTypes.SIDE_INVENTORIES, tileEntity.getType()))
@@ -181,11 +180,10 @@ public class TabbedContainerMenu<TILE extends BlockEntity> extends TriggeringMul
    * Sends a update to the client's current screen.
    */
   public void updateScreen() {
-    if (this.tile != null) {
-      if (this.tile.getLevel() != null) {
-        if (this.tile.getLevel().isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-          ClientOnly.clientScreenUpdate();
-        }
+    if (this.blockEntity != null) {
+      Level level = blockEntity.getLevel();
+      if (level != null && level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+        ClientOnly.clientScreenUpdate();
       }
     }
   }
@@ -194,11 +192,10 @@ public class TabbedContainerMenu<TILE extends BlockEntity> extends TriggeringMul
    * Tells the client to display the LOCALIZED error message
    */
   public void error(final MutableComponent message) {
-    if (this.tile != null) {
-      if (this.tile.getLevel() != null) {
-        if (this.tile.getLevel().isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-          ClientOnly.clientError(message);
-        }
+    if (this.blockEntity != null) {
+      Level level = this.blockEntity.getLevel();
+      if (level != null && level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+        ClientOnly.clientError(message);
       }
     }
   }
@@ -207,11 +204,10 @@ public class TabbedContainerMenu<TILE extends BlockEntity> extends TriggeringMul
    * Tells the client to display the LOCALIZED warning message
    */
   public void warning(final MutableComponent message) {
-    if (this.tile != null) {
-      if (this.tile.getLevel() != null) {
-        if (this.tile.getLevel().isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
-          ClientOnly.clientWarning(message);
-        }
+    if (this.blockEntity != null) {
+      Level level = this.blockEntity.getLevel();
+      if (level != null && level.isClientSide && FMLEnvironment.dist == Dist.CLIENT) {
+        ClientOnly.clientWarning(message);
       }
     }
   }
