@@ -14,11 +14,9 @@ import slimeknights.tconstruct.library.utils.TeleportHelper;
 
 /** Fluid effect that randomly teleports the target. */
 public record RandomTeleportFluidEffect(LevelingInt diameter, LevelingInt chances) implements FluidEffect<FluidEffectContext.Entity> {
-  private static final LevelingInt DEFAULT = LevelingInt.flat(16);
-  // TODO 1.21: remove defaults
   public static final RecordLoadable<RandomTeleportFluidEffect> LOADER = RecordLoadable.create(
-    LevelingInt.LOADABLE.defaultField("diameter", DEFAULT, true, RandomTeleportFluidEffect::diameter),
-    LevelingInt.LOADABLE.defaultField("chances", DEFAULT, true, RandomTeleportFluidEffect::chances),
+    LevelingInt.LOADABLE.requiredField("diameter", RandomTeleportFluidEffect::diameter),
+    LevelingInt.LOADABLE.requiredField("chances", RandomTeleportFluidEffect::chances),
     RandomTeleportFluidEffect::new);
 
   @Override

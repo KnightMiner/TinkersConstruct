@@ -40,8 +40,7 @@ public record FireFluidEffect(TimeAction action, int time) implements FluidEffec
     if (this.action == TimeAction.ADD) {
       float value = level.value();
       if (action.execute()) {
-        // current time is in ticks, so need to divide to get seconds, do a rounded divide
-        target.setSecondsOnFire(Math.round(time * value) + (target.getRemainingFireTicks() + 10) / 20);
+        target.igniteForTicks(Math.round(time * value * 20) + target.getRemainingFireTicks());
       }
       return value;
     } else {
@@ -49,7 +48,7 @@ public record FireFluidEffect(TimeAction action, int time) implements FluidEffec
       float existing = target.getRemainingFireTicks() / 20f / time;
       float effective = level.effective(existing);
       if (action.execute()) {
-        target.setSecondsOnFire(Math.round(time * effective));
+        target.igniteForSeconds(time * effective);
       }
       // only consume what we changed
       return effective - existing;

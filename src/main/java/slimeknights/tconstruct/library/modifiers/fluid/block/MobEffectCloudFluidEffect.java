@@ -7,7 +7,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
-import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.modifiers.fluid.EffectLevel;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffect;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectContext;
@@ -21,7 +20,6 @@ import java.util.List;
  * @see FluidMobEffect.Builder
  */
 public record MobEffectCloudFluidEffect(List<FluidMobEffect> effects) implements FluidEffect<FluidEffectContext.Block> {
-  private static final String FORMAT = TConstruct.makeTranslationKey("fluid_effect", "mob_effect.set");
   public static final RecordLoadable<MobEffectCloudFluidEffect> LOADER = RecordLoadable.create(
     FluidMobEffect.LOADABLE.list(1).requiredField("effects", e -> e.effects),
     MobEffectCloudFluidEffect::new);

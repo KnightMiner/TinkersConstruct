@@ -22,8 +22,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.loadable.primitive.BooleanLoadable;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
+import slimeknights.mantle.network.PacketHelper;
 import slimeknights.tconstruct.common.Sounds;
-import slimeknights.tconstruct.common.network.TinkerNetwork;
 import slimeknights.tconstruct.library.modifiers.fluid.EffectLevel;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffect;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectContext;
@@ -127,7 +127,7 @@ public record MoveBlocksFluidEffect(boolean push, SoundEvent sound) implements F
       // if execute, we actually get to move the blocks
       if (action.execute()) {
         moveBlocks(world, pos, originalState, facing, direction, moving);
-        TinkerNetwork.getInstance().sendToClientsAround(new PushBlockRowPacket(pos, direction, push, moving), world, pos);
+        PacketHelper.sendToPlayersTrackingPosition(world, pos, new PushBlockRowPacket(pos, direction, push, moving));
         world.playSound(null, pos, Sounds.SLIME_SLING.getSound(), SoundSource.BLOCKS, 0.5F, world.random.nextFloat() * (push ? 0.25F : 0.15f) + 0.6F);
       }
       return 1;
