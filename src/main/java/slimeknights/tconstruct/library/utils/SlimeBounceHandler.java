@@ -4,24 +4,22 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingTickEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.tconstruct.common.Sounds;
+import slimeknights.tconstruct.library.TinkerData;
 
 import javax.annotation.Nullable;
-import java.util.IdentityHashMap;
 
 /** Logic for entities bouncing */
 public class SlimeBounceHandler {
   private SlimeBounceHandler() {}
-  private static final IdentityHashMap<Entity, BounceInfo> BOUNCING_ENTITIES = new IdentityHashMap<>();
 
   /** Registers event handlers */
   public static void init() {
-    MinecraftForge.EVENT_BUS.addListener(SlimeBounceHandler::onLivingTick);
-    MinecraftForge.EVENT_BUS.addListener(SlimeBounceHandler::serverStopping);
+    NeoForge.EVENT_BUS.addListener(SlimeBounceHandler::onLivingTick);
   }
 
   /**
@@ -39,38 +37,28 @@ public class SlimeBounceHandler {
    */
   public static void addBounceHandler(LivingEntity entity, @Nullable Vec3 bounce) {
     // no fake players PlayerTick event
-    if (entity instanceof FakePlayer) {
-      return;
-    }
-    // update bounce info
-    BounceInfo info = BOUNCING_ENTITIES.get(entity);
-    if (info == null) {
-      BOUNCING_ENTITIES.put(entity, new BounceInfo(entity, bounce));
-    } else if (bounce != null) {
-      // updated bounce if needed
-      info.bounce = bounce;
-      // add one to the tick as there is a 1 tick delay between falling and ticking for many entities
-      info.bounceTick = entity.tickCount + 1;
-      Vec3 motion = entity.getDeltaMovement();
-      info.lastMagSq = motion.x * motion.x + motion.z * motion.z;
-      info.lastAngle = Mth.atan2(motion.z, motion.x);
+    if (!(entity instanceof FakePlayer)) {
+      // update bounce info
+      entity.getData(TinkerData.BOUNCE_INFO).update(entity, bounce);
     }
   }
 
   /** Called on living tick to preserve momentum and bounce */
-  private static void onLivingTick(LivingTickEvent event) {
-    LivingEntity entity = event.getEntity();
-    BounceInfo info = BOUNCING_ENTITIES.get(entity);
+  private static void onLivingTick(EntityTickEvent.Pre event) {
+    // TODO: does using the POST event simplify this at all?
+    Entity entity = event.getEntity();
+    LivingEntity living = entity instanceof LivingEntity l ? l : null;
+    BounceInfo info = entity.getData(TinkerData.BOUNCE_INFO);
 
     // if we have info for this entity, time to work
-    if (info != null) {
+    if (info.active) {
       // if flying, nothing to do
-      if (entity.isFallFlying() || entity.isSpectator()) {
-        BOUNCING_ENTITIES.remove(entity);
+      if (entity.isSpectator() || (living != null && living.isFallFlying())) {
+        info.reset();
         return;
       }
 
-      // if its the bounce tick, time to bounce. This is to circumvent the logic that resets y motion after landing
+      // if it's the bounce tick, time to bounce. This is to circumvent the logic that resets y motion after landing
       if (entity.tickCount == info.bounceTick) {
         if (info.bounce != null) {
           entity.setDeltaMovement(info.bounce);
@@ -79,7 +67,7 @@ public class SlimeBounceHandler {
         info.bounceTick = 0;
       }
 
-      boolean isInAir = !entity.onGround() && !entity.isInWater() && !entity.onClimbable();
+      boolean isInAir = !entity.onGround() && !entity.isInWater() && (living == null || !living.onClimbable());
 
       // preserve motion
       if (isInAir && info.lastMagSq > 0) {
@@ -119,7 +107,7 @@ public class SlimeBounceHandler {
         if (info.endHandler == 0) {
           info.endHandler = entity.tickCount + 5;
         } else if (entity.tickCount > info.endHandler) {
-          BOUNCING_ENTITIES.remove(entity);
+          info.reset();
         }
       } else {
         info.endHandler = 0;
@@ -128,13 +116,10 @@ public class SlimeBounceHandler {
     }
   }
 
-  /** Called on server shutdown to prevent memory leaks */
-  private static void serverStopping(ServerStoppingEvent event) {
-    BOUNCING_ENTITIES.clear();
-  }
-
   /** Data class to keep track of bouncing info for an entity */
-  private static class BounceInfo {
+  @Internal
+  public static class BounceInfo {
+    private boolean active = false;
     /** Velocity the entity should have, unused if null */
     @Nullable
     private Vec3 bounce;
@@ -151,16 +136,35 @@ public class SlimeBounceHandler {
     /** Last angle of motion, used for sound effects */
     private double lastAngle;
 
-    public BounceInfo(LivingEntity entity, @Nullable Vec3 bounce) {
-      this.bounce = bounce;
+    /** Resets the data to default */
+    private void reset() {
+      this.active = false;
+      this.bounce = null;
+      this.stopMagTick = 0;
+      this.wasInAir = false;
+      this.endHandler = 0;
+      this.lastAngle = 0;
+    }
+
+    /** Updates the bounce data based on the given arguments */
+    private void update(LivingEntity entity, @Nullable Vec3 bounce) {
       if (bounce != null) {
         // add one to the tick as there is a 1 tick delay between falling and ticking for many entities
         this.bounceTick = entity.tickCount + 1;
-      } else {
+      } else if (!active) {
         this.bounceTick = 0;
       }
-      Vec3 motion = entity.getDeltaMovement();
-      this.lastMagSq = motion.x * motion.x + motion.z * motion.z;
+      // if already active, skip updates when given a null bounce
+      if (!active || bounce != null) {
+        this.bounce = bounce;
+        Vec3 motion = entity.getDeltaMovement();
+        this.lastMagSq = motion.x * motion.x + motion.z * motion.z;
+        // update angle if currently active
+        if (active) {
+          this.lastAngle = Mth.atan2(motion.z, motion.x);
+        }
+      }
+      active = true;
     }
   }
 }
