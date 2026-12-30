@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -19,16 +20,16 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.AbstractArrow.Pickup;
-import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
@@ -39,11 +40,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.ForgeMod;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
-import net.neoforged.neoforge.event.entity.ProjectileImpactEvent.ImpactResult;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingJumpEvent;
@@ -54,7 +53,6 @@ import net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent;
 import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import net.neoforged.neoforge.eventbus.api.Event.Result;
 import slimeknights.mantle.registration.MantleData;
 import slimeknights.mantle.util.CombatHelper;
 import slimeknights.mantle.util.RegistryHelper;
@@ -62,7 +60,6 @@ import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.common.TinkerDamageTypes;
 import slimeknights.tconstruct.common.TinkerTags;
-import slimeknights.tconstruct.common.network.TinkerNetwork;
 import slimeknights.tconstruct.library.TinkerAttributes;
 import slimeknights.tconstruct.library.TinkerData;
 import slimeknights.tconstruct.library.TinkerEffects;
@@ -73,7 +70,6 @@ import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.entity.ReusableProjectile;
 import slimeknights.tconstruct.library.modifiers.hook.build.ConditionalStatModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.interaction.GeneralInteractionModifierHook;
-import slimeknights.tconstruct.library.tools.capability.TinkerDataKeys;
 import slimeknights.tconstruct.library.tools.component.ModifierEntries;
 import slimeknights.tconstruct.library.tools.component.VolatileFlags;
 import slimeknights.tconstruct.library.tools.component.VolatileIntegers;
@@ -88,7 +84,7 @@ import slimeknights.tconstruct.tools.modules.ranged.common.RestrictAngleModule;
 
 import java.util.List;
 
-/** Events to implement modifier specific behaviors, such as those defined by {@link TinkerDataKeys}. General hooks will typically be in {@link ToolEvents} */
+/** Events to implement modifier specific behaviors, such as those defined by attachments in {@link TinkerData}. General hooks will typically be in {@link ToolEvents} */
 @EventBusSubscriber(modid = TConstruct.MOD_ID)
 public class ModifierEvents {
   @SubscribeEvent
@@ -124,27 +120,24 @@ public class ModifierEvents {
   /** Causes more gold armor to drop */
   @SubscribeEvent
   static void onLivingDrops(LivingDropsEvent event) {
-    DamageSource source = event.getSource();
-    if (source != null) {
-      float gold = (float) event.getEntity().getAttributeValue(TinkerAttributes.CHRYSOPHILITE);
-      if (gold > 0) {
-        float extraChance = 0.04f * gold;
-        LivingEntity target = event.getEntity();
-        // check each slot for gold
-        for (EquipmentSlot slot : EquipmentSlot.values()) {
-          ItemStack stack = target.getItemBySlot(slot);
-          RandomSource random = target.getRandom();
-          // if the stack is gold, and it drops, we get it
-          // don't have to worry about checking if it already dropped, the stacks are removed on drop
-          if (!stack.isEmpty() && !EnchantmentHelper.hasVanishingCurse(stack) && stack.makesPiglinsNeutral(target) && random.nextFloat() < extraChance) {
-            // mobs damage items on drop, its kinda weird
-            if (stack.isDamageableItem()) {
-              stack.setDamageValue(stack.getMaxDamage() - random.nextInt(1 + random.nextInt(Math.max(stack.getMaxDamage() - 3, 1))));
-            }
-            // remove stack to prevent further drops
-            event.getDrops().add(target.spawnAtLocation(stack));
-            target.setItemSlot(slot, ItemStack.EMPTY);
+    float gold = (float) event.getEntity().getAttributeValue(TinkerAttributes.CHRYSOPHILITE);
+    if (gold > 0) {
+      float extraChance = 0.04f * gold;
+      LivingEntity target = event.getEntity();
+      // check each slot for gold
+      for (EquipmentSlot slot : EquipmentSlot.values()) {
+        ItemStack stack = target.getItemBySlot(slot);
+        RandomSource random = target.getRandom();
+        // if the stack is gold, and it drops, we get it
+        // don't have to worry about checking if it already dropped, the stacks are removed on drop
+        if (!stack.isEmpty() && !EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP) && stack.makesPiglinsNeutral(target) && random.nextFloat() < extraChance) {
+          // mobs damage items on drop, its kinda weird
+          if (stack.isDamageableItem()) {
+            stack.setDamageValue(stack.getMaxDamage() - random.nextInt(1 + random.nextInt(Math.max(stack.getMaxDamage() - 3, 1))));
           }
+          // remove stack to prevent further drops
+          event.getDrops().add(target.spawnAtLocation(stack));
+          target.setItemSlot(slot, ItemStack.EMPTY);
         }
       }
     }
@@ -216,26 +209,26 @@ public class ModifierEvents {
   /** Boosts critical hit damage */
   @SubscribeEvent
   static void onCritical(CriticalHitEvent event) {
-    if (event.getResult() != Result.DENY) {
+    // ignore cases where it was critical but someone changed it to not
+    boolean isCritical = event.isCriticalHit();
+    if (isCritical || !event.isVanillaCritical()) {
       // force critical if not already critical and in the air
       LivingEntity living = event.getEntity();
 
       // critical boost is defined where the base value is 150%, setting smaller amounts can reduce the critical damage
       // this event however is defined in terms of adding or subtracting critical, so just treat it as additive
-      Attribute attribute = TinkerAttributes.CRITICAL_DAMAGE.get();
-      double criticalBoost = living.getAttributeValue(attribute) - attribute.getDefaultValue();
+      double criticalBoost = living.getAttributeValue(TinkerAttributes.CRITICAL_DAMAGE) - TinkerAttributes.CRITICAL_DAMAGE.value().getDefaultValue();
       if (criticalBoost > 0) {
         // make it critical if we meet our simpler conditions, note this does not boost attack damage
-        boolean isCritical = event.isVanillaCritical() || event.getResult() == Result.ALLOW;
         if (!isCritical && TinkerPredicate.AIRBORNE.matches(living)) {
           isCritical = true;
-          event.setResult(Result.ALLOW);
+          event.setCriticalHit(true);
         }
 
         // if we either were or became critical, time to boost
         if (isCritical) {
           // adds +5% critical hit per level
-          event.setDamageModifier((float) (event.getDamageModifier() + criticalBoost));
+          event.setDamageMultiplier((float) (event.getDamageMultiplier() + criticalBoost));
         }
       }
     }
@@ -244,9 +237,9 @@ public class ModifierEvents {
   @SubscribeEvent
   static void onPotionStart(MobEffectEvent.Added event) {
     MobEffectInstance newEffect = event.getEffectInstance();
-    if (!newEffect.isInfiniteDuration() && !newEffect.getCurativeItems().isEmpty()) {
+    if (!newEffect.isInfiniteDuration() && !newEffect.getCures().isEmpty()) {
       // use two different stats based on whether the effect is beneficial
-      boolean beneficial = newEffect.getEffect().isBeneficial();
+      boolean beneficial = newEffect.getEffect().value().isBeneficial();
       LivingEntity entity = event.getEntity();
       double multiplier = entity.getAttributeValue(beneficial ? TinkerAttributes.GOOD_EFFECT_DURATION : TinkerAttributes.BAD_EFFECT_DURATION);
       if (multiplier != 1) {
@@ -261,7 +254,7 @@ public class ModifierEvents {
   static void bounceOnFall(LivingFallEvent event) {
     LivingEntity living = event.getEntity();
     // using fall distance as the event distance could be reduced by jump boost
-    if (living == null || (living.fallDistance < 3 && living.getDeltaMovement().y > -0.3) || living.fallDistance <= 0.5f + living.getAttributeValue(ForgeMod.STEP_HEIGHT_ADDITION.get())) {
+    if (living.fallDistance < 3 && living.getDeltaMovement().y > -0.3 || living.fallDistance <= 0.5f + living.getAttributeValue(Attributes.STEP_HEIGHT)) {
       return;
     }
     // can the entity bounce?
@@ -380,16 +373,12 @@ public class ModifierEvents {
                 // use the shield accuracy and velocity stats when reflecting
                 float velocity = ConditionalStatModifierHook.getModifiedStat(tool, target, ToolStats.VELOCITY) * 1.1f;
                 projectile.shoot(reboundAngle.x, reboundAngle.y, reboundAngle.z, velocity, ModifierUtil.getInaccuracy(tool, target));
-                if (projectile instanceof AbstractHurtingProjectile hurting) {
-                  hurting.xPower = reboundAngle.x * 0.1;
-                  hurting.yPower = reboundAngle.y * 0.1;
-                  hurting.zPower = reboundAngle.z * 0.1;
-                }
-                if (target.getType() == EntityType.PLAYER) {
-                  TinkerNetwork.getInstance().sendVanillaPacket(new ClientboundSetEntityMotionPacket(projectile), target);
+                if (target.getType() == EntityType.PLAYER && target instanceof ServerPlayer player) {
+                  player.connection.send(new ClientboundSetEntityMotionPacket(projectile));
                 }
                 level.playSound(null, target.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 1.5F + level.random.nextFloat() * 0.4F);
-                event.setImpactResult(ImpactResult.SKIP_ENTITY);
+                // TODO: in 1.20, this also marked the entity as ignored, do we still need to do that?
+                event.setCanceled(true);
                 // damage the shield, and stop using it if needed
                 if (ToolDamageUtil.damageAnimated(tool, 3, target, target.getUsedItemHand())) {
                   target.stopUsingItem();
@@ -424,24 +413,32 @@ public class ModifierEvents {
           arrow.piercingIgnoreEntityIds.add(target.getId());
         }
 
-        // calculate damage, bonus on crit
-        int damage = Mth.ceil(Mth.clamp(arrow.getDeltaMovement().length() * arrow.getBaseDamage(), 0.0D, Integer.MAX_VALUE));
-        if (arrow.isCritArrow()) {
-          damage = (int) Math.min(target.getRandom().nextInt(damage / 2 + 2) + (long) damage, Integer.MAX_VALUE);
-        }
-
         // create damage source, don't use projectile sources as that makes endermen ignore it
         Entity owner = arrow.getOwner();
-        DamageSource damageSource = CombatHelper.damageSource(TinkerDamageTypes.MELEE_ARROW, projectile, owner);
         LivingEntity livingOwner = ModifierUtil.asLiving(owner);
         if (livingOwner != null) {
           livingOwner.setLastHurtMob(target);
+        }
+        DamageSource damageSource = CombatHelper.damageSource(TinkerDamageTypes.MELEE_ARROW, projectile, owner);
+
+        // determine arrow damage
+        double baseDamage = arrow.getBaseDamage();
+        ItemStack weapon = arrow.getWeaponItem();
+        //noinspection ConstantValue  wrongly annotated
+        if (weapon != null && level instanceof ServerLevel server) {
+          baseDamage = EnchantmentHelper.modifyDamage(server, weapon, target, damageSource, (float) baseDamage);
+        }
+
+        // calculate damage, bonus on crit
+        int damage = Mth.ceil(Mth.clamp(arrow.getDeltaMovement().length() * baseDamage, 0.0D, Integer.MAX_VALUE));
+        if (arrow.isCritArrow()) {
+          damage = (int) Math.min(target.getRandom().nextInt(damage / 2 + 2) + (long) damage, Integer.MAX_VALUE);
         }
 
         // handle fire
         int remainingFire = target.getRemainingFireTicks();
         if (arrow.isOnFire()) {
-          target.setSecondsOnFire(5);
+          target.igniteForSeconds(5);
         }
 
         // hurt the enderman
@@ -451,20 +448,14 @@ public class ModifierEvents {
           }
 
           // knockback from punch
-          int knockback = arrow.getKnockback();
-          if (knockback > 0) {
-            Vec3 knockbackVec = arrow.getDeltaMovement().multiply(1.0D, 0.0D, 1.0D).normalize().scale(knockback * 0.6D);
-            if (knockbackVec.lengthSqr() > 0.0D) {
-              target.push(knockbackVec.x, 0.1D, knockbackVec.z);
-            }
-          }
-
-          if (!level.isClientSide && livingOwner != null) {
-            EnchantmentHelper.doPostHurtEffects(target, livingOwner);
-            EnchantmentHelper.doPostDamageEffects(livingOwner, target);
+          arrow.doKnockback(target, damageSource);
+          if (level instanceof ServerLevel server) {
+            EnchantmentHelper.doPostAttackEffectsWithItemSource(server, target, damageSource, weapon);
           }
 
           arrow.doPostHurtEffects(target);
+
+          // skipped arrow effect packet as target will not be players since players are not endermen
 
           if (!target.isAlive() && arrow.piercedAndKilledEntities != null) {
             arrow.piercedAndKilledEntities.add(target);
@@ -485,10 +476,9 @@ public class ModifierEvents {
         } else {
           // reset fire and drop the arrow
           target.setRemainingFireTicks(remainingFire);
-          arrow.setDeltaMovement(arrow.getDeltaMovement().scale(-0.1D));
-          arrow.setYRot(arrow.getYRot() + 180.0F);
-          arrow.yRotO += 180.0F;
-          if (!level.isClientSide && arrow.getDeltaMovement().lengthSqr() < 1.0E-7D) {
+          arrow.deflect(ProjectileDeflection.REVERSE, target, owner, false);
+          arrow.setDeltaMovement(arrow.getDeltaMovement().scale(0.2));
+          if (!level.isClientSide && arrow.getDeltaMovement().lengthSqr() < 1.0E-7) {
             if (arrow.pickup == AbstractArrow.Pickup.ALLOWED) {
               arrow.spawnAtLocation(arrow.getPickupItem(), 0.1F);
             }
