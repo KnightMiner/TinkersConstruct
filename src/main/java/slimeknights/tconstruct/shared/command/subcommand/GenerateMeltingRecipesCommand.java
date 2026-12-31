@@ -1,12 +1,17 @@
 package slimeknights.tconstruct.shared.command.subcommand;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 import lombok.RequiredArgsConstructor;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -14,23 +19,26 @@ import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.recipes.FinishedRecipe;
+import net.minecraft.data.recipes.RecipeBuilder;
+import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.Container;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.common.capabilities.ForgeCapabilities;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
@@ -48,7 +56,6 @@ import slimeknights.mantle.fluid.transfer.IFluidContainerTransfer.TransferDirect
 import slimeknights.mantle.fluid.transfer.IFluidContainerTransfer.TransferResult;
 import slimeknights.mantle.recipe.helper.FluidOutput;
 import slimeknights.mantle.util.JsonHelper;
-import slimeknights.mantle.util.LogicHelper;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.recipe.melting.MeltingRecipeBuilder;
 import slimeknights.tconstruct.library.recipe.melting.MeltingRecipeLookup;
@@ -66,7 +73,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.BiFunction;
-import java.util.function.Consumer;
 import java.util.function.Function;
 
 /** Generates melting recipes based on crafting recipes */
@@ -93,12 +99,11 @@ public class GenerateMeltingRecipesCommand {
   }
 
   /** Runs the command */
-  @SuppressWarnings({"unchecked", "removal"})  // not like we are using the generics at all
-  private static <C extends Container, T extends Recipe<C>> int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+  private static <I extends RecipeInput, R extends Recipe<I>> int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
     long startTime = System.nanoTime();
     Holder<RecipeType<?>> recipeType = ResourceArgument.getResource(context, "recipe_type", Registries.RECIPE_TYPE);
 
-    // determine the path for the resulting datapack
+    // determine the path for the resulting data pack
     ServerLevel level = context.getSource().getLevel();
     Path pack = GeneratePackHelper.getDatapackPath(level.getServer());
     GeneratePackHelper.saveMcmeta(pack);
@@ -133,11 +138,21 @@ public class GenerateMeltingRecipesCommand {
     Comparator<MeltingResult> nameComparator = Comparator.<MeltingResult,ResourceLocation>comparing(r -> Loadables.FLUID.getKey(r.fluid.getFluid())).reversed();
     MutableInt successes = new MutableInt(0);
     Path data = pack.resolve(PackType.SERVER_DATA.getDirectory());
-    Consumer<FinishedRecipe> consumer = recipe -> {
-      ResourceLocation id = recipe.getId();
-      Path path = data.resolve(id.getNamespace() + "/recipes/" + id.getPath() + ".json");
-      if (GeneratePackHelper.saveJson(recipe.serializeRecipe(), path)) {
-        successes.increment();
+    DynamicOps<JsonElement> ops = access.createSerializationContext(JsonOps.INSTANCE);
+    RecipeOutput output = new RecipeOutput() {
+      @SuppressWarnings("removal")
+      @Override
+      public Advancement.Builder advancement() {
+        return Advancement.Builder.advancement().parent(RecipeBuilder.ROOT_RECIPE_ADVANCEMENT);
+      }
+
+      @Override
+      public void accept(ResourceLocation id, Recipe<?> recipe, @Nullable AdvancementHolder advancement, ICondition... conditions) {
+        Path path = data.resolve(id.getNamespace() + "/recipes/" + id.getPath() + ".json");
+        if (GeneratePackHelper.saveJson(JsonHelper.serialize(ops, Recipe.CODEC, recipe), path)) {
+          successes.increment();
+        }
+        // don't bother with advancement as melting recipes do not use the recipe book
       }
     };
 
@@ -147,16 +162,18 @@ public class GenerateMeltingRecipesCommand {
 
     // iterate all recipes and try adding a melting recipe
     MeltingCache cache = new MeltingCache();
-    for (Recipe<?> recipe : level.getRecipeManager().getAllRecipesFor((RecipeType<T>) recipeType.get())) {
+    //noinspection unchecked  we don't actually care about the type
+    for (RecipeHolder<R> holder : level.getRecipeManager().getAllRecipesFor((RecipeType<R>) recipeType.value())) {
       // skip any recipes that are specifically blacklisted
-      if (skipRecipes.contains(recipe.getId())) {
+      if (skipRecipes.contains(holder.id())) {
         continue;
       }
+      Recipe<?> recipe = holder.value();
       ItemStack resultStack = recipe.getResultItem(access);
-      // don't bother with results that have NBT unless its a damagable item, in which case we ignore NBT and hope for the best
+      // don't bother with results that have a component patch as they may have more complex crafting
       // also skip anything already meltable
       Item result = resultStack.getItem();
-      if (resultStack.isEmpty() || (resultStack.hasTag() && !result.canBeDepleted()) || !melt.matches(result) || MeltingRecipeLookup.canMelt(result)) {
+      if (resultStack.isEmpty() || !resultStack.getComponentsPatch().isEmpty() || !melt.matches(result) || MeltingRecipeLookup.canMelt(result)) {
         continue;
       }
       List<MeltingResult> fluids = new ArrayList<>();
@@ -172,14 +189,15 @@ public class GenerateMeltingRecipesCommand {
           MeltingResult ingredientFluid = null;
           boolean didIgnore = false; // if true, we skipped something and are ineligible for a fluid next
           for (ItemStack stack : ingredient.getItems()) {
-            // if the ingredient has NBT, nothing we can do here
+            // if the ingredient has components, nothing we can do here
+            // TODO: could we make the lookup ingredient to fluid instead? would be less efficient
             // also skip if the item is disallowed as an input
-            if (stack.isEmpty() || stack.hasTag() || !inputs.matches(stack.getItem())) {
+            if (stack.isEmpty() || !stack.getComponentsPatch().isEmpty() || !inputs.matches(stack.getItem())) {
               break ingredientSearch;
             }
             // first, try getting its fluid
             MeltingResult newFluid = cache.get(stack.getItem());
-            // if it's not meltable, give up if its not ignorable
+            // if it's not meltable, give up if it's not ignorable
             if (newFluid == MeltingResult.EMPTY) {
               // if this item is not ignorable, give up.
               // if we found a fluid, give up. can't mix fluid and not fluid
@@ -265,13 +283,13 @@ public class GenerateMeltingRecipesCommand {
         for (int i = 1; i < fluids.size(); i++) {
           builder.addByproduct(fluids.get(i).toOutput());
         }
-        // mark it damagable if its true
-        if (result.canBeDepleted()) {
+        // mark it damageable if it's true
+        if (result.isDamageable(result.getDefaultInstance())) {
           // we don't know the proper unit size, but 10mb is pretty likely
           builder.setDamagable(10);
         }
         ResourceLocation id = Loadables.ITEM.getKey(result);
-        builder.save(consumer, new ResourceLocation("tinkers_generated", "melting/" + id.getNamespace() + '/' + id.getPath()));
+        builder.save(output, ResourceLocation.fromNamespaceAndPath("tinkers_generated", "melting/" + id.getNamespace() + '/' + id.getPath()));
       }
     }
 
@@ -296,7 +314,7 @@ public class GenerateMeltingRecipesCommand {
       if (fluid.isEmpty()) {
         return EMPTY;
       }
-      return new MeltingResult(fluid, output.getTag(), meltingFluid.temperature());
+      return new MeltingResult(fluid, output.getValueOrTag().right().orElse(null), meltingFluid.temperature());
     }
 
     /** Creates a transfer from a fluid stack instance */
@@ -317,7 +335,7 @@ public class GenerateMeltingRecipesCommand {
     /** Creates a fluid output for this object */
     public FluidOutput toOutput() {
       if (tag != null) {
-        return FluidOutput.fromTag(tag, fluid.getAmount(), fluid.getTag());
+        return FluidOutput.fromTag(tag, fluid.getAmount(), fluid.getComponentsPatch());
       }
       return FluidOutput.fromStack(fluid);
     }
@@ -339,7 +357,7 @@ public class GenerateMeltingRecipesCommand {
         return first.tag.equals(second.tag);
       }
       // if either lack a tag, do exact fluid
-      return first.fluid.isFluidEqual(second.fluid);
+      return FluidStack.isSameFluidSameComponents(first.fluid, second.fluid);
     }
 
     /** Combines two results into a larger result. Precondition is {@link #matches(MeltingResult, MeltingResult)} is true. */
@@ -430,14 +448,14 @@ public class GenerateMeltingRecipesCommand {
       }
       // handle buckets directly as its faster
       if (item instanceof BucketItem bucket) {
-        Fluid fluid = bucket.getFluid();
+        Fluid fluid = bucket.content;
         if (fluid != Fluids.EMPTY) {
           return MeltingResult.from(new FluidStack(fluid, FluidType.BUCKET_VOLUME));
         }
       }
       // fluid capability check
       try {
-        IFluidHandlerItem capability = LogicHelper.orElseNull(stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM));
+        IFluidHandlerItem capability = stack.getCapability(Capabilities.FluidHandler.ITEM);
         if (capability != null) {
           FluidStack contained = capability.getFluidInTank(0);
           if (!contained.isEmpty()) {
