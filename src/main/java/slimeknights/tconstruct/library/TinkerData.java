@@ -290,9 +290,6 @@ public class TinkerData {
   public static final DeferredDataComponent<SetComponent<ModifierId>> ATTACK_MODIFIERS = DATA_COMPONENTS.registerPersistent("attack_modifiers", ModifierSetWorktableRecipe.MODIFIER_SET_CODEC, ModifierSetWorktableRecipe.MODIFIER_SET_STREAM_CODEC);
 
   // modifier specific data
-  /** Marker used by {@link slimeknights.tconstruct.library.modifiers.modules.behavior.InfinityModule} to inform bows that the ammo stack is infinite. */
-  @Internal
-  public static final DeferredDataComponent<Unit> INFINITY = DATA_COMPONENTS.registerTransient("infinity", MantleStreamCodecs.UNIT);
   /** Marker used by {@link slimeknights.tconstruct.tools.modules.interaction.sling.SlingKnockbackModule} to mark that the melee attack is from the module */
   public static final DeferredDataComponent<Unit> SLING_KNOCKBACK = DATA_COMPONENTS.registerTransient("sling_knockback", MantleStreamCodecs.UNIT);
   /** Last fluid level for {@link slimeknights.tconstruct.tools.modules.ranged.ammo.SmashingModule} to prevent fluid dupes. */

@@ -1,11 +1,9 @@
 package slimeknights.tconstruct.library.modifiers.modules.behavior;
 
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Unit;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraft.world.entity.projectile.AbstractArrow.Pickup;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import slimeknights.mantle.data.loadable.common.ItemStackLoadable;
 import slimeknights.mantle.data.loadable.primitive.BooleanLoadable;
@@ -18,7 +16,6 @@ import slimeknights.tconstruct.library.modifiers.ModifierHolder;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
 import slimeknights.tconstruct.library.modifiers.hook.build.ModifierRemovalHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.BowAmmoModifierHook;
-import slimeknights.tconstruct.library.modifiers.hook.ranged.ProjectileShootModifierHook;
 import slimeknights.tconstruct.library.modifiers.modules.ModifierModule;
 import slimeknights.tconstruct.library.module.HookProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
@@ -37,10 +34,10 @@ import java.util.function.Predicate;
  * @param durabilityUsage      Amount of extra durability consumed when using this module.
  * @param checkStandardArrows  If true, won't fire infinite arrows if there are standard arrows.
  */
-public record InfinityModule(ItemStack ammo, String variantTag, int durabilityUsage, boolean checkStandardArrows) implements ModifierModule, BowAmmoModifierHook, ModifierRemovalHook, ProjectileShootModifierHook {
+public record InfinityModule(ItemStack ammo, String variantTag, int durabilityUsage, boolean checkStandardArrows) implements ModifierModule, BowAmmoModifierHook, ModifierRemovalHook {
   /** NBT marking the stack as infinity to set arrow pickup */
   private static final String INFINITY = "tic_infinity";
-  private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<InfinityModule>defaultHooks(ModifierHooks.BOW_AMMO, ModifierHooks.PROJECTILE_LAUNCH, ModifierHooks.PROJECTILE_SHOT, ModifierHooks.REMOVE);
+  private static final List<ModuleHook<?>> DEFAULT_HOOKS = HookProvider.<InfinityModule>defaultHooks(ModifierHooks.BOW_AMMO, ModifierHooks.REMOVE);
   public static final RecordLoadable<InfinityModule> LOADER = RecordLoadable.create(
     ItemStackLoadable.REQUIRED_ITEM_DATA.requiredField("ammo", InfinityModule::ammo),
     StringLoadable.DEFAULT.defaultField("variant_tag", "", InfinityModule::variantTag),
@@ -67,8 +64,9 @@ public record InfinityModule(ItemStack ammo, String variantTag, int durabilityUs
     // our available count is based on how many arrows we can create from the remaining durability, though round up to be nice
     int count = durabilityUsage <= 0 ? 64 : Math.min(64, (tool.getCurrentDurability() + durabilityUsage - 1) / durabilityUsage);
     ItemStack ammo = this.ammo.copyWithCount(count);
-    // mark the arrow as infinity for the projectile launch hook
-    ammo.set(TinkerData.INFINITY, Unit.INSTANCE);
+    // mark the arrow intangible so it becomes creative only pickup
+    // this data component is used by infinity, creative mode, and multishot arrows
+    ammo.set(DataComponents.INTANGIBLE_PROJECTILE, Unit.INSTANCE);
     // if a variant is requested, set that on the stack
     if (!variantTag.isEmpty()) {
       String variant = ResourceMap.get(tool, TinkerData.MODIFIER_STRING).getOrDefault(modifier.id(), "");
@@ -77,15 +75,6 @@ public record InfinityModule(ItemStack ammo, String variantTag, int durabilityUs
       }
     }
     return ammo;
-  }
-
-  @Override
-  public void onProjectileShoot(ToolStackView tool, ModifierEntry modifier, @Nullable LivingEntity shooter, ItemStack ammo, Projectile projectile, @Nullable AbstractArrow arrow, boolean primary) {
-    // for arrows fired by this module, set them to creative only pickup
-    // not an issue if you have multiple types of infinity, they all agree on the goal here
-    if (arrow != null && arrow.pickup != Pickup.CREATIVE_ONLY && ammo.has(TinkerData.INFINITY)) {
-      arrow.pickup = Pickup.CREATIVE_ONLY;
-    }
   }
 
   @Override
