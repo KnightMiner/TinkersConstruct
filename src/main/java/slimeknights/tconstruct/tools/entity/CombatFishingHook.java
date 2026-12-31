@@ -8,6 +8,7 @@ import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -43,8 +44,8 @@ import slimeknights.tconstruct.library.modifiers.entity.ProjectileWithKnockback;
 import slimeknights.tconstruct.library.modifiers.entity.ProjectileWithPower;
 import slimeknights.tconstruct.library.tools.helper.ToolAttackUtil;
 import slimeknights.tconstruct.library.tools.helper.ToolDamageUtil;
-import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.library.tools.stack.ToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 import slimeknights.tconstruct.tools.TinkerTools;
 
 import java.util.Objects;
@@ -99,6 +100,7 @@ public class CombatFishingHook extends FishingHook implements ProjectileWithKnoc
       velocity / length + this.random.triangle(0.5, maxRandom),
       velocity / length + this.random.triangle(0.5, maxRandom));
     this.setDeltaMovement(deltaMovement);
+    //noinspection SuspiciousNameCombination  same thing happens in vanilla
     this.setYRot((float)(Mth.atan2(deltaMovement.x, deltaMovement.z) * (180 / PI)));
     this.setXRot((float)(Mth.atan2(deltaMovement.y, deltaMovement.horizontalDistance()) * (180 / PI)));
     this.yRotO = this.getYRot();
@@ -106,11 +108,11 @@ public class CombatFishingHook extends FishingHook implements ProjectileWithKnoc
   }
 
   @Override
-  protected void defineSynchedData() {
-    super.defineSynchedData();
-    this.entityData.define(GRAPPLE, (byte) GrappleType.NONE.ordinal());
-    this.entityData.define(COLLECTING, false);
-    this.entityData.define(MATERIAL, MaterialId.UNKNOWN);
+  protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    super.defineSynchedData(builder);
+    builder.define(GRAPPLE, (byte) GrappleType.NONE.ordinal());
+    builder.define(COLLECTING, false);
+    builder.define(MATERIAL, MaterialId.UNKNOWN);
   }
 
   /** Gets the currently displayed material */
@@ -143,7 +145,11 @@ public class CombatFishingHook extends FishingHook implements ProjectileWithKnoc
     return entityData.get(GRAPPLE) != GrappleType.NONE.ordinal();
   }
 
-  /** Checks if drill is active */
+  /**
+   * Checks if drill is active
+   * @deprecated Drill currently does not function. In the process of reworking the design.
+   */
+  @Deprecated
   private boolean isDrill() {
     return entityData.get(GRAPPLE) == GrappleType.DRILL.ordinal();
   }
@@ -239,8 +245,10 @@ public class CombatFishingHook extends FishingHook implements ProjectileWithKnoc
         float oldHealth = targetLiving != null ? targetLiving.getHealth() : 0;
         if (target.hurt(source, damage)) {
           if (!this.level().isClientSide && owner instanceof LivingEntity ownerLiving) {
-            if (targetLiving != null) {
-              EnchantmentHelper.doPostHurtEffects(targetLiving, owner);
+            if (targetLiving != null && level() instanceof ServerLevel level) {
+              // want to ensure we do not apply weapon effects so enchanted main hand does not impact this
+              // we already applied modifiers to the hook
+              EnchantmentHelper.doPostAttackEffectsWithItemSource(level, targetLiving, source, null);
             }
 
             // run modifier hook
@@ -297,9 +305,10 @@ public class CombatFishingHook extends FishingHook implements ProjectileWithKnoc
     // goal is dividing the scale by the square root of the length, computed as the negative 4th root of the length squared to reduce sqrt calls.
     knockback = knockback.scale(GRAPPLE_STRENGTH * Math.pow(knockback.lengthSqr(), -0.25f));
     owner.push(knockback.x, knockback.y, knockback.z);
+    /* TODO: drill needs to be reconsidered given its now uses weapon instead of main hand
     if (isDrill() && owner instanceof Player player) {
       player.startAutoSpinAttack(20);
-    }
+    }*/
     if (owner instanceof ServerPlayer player) {
       player.connection.send(new ClientboundSetEntityMotionPacket(player.getId(), player.getDeltaMovement()));
     }
@@ -386,7 +395,11 @@ public class CombatFishingHook extends FishingHook implements ProjectileWithKnoc
   }
 
   /** Grappling behavior options */
-  public enum GrappleType { NONE, DASH, DRILL }
+  public enum GrappleType {
+    NONE, DASH,
+    /** @deprecated Drill is currently not functional. Still need to decide how to make it work with new spin attack mechanics */
+    @Deprecated DRILL
+  }
 
 
   /* NBT */

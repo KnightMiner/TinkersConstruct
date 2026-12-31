@@ -1,19 +1,24 @@
 package slimeknights.tconstruct.tools.entity;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.library.modifiers.ModifierEntry;
 import slimeknights.tconstruct.library.modifiers.ModifierHooks;
+import slimeknights.tconstruct.library.modifiers.entity.ProjectileWithKnockback;
 import slimeknights.tconstruct.library.modifiers.entity.ReusableProjectile;
 import slimeknights.tconstruct.library.modifiers.hook.build.ConditionalStatModifierHook;
 import slimeknights.tconstruct.library.modifiers.hook.ranged.ScheduledProjectileTaskModifierHook;
@@ -29,15 +34,15 @@ import slimeknights.tconstruct.tools.TinkerTools;
 import javax.annotation.Nullable;
 
 /** Arrow with material variants */
-public class ModifiableArrow extends AbstractArrow implements ToolProjectile, ReusableProjectile {
+public class ModifiableArrow extends AbstractArrow implements ToolProjectile, ReusableProjectile, ProjectileWithKnockback {
   /** Key to sync the stack to the client */
   protected static final EntityDataAccessor<ItemStack> STACK = SynchedEntityData.defineId(ModifiableArrow.class, EntityDataSerializers.ITEM_STACK);
   /** Movement speed in water */
   protected static final EntityDataAccessor<Float> WATER_INERTIA = SynchedEntityData.defineId(ModifiableArrow.class, EntityDataSerializers.FLOAT);
 
-  private ItemStack stack = ItemStack.EMPTY;
   private ToolStackView tool = null;
   private boolean reclaim = false;
+  private float knockback = 0;
   private boolean dealtDamage = false;
   /** Tasks queued by modifiers */
   private Schedule tasks = Schedule.EMPTY;
@@ -46,56 +51,62 @@ public class ModifiableArrow extends AbstractArrow implements ToolProjectile, Re
     super(type, level);
   }
 
-  public ModifiableArrow(Level level, double pX, double pY, double pZ) {
-    super(TinkerTools.materialArrow.get(), pX, pY, pZ, level);
+  public ModifiableArrow(Level level, double pX, double pY, double pZ, ItemStack pickupStack, @Nullable ItemStack weapon) {
+    super(TinkerTools.materialArrow.get(), pX, pY, pZ, level, pickupStack, weapon);
+    onCreate(null);
   }
 
-  public ModifiableArrow(Level level, LivingEntity shooter) {
-    super(TinkerTools.materialArrow.get(), shooter, level);
+  public ModifiableArrow(Level level, LivingEntity shooter, ItemStack pickupStack, @Nullable ItemStack weapon) {
+    super(TinkerTools.materialArrow.get(), shooter, level, pickupStack, weapon);
+    onCreate(shooter);
+  }
+
+  /**
+   * Called when the arrow is created outside of reading from NBT to set initial properties.
+   * @see ThrownShuriken#onCreate(ItemStack, LivingEntity)
+   */
+  private void onCreate(@Nullable LivingEntity shooter) {
+    updateStack(pickupItemStack);
+    // initialize arrow stats
+    ToolStackView tool = getTool();
+    ModifierEntries.add(this, tool.getModifiers());
+    setBaseDamage(ConditionalStatModifierHook.getModifiedStat(tool, shooter, ToolStats.PROJECTILE_DAMAGE));
+    this.entityData.set(WATER_INERTIA, ConditionalStatModifierHook.getModifiedStat(tool, shooter, ToolStats.WATER_INERTIA));
   }
 
 
   /* Stack */
 
   @Override
-  public ItemStack getPickupItem() {
-    return stack.copy();
+  protected ItemStack getDefaultPickupItem() {
+    return TinkerTools.arrow.toStack();
   }
 
-  /** Updates the stack on the arrow */
-  private void setStack(ItemStack stack) {
-    this.stack = stack;
+  /** Called in constructor and in {@link #setPickupItemStack(ItemStack)} to update and sync item stack properties. */
+  private void updateStack(ItemStack stack) {
     this.entityData.set(STACK, stack);
     this.reclaim = VolatileFlags.hasFlag(stack, VolatileFlags.INDESTRUCTIBLE_ENTITY);
   }
 
-  /** Gets the tool instance, ensuring its created */
-  private ToolStackView getTool() {
-    if (tool == null) {
-      tool = ToolStack.from(stack);
-    }
-    return tool;
+  @Override
+  protected void setPickupItemStack(ItemStack pickupItemStack) {
+    super.setPickupItemStack(pickupItemStack);
+    tool = null;
+    updateStack(pickupItemStack);
   }
 
-  /**
-   * Called when the arrow is created to set initial properties.
-   * @see ThrownShuriken#onCreate(ItemStack, LivingEntity)
-   */
-  public ToolStackView onCreate(ItemStack stack, @Nullable LivingEntity shooter) {
-    stack = stack.copyWithCount(1);
-    setStack(stack);
-    // initialize arrow stats
-    ToolStackView tool = getTool();
-    ModifierEntries.add(this, tool.getModifiers());
-    setBaseDamage(ConditionalStatModifierHook.getModifiedStat(tool, shooter, ToolStats.PROJECTILE_DAMAGE));
-    this.entityData.set(WATER_INERTIA, ConditionalStatModifierHook.getModifiedStat(tool, shooter, ToolStats.WATER_INERTIA));
+  /** Gets the tool instance, ensuring its created */
+  public ToolStackView getTool() {
+    if (tool == null) {
+      tool = ToolStack.from(pickupItemStack);
+    }
     return tool;
   }
 
   /** @see ThrownShuriken#shoot(double, double, double, float, float)  */
   @Override
   public void shoot(double pX, double pY, double pZ, float velocity, float inaccuracy) {
-    if (!stack.isEmpty()) {
+    if (!pickupItemStack.isEmpty()) {
       ToolStackView tool = getTool();
       // apply accuracy, no need to compute this earlier nor store it
       LivingEntity shooter = ModifierUtil.asLiving(getOwner());
@@ -107,11 +118,11 @@ public class ModifiableArrow extends AbstractArrow implements ToolProjectile, Re
 
       // run modifier hooks from the arrow's perspective
       for (ModifierEntry entry : tool.getModifiers()) {
-        entry.getHook(ModifierHooks.PROJECTILE_SHOT).onProjectileShoot(tool, entry, shooter, stack, this, this, true);
+        entry.getHook(ModifierHooks.PROJECTILE_SHOT).onProjectileShoot(tool, entry, shooter, pickupItemStack, this, this, true);
       }
 
       // schedule tasks
-      this.tasks = ScheduledProjectileTaskModifierHook.createSchedule(tool, stack, this, this);
+      this.tasks = ScheduledProjectileTaskModifierHook.createSchedule(tool, pickupItemStack, this, this);
     } else {
       super.shoot(pX, pY, pZ, velocity, inaccuracy);
     }
@@ -121,30 +132,47 @@ public class ModifiableArrow extends AbstractArrow implements ToolProjectile, Re
   public void tick() {
     super.tick();
     // check if any tasks are ready
-    if (!tasks.isEmpty() && !stack.isEmpty()) {
-      ScheduledProjectileTaskModifierHook.checkSchedule(getTool(), stack, this, this, tasks);
+    if (!tasks.isEmpty() && !pickupItemStack.isEmpty()) {
+      ScheduledProjectileTaskModifierHook.checkSchedule(getTool(), pickupItemStack, this, this, tasks);
     }
   }
 
-  /* Stats */
+  /* Modifier logic */
 
   @Override
   protected float getWaterInertia() {
     return entityData.get(WATER_INERTIA);
   }
 
-  // need to replace some setters with adders so vanilla bows work with our logic
-
-  @Override
-  public void setKnockback(int knockback) {
-    super.setKnockback(getKnockback() + knockback);
-  }
-
   @Override
   public void setPierceLevel(byte pierceLevel) {
+    // sum with the original level so pierce from arrows merges with pierce from bows
     super.setPierceLevel((byte) (getPierceLevel() + pierceLevel));
   }
 
+  @Override
+  public void addKnockback(float amount) {
+    this.knockback += amount;
+  }
+
+  @Override
+  public void doKnockback(LivingEntity entity, DamageSource damageSource) {
+    double knockback = this.knockback;
+    ItemStack weapon = getWeaponItem();
+    // add in enchantment knockback, but skip modifiable tools as we will get knockback through PunchModule there
+    // necessary as PunchModule also handles knockback from arrows (ignored by enchantment) and knockback on other projectiles (don't get launched by bows)
+    //noinspection ConstantValue  annotation is wrong
+    if (weapon != null && !weapon.is(TinkerTags.Items.MODIFIABLE) && this.level() instanceof ServerLevel server) {
+      knockback = EnchantmentHelper.modifyKnockback(server, weapon, entity, damageSource, 0);
+    }
+    if (knockback > 0.0) {
+      double knockbackScale = Math.max(0.0, 1.0 - entity.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+      Vec3 force = this.getDeltaMovement().multiply(1.0, 0.0, 1.0).normalize().scale(knockback * 0.6 * knockbackScale);
+      if (force.lengthSqr() > 0.0) {
+        entity.push(force.x, 0.1, force.z);
+      }
+    }
+  }
 
   /* Despawn */
 
@@ -202,10 +230,10 @@ public class ModifiableArrow extends AbstractArrow implements ToolProjectile, Re
   /* Client */
 
   @Override
-  protected void defineSynchedData() {
-    super.defineSynchedData();
-    this.entityData.define(STACK, ItemStack.EMPTY);
-    this.entityData.define(WATER_INERTIA, 0.6f);
+  protected void defineSynchedData(SynchedEntityData.Builder builder) {
+    super.defineSynchedData(builder);
+    builder.define(STACK, ItemStack.EMPTY);
+    builder.define(WATER_INERTIA, 0.6f);
   }
 
   @Override
@@ -213,14 +241,8 @@ public class ModifiableArrow extends AbstractArrow implements ToolProjectile, Re
     return this.entityData.get(STACK);
   }
 
-  @Override
-  public Component getDisplayName() {
-    return getDisplayTool().getDisplayName();
-  }
-
 
   /* NBT */
-  private static final String KEY_STACK = "stack";
   private static final String KEY_WATER_INERTIA = "water_inertia";
   private static final String KEY_DEALT_DAMAGE = "dealt_damage";
   private static final String KEY_TASKS = "tasks";
@@ -228,7 +250,7 @@ public class ModifiableArrow extends AbstractArrow implements ToolProjectile, Re
   @Override
   public void addAdditionalSaveData(CompoundTag tag) {
     super.addAdditionalSaveData(tag);
-    tag.put(KEY_STACK, this.stack.save(new CompoundTag()));
+    tag.putFloat(KEY_KNOCKBACK, knockback);
     tag.putFloat(KEY_WATER_INERTIA, this.entityData.get(WATER_INERTIA));
     tag.putBoolean(KEY_DEALT_DAMAGE, dealtDamage);
     if (!this.tasks.isEmpty()) {
@@ -239,9 +261,7 @@ public class ModifiableArrow extends AbstractArrow implements ToolProjectile, Re
   @Override
   public void readAdditionalSaveData(CompoundTag tag) {
     super.readAdditionalSaveData(tag);
-    if (tag.contains(KEY_STACK, CompoundTag.TAG_COMPOUND)) {
-      setStack(ItemStack.of(tag.getCompound(KEY_STACK)));
-    }
+    this.knockback = tag.getFloat(KEY_KNOCKBACK);
     this.entityData.set(WATER_INERTIA, tag.getFloat(KEY_WATER_INERTIA));
     this.dealtDamage = tag.getBoolean(KEY_DEALT_DAMAGE);
     if (tag.contains(KEY_TASKS, CompoundTag.TAG_LIST)) {

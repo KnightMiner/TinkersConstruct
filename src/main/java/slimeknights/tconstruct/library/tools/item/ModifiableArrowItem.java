@@ -60,16 +60,13 @@ public class ModifiableArrowItem extends ArrowItem implements IModifiableDisplay
 
   @Override
   public AbstractArrow createArrow(Level level, ItemStack stack, LivingEntity shooter, @Nullable ItemStack bow) {
-    ModifiableArrow arrow = new ModifiableArrow(level, shooter);
-    arrow.onCreate(stack, shooter);
-    return arrow;
+    return new ModifiableArrow(level, shooter, stack.copyWithCount(1), bow);
   }
 
   @Override
   public Projectile asProjectile(Level level, Position pos, ItemStack stack, Direction direction) {
-    ModifiableArrow arrow = new ModifiableArrow(level, pos.x(), pos.y(), pos.z());
+    ModifiableArrow arrow = new ModifiableArrow(level, pos.x(), pos.y(), pos.z(), stack.copyWithCount(1), null);
     arrow.pickup = AbstractArrow.Pickup.ALLOWED;
-    arrow.onCreate(stack, null);
     return arrow;
   }
 
@@ -95,9 +92,8 @@ public class ModifiableArrowItem extends ArrowItem implements IModifiableDisplay
       level.playSound(null, player.getX(), player.getY(), player.getZ(), Sounds.SHURIKEN_THROW.getSound(), SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
       player.getCooldowns().addCooldown(stack.getItem(), 10);
       if (!level.isClientSide()) {
-        ModifiableArrow arrow = new ModifiableArrow(level, player);
-        ToolStackView tool = arrow.onCreate(stack, player);
-        float velocity = ConditionalStatModifierHook.getModifiedStat(tool, player, ToolStats.VELOCITY);
+        ModifiableArrow arrow = new ModifiableArrow(level, player, stack.copyWithCount(1), null);
+        float velocity = ConditionalStatModifierHook.getModifiedStat(arrow.getTool(), player, ToolStats.VELOCITY);
         arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, velocity, 1.0F);
         level.addFreshEntity(arrow);
       }

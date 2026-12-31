@@ -148,9 +148,9 @@ public record FireballModule(List<FireballType> options, DamageTypePair damageTy
 
 
         // prepare projectile
-        Vec3 lookVec = entity.getLookAngle().scale(2);
         RandomSource random = entity.getRandom();
-        CustomFireball projectile = new CustomFireball(level, entity, lookVec.x + random.nextGaussian() * inaccuracy, lookVec.y, lookVec.z + random.nextGaussian() * inaccuracy);
+        Vec3 movement = entity.getLookAngle().scale(2).add(random.nextGaussian() * inaccuracy, 0, random.nextGaussian() * inaccuracy);
+        CustomFireball projectile = new CustomFireball(level, entity, movement.normalize());
         projectile.accelerationPower *= velocity;
         projectile.setPower(power);
         projectile.setPos(projectile.getX(), entity.getY(0.5D) + 0.5D, projectile.getZ());

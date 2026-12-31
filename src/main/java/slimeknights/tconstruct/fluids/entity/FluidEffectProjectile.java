@@ -293,7 +293,6 @@ public class FluidEffectProjectile extends Projectile implements ProjectileWithK
   /* Network */
   private static final String KEY_FLUID = "fluid";
   private static final String KEY_POWER = "power";
-  private static final String KEY_KNOCKBACK = "knockback";
   private static final String KEY_CANNON = "cannon";
   private static final String KEY_WATER_INERTIA = "water_inertia";
 

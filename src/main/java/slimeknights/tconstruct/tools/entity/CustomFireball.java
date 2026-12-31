@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
@@ -15,9 +16,11 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Fireball;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import slimeknights.mantle.util.CombatHelper;
 import slimeknights.tconstruct.library.TinkerEffects;
 import slimeknights.tconstruct.library.modifiers.entity.ProjectileWithPower;
@@ -40,12 +43,12 @@ public class CustomFireball extends Fireball implements ProjectileWithPower {
     super(type, level);
   }
 
-  public CustomFireball(Level level, LivingEntity shooter, double xOffset, double yOffset, double zOffset) {
-    super(TinkerModifiers.fireball.get(), shooter, xOffset, yOffset, zOffset, level);
+  public CustomFireball(Level level, LivingEntity shooter, Vec3 movement) {
+    super(TinkerModifiers.fireball.get(), shooter, movement, level);
   }
 
-  public CustomFireball(Level pLevel, double x, double y, double z, double xOffset, double yOffset, double zOffset) {
-    super(TinkerModifiers.fireball.get(), x, y, z, xOffset, yOffset, zOffset, pLevel);
+  public CustomFireball(Level pLevel, double x, double y, double z, Vec3 movement) {
+    super(TinkerModifiers.fireball.get(), x, y, z, movement, pLevel);
   }
 
 
@@ -62,13 +65,8 @@ public class CustomFireball extends Fireball implements ProjectileWithPower {
   }
 
   @Override
-  public boolean hurt(DamageSource pSource, float pAmount) {
-    return false;
-  }
-
-  @Override
   protected Component getTypeName() {
-    ItemStack stack = getItemRaw();
+    ItemStack stack = getItem();
     if (!stack.isEmpty()) {
       return stack.getHoverName();
     }
@@ -94,11 +92,14 @@ public class CustomFireball extends Fireball implements ProjectileWithPower {
     super.onHitEntity(hit);
 
     // based on SmallFireball, uses custom damage type and power though
-    if (!this.level().isClientSide) {
+    if (!this.level().isClientSide && this.level() instanceof ServerLevel level) {
       Entity target = hit.getEntity();
       Entity owner = this.getOwner();
-      if (target.hurt(CombatHelper.damageSource(TinkerEffects.needsEnderferenceOverride(target) ? enderferenceType : damageType, this, owner), getDamage()) && owner instanceof LivingEntity livingOwner) {
-        this.doEnchantDamageEffects(livingOwner, target);
+      DamageSource damageSource = CombatHelper.damageSource(TinkerEffects.needsEnderferenceOverride(target) ? enderferenceType : damageType, this, owner);
+      if (target.hurt(damageSource, getDamage())) {
+        // want to ensure we do not apply weapon effects so enchanted main hand does not impact this
+        // we already applied modifiers to the fireball
+        EnchantmentHelper.doPostAttackEffectsWithItemSource(level, target, damageSource, null);
       }
     }
   }
