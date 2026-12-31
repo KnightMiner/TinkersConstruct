@@ -38,6 +38,7 @@ import slimeknights.tconstruct.library.modifiers.entity.ProjectileWithPower;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectContext;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffectManager;
 import slimeknights.tconstruct.library.modifiers.fluid.FluidEffects;
+import slimeknights.tconstruct.library.utils.TagUtil;
 import slimeknights.tconstruct.library.utils.Util;
 
 import javax.annotation.Nullable;
@@ -337,12 +338,7 @@ public class FluidEffectProjectile extends Projectile implements ProjectileWithK
     this.power = nbt.getFloat(KEY_POWER);
     this.knockback = nbt.getFloat(KEY_KNOCKBACK);
     this.entityData.set(WATER_INERTIA, nbt.getFloat(KEY_WATER_INERTIA));
-    if (nbt.contains(KEY_CANNON)) {
-      // TODO: decide whether to go with list or stick with compound
-      this.cannon = NbtUtils.readBlockPos(nbt.getCompound(KEY_CANNON));
-    } else {
-      this.cannon = null;
-    }
+    this.cannon = TagUtil.readOptionalPos(nbt, KEY_CANNON);
     setFluid(FluidStack.parseOptional(level().registryAccess(), nbt.getCompound(KEY_FLUID)));
   }
 }
