@@ -2,13 +2,16 @@ package slimeknights.tconstruct.tables.block.entity.table;
 
 import lombok.Getter;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
@@ -20,7 +23,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.shared.inventory.ConfigurableInvWrapperCapability;
 import slimeknights.tconstruct.tables.TinkerTables;
-import slimeknights.tconstruct.tables.block.entity.inventory.CraftingContainerWrapper;
 import slimeknights.tconstruct.tables.block.entity.inventory.LazyResultContainer;
 import slimeknights.tconstruct.tables.block.entity.inventory.LazyResultContainer.ILazyCrafter;
 import slimeknights.tconstruct.tables.menu.CraftingStationContainerMenu;
@@ -40,12 +42,11 @@ public class CraftingStationBlockEntity extends RetexturedTableBlockEntity imple
   @Getter
   private final LazyResultContainer craftingResult;
   /** Crafting inventory for the recipe calls */
-  private final CraftingContainerWrapper craftingInventory;
+  private CraftingInput craftingInput;
 
   public CraftingStationBlockEntity(BlockPos pos, BlockState state) {
     super(TinkerTables.craftingStationTile.get(), pos, state, NAME, 9);
     this.itemHandler = new ConfigurableInvWrapperCapability(this, false, false);
-    this.craftingInventory = new CraftingContainerWrapper(this, 3, 3);
     this.craftingResult = new LazyResultContainer(this);
   }
 
@@ -57,6 +58,14 @@ public class CraftingStationBlockEntity extends RetexturedTableBlockEntity imple
 
 
   /* Crafting */
+
+  /** Gets or creates the crafting inventory */
+  private CraftingInput getCraftingInput() {
+    if (craftingInput == null) {
+      craftingInput = CraftingInput.of(3, 3, inventory);
+    }
+    return craftingInput;
+  }
 
   @SuppressWarnings("DataFlowIssue")  // CommonHooks.setCraftingPlayer is badly annotated
   @Override
@@ -74,13 +83,14 @@ public class CraftingStationBlockEntity extends RetexturedTableBlockEntity imple
       RecipeHolder<CraftingRecipe> holder = lastRecipe;
       // if it does not match, find a new recipe
       // note we intentionally have no player access during matches, that could lead to an unstable recipe
-      if (holder == null || !holder.value().matches(this.craftingInventory, this.level)) {
-        holder = manager.getRecipeFor(RecipeType.CRAFTING, this.craftingInventory, this.level).orElse(null);
+      CraftingInput craftingInput = getCraftingInput();
+      if (holder == null || !holder.value().matches(craftingInput, this.level)) {
+        holder = manager.getRecipeFor(RecipeType.CRAFTING, craftingInput, this.level).orElse(null);
       }
 
       // if we have a recipe, fetch its result
       if (holder != null) {
-        result = holder.value().assemble(this.craftingInventory, level.registryAccess());
+        result = holder.value().assemble(craftingInput, level.registryAccess());
 
         // sync if the recipe is different
         if (holder != lastRecipe) {
@@ -90,9 +100,9 @@ public class CraftingStationBlockEntity extends RetexturedTableBlockEntity imple
       }
       CommonHooks.setCraftingPlayer(null);
     }
-    else if (this.lastRecipe != null && this.lastRecipe.value().matches(this.craftingInventory, this.level)) {
+    else if (this.lastRecipe != null && this.lastRecipe.value().matches(craftingInput, this.level)) {
       CommonHooks.setCraftingPlayer(player);
-      result = this.lastRecipe.value().assemble(this.craftingInventory, level.registryAccess());
+      result = this.lastRecipe.value().assemble(craftingInput, level.registryAccess());
       CommonHooks.setCraftingPlayer(null);
     }
     return result;
@@ -109,7 +119,8 @@ public class CraftingStationBlockEntity extends RetexturedTableBlockEntity imple
     RecipeHolder<CraftingRecipe> holder = this.lastRecipe; // local variable just to prevent race conditions if the field changes, though that is unlikely
 
     // try matches again now that we have player access
-    if (holder == null || this.level == null || !holder.value().matches(craftingInventory, level)) {
+    CraftingInput craftingInput = getCraftingInput();
+    if (holder == null || this.level == null || !holder.value().matches(craftingInput, level)) {
       CommonHooks.setCraftingPlayer(null);
       return ItemStack.EMPTY;
     }
@@ -133,7 +144,7 @@ public class CraftingStationBlockEntity extends RetexturedTableBlockEntity imple
 //      }
 //    }
 
-    ItemStack result = holder.value().assemble(craftingInventory, level.registryAccess());
+    ItemStack result = holder.value().assemble(craftingInput, level.registryAccess());
     CommonHooks.setCraftingPlayer(null);
     return result;
   }
@@ -162,7 +173,7 @@ public class CraftingStationBlockEntity extends RetexturedTableBlockEntity imple
     // update all slots in the inventory
     // remove remaining items
     CommonHooks.setCraftingPlayer(player);
-    NonNullList<ItemStack> remaining = recipe.getRemainingItems(craftingInventory);
+    NonNullList<ItemStack> remaining = recipe.getRemainingItems(getCraftingInput());
     //noinspection DataFlowIssue  badly annotated
     CommonHooks.setCraftingPlayer(null);
     for (int i = 0; i < remaining.size(); ++i) {
@@ -207,10 +218,22 @@ public class CraftingStationBlockEntity extends RetexturedTableBlockEntity imple
   }
 
   @Override
-  public void setItem(int slot, ItemStack itemstack) {
-    super.setItem(slot, itemstack);
+  public void setItem(int slot, ItemStack stack) {
+    // if an input slot changed, we need to update our current recipe
+    boolean didChange = (stack.isEmpty() || !ItemStack.isSameItemSameComponents(stack, getItem(slot)));
+    super.setItem(slot, stack);
     // clear the crafting result when the matrix changes so we recalculate the result
+    if (didChange) {
+      this.craftingResult.clearContent();
+      this.craftingInput = null;
+    }
+  }
+
+  @Override
+  public void readInventoryFromNBT(CompoundTag tag, HolderLookup.Provider provider) {
+    super.readInventoryFromNBT(tag, provider);
     this.craftingResult.clearContent();
+    this.craftingInput = null;
   }
 
 
