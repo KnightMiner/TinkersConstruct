@@ -440,10 +440,19 @@ public final class TinkerSmeltery extends TinkerModule {
     event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, basin.get(), castingTank);
     // heater is just items
     event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, heater.get(), (be, side) -> be.getItemHandler());
-    // smeltery and foundry only expose their item handlers
+    // smeltery and foundry expose their item handlers on all sides
     ICapabilityProvider<HeatingStructureBlockEntity, Direction, IItemHandler> smelteryInventory = (be, side) -> be.getMeltingInventory();
     event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, smeltery.get(), smelteryInventory);
     event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, foundry.get(), smelteryInventory);
+    // only expose the tank on null side for usage by drains
+    ICapabilityProvider<HeatingStructureBlockEntity, Direction, IFluidHandler> smelteryTank = (be, side) -> side == null ? be.getTank() : null;
+    event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, smeltery.get(), smelteryTank);
+    event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, foundry.get(), smelteryTank);
+    // smeltery IO
+    ICapabilityProvider<SmelteryFluidIO, Direction, IFluidHandler> fluidIO = (be, side) -> be.getCapability();
+    event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, drain.get(), fluidIO);
+    event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, duct.get(), fluidIO);
+    event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, chute.get(), (be, side) -> be.getCapability());
 
     // tank items
     event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new FixedItemFluidHandler(stack, FluidValues.INGOT), copperCan.get());
