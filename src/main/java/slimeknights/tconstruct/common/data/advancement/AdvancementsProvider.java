@@ -1,6 +1,9 @@
 package slimeknights.tconstruct.common.data.advancement;
 
 import com.google.common.collect.Sets;
+import com.google.gson.JsonElement;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementRequirements;
@@ -45,6 +48,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import slimeknights.mantle.data.GenericRegistryDataProvider;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.predicate.IJsonPredicate;
+import slimeknights.mantle.util.JsonHelper;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.common.config.ConfigEnabledCondition;
@@ -592,9 +596,10 @@ public class AdvancementsProvider extends GenericRegistryDataProvider {
       }
     };
     generate(registries);
+    DynamicOps<JsonElement> ops = registries.createSerializationContext(JsonOps.INSTANCE);
     return allOf(Stream.concat(
-      advancements.stream().map(advancement -> saveJson(cache, advancement.id(), Advancement.CODEC, advancement.value())),
-      conditionals.stream().map(conditional -> saveJson(cache, conditional.id, Advancement.CONDITIONAL_CODEC, Optional.of(conditional.advancement)))
+      advancements.stream().map(advancement -> saveJson(cache, advancement.id(), JsonHelper.serialize(ops, Advancement.CODEC, advancement.value()))),
+      conditionals.stream().map(conditional -> saveJson(cache, conditional.id, JsonHelper.serialize(ops, Advancement.CONDITIONAL_CODEC, Optional.of(conditional.advancement))))
     ));
   }
 

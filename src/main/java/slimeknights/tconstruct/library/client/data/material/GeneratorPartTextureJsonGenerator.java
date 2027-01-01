@@ -43,13 +43,12 @@ public class GeneratorPartTextureJsonGenerator extends GenericDataProvider {
   }
 
   public GeneratorPartTextureJsonGenerator(PackOutput packOutput, String modId, AbstractPartSpriteProvider spriteProvider, StatOverride overrides) {
-    super(packOutput, Target.RESOURCE_PACK, "tinkering", GSON);
+    super(packOutput, Target.RESOURCE_PACK, "tinkering");
     this.modId = modId;
     this.spriteProvider = spriteProvider;
     this.overrides = overrides;
   }
 
-  @SuppressWarnings("removal")
   @Override
   public CompletableFuture<?> run(CachedOutput cache) {
     JsonObject json = new JsonObject();
@@ -58,7 +57,7 @@ public class GeneratorPartTextureJsonGenerator extends GenericDataProvider {
     if (!overrides.overrides.isEmpty()) {
       json.add("overrides", overrides.serialize());
     }
-    return saveJson(cache, new ResourceLocation(modId, "generator_part_textures"), json);
+    return saveJson(cache, ResourceLocation.fromNamespaceAndPath(modId, "generator_part_textures"), json);
   }
 
   @Override

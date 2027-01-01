@@ -7,12 +7,14 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
-import slimeknights.mantle.data.GenericDataProvider;
+import slimeknights.mantle.data.GsonDataProvider;
+import slimeknights.mantle.util.JsonHelper;
 import slimeknights.tconstruct.library.materials.MaterialId;
 import slimeknights.tconstruct.library.materials.json.MaterialStatJson;
 import slimeknights.tconstruct.library.materials.stats.IMaterialStats;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatType;
 import slimeknights.tconstruct.library.materials.stats.MaterialStatsManager;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.tools.modules.ArmorModuleBuilder;
 import slimeknights.tconstruct.tools.modules.ArmorModuleBuilder.ArmorShieldModuleBuilder;
 
@@ -25,14 +27,14 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 /** Base data generator for use in addons, depends on the regular material provider */
-public abstract class AbstractMaterialStatsDataProvider extends GenericDataProvider {
+public abstract class AbstractMaterialStatsDataProvider extends GsonDataProvider {
   /** All material stats generated so far */
   private final Map<MaterialId, MaterialStats> allMaterialStats = new HashMap<>();
   /* Materials data provider for validation */
   private final AbstractMaterialDataProvider materials;
 
   public AbstractMaterialStatsDataProvider(PackOutput packOutput, AbstractMaterialDataProvider materials) {
-    super(packOutput, Target.DATA_PACK, MaterialStatsManager.FOLDER);
+    super(packOutput, Target.DATA_PACK, MaterialStatsManager.FOLDER, JsonHelper.DEFAULT_GSON);
     this.materials = materials;
   }
 
@@ -52,7 +54,7 @@ public abstract class AbstractMaterialStatsDataProvider extends GenericDataProvi
     }
     // does not ensure we have materials for all stats, we may be adding stats for another mod
     // generate finally
-    return allOf(allMaterialStats.entrySet().stream().map(entry -> saveJson(cache, entry.getKey(), entry.getValue().serialize())));
+    return allOf(allMaterialStats.entrySet().stream().map(entry -> saveGson(cache, entry.getKey().id(), entry.getValue().serialize())));
   }
 
 
@@ -90,7 +92,7 @@ public abstract class AbstractMaterialStatsDataProvider extends GenericDataProvi
    */
   protected void addArmorStats(MaterialId location, ArmorModuleBuilder<? extends IMaterialStats> statBuilder, IMaterialStats... otherStats) {
     IMaterialStats[] stats = new IMaterialStats[4];
-    for (ArmorItem.Type slotType : ArmorItem.Type.values()) {
+    for (ArmorItem.Type slotType : ArmorDefinition.HUMANOID_ARMOR) {
       stats[slotType.ordinal()] = statBuilder.build(slotType);
     }
     addMaterialStats(location, stats);
@@ -126,12 +128,12 @@ public abstract class AbstractMaterialStatsDataProvider extends GenericDataProvi
     public MaterialStatJson serialize() {
       Map<ResourceLocation,JsonElement> map = new HashMap<>();
       for (IMaterialStats stat : required) {
-        map.put(stat.getIdentifier(), encodeStats(stat, stat.getType()));
+        map.put(stat.getIdentifier().id(), encodeStats(stat, stat.getType()));
       }
       for (IMaterialStats stat : optional) {
         JsonObject encoded = encodeStats(stat, stat.getType());
         encoded.addProperty("optional", true);
-        map.put(stat.getIdentifier(), encoded);
+        map.put(stat.getIdentifier().id(), encoded);
       }
       return new MaterialStatJson(map);
     }
