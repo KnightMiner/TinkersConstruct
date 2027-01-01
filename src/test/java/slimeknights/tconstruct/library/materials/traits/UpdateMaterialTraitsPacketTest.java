@@ -1,7 +1,9 @@
 package slimeknights.tconstruct.library.materials.traits;
 
 import io.netty.buffer.Unpooled;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import slimeknights.tconstruct.fixture.MaterialFixture;
@@ -20,7 +22,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SuppressWarnings("ALL")
 class UpdateMaterialTraitsPacketTest extends BaseMcTest {
 
   public static final MaterialId MATERIAL_ID_1 = MaterialFixture.MATERIAL_1.getId();
@@ -47,7 +48,7 @@ class UpdateMaterialTraitsPacketTest extends BaseMcTest {
     map.put(MATERIAL_ID_2, materialTraits2);
 
     // send a packet over the buffer
-    FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+    RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.OTHER);
     UpdateMaterialTraitsPacket packetToEncode = new UpdateMaterialTraitsPacket(map);
     UpdateMaterialTraitsPacket.CODEC.encode(buffer, packetToEncode);
     UpdateMaterialTraitsPacket decoded = UpdateMaterialTraitsPacket.CODEC.decode(buffer);

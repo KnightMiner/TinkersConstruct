@@ -72,7 +72,7 @@ public record SetStatModule<T>(IToolStat<T> stat, T value, ModifierCondition<Too
     @Override
     public void serializeInto(SetStatModule<?> object, JsonObject json, TypedMap context) {
       ModifierCondition.CONTEXT_FIELD.serializeInto(object, json, context);
-      json.add("stat", ToolStats.LOADER.serialize(object.stat));
+      json.add("stat", ToolStats.LOADER.serialize(object.stat, context));
       serializeValue(object, json);
     }
 
@@ -96,7 +96,7 @@ public record SetStatModule<T>(IToolStat<T> stat, T value, ModifierCondition<Too
 
     @Override
     public void encode(RegistryFriendlyByteBuf buffer, SetStatModule<?> object, TypedMap context) {
-      ToolStats.LOADER.encode(buffer, object.stat);
+      ToolStats.LOADER.encode(buffer, object.stat, context);
       writeValue(object, buffer);
       ModifierCondition.CONTEXT_FIELD.encode(buffer, object, context);
     }

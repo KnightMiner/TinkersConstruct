@@ -70,6 +70,6 @@ public record MaterialPredicateField<P>(String key, Function<P, IJsonPredicate<M
 
   @Override
   public void encode(RegistryFriendlyByteBuf buffer, P parent, TypedMap context) {
-    MaterialPredicate.LOADER.encode(buffer, getter.apply(parent));
+    MaterialPredicate.LOADER.encode(buffer, getter.apply(parent), context);
   }
 }

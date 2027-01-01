@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.mantle.data.loadable.Loadable;
 import slimeknights.mantle.data.loadable.primitive.EnumLoadable;
@@ -50,7 +50,7 @@ public enum ModifierTooltip {
     public static final ShowInTooltips ADVANCED = match(TINKER_STATION, PART_BUILDER, BOOK);
     
     /** Loader instance. See {@link TooltipsLoadable} for the proper field. */
-    private static final Loadable<ShowInTooltips> LOADABLE = ModifierTooltip.LOADABLE.set(0).flatXmap(ShowInTooltips::match, ShowInTooltips::tooltips);
+    private static final Loadable<ShowInTooltips> LOADABLE = ModifierTooltip.LOADABLE.set(0).map(ShowInTooltips::match, ShowInTooltips::tooltips);
 
     /** @apiNote use {@link #match(Set)} */
     @Internal
@@ -115,30 +115,30 @@ public enum ModifierTooltip {
           case "advanced":   return ShowInTooltips.ADVANCED;
           case "bonus_slot": return ShowInTooltips.BONUS_SLOT;
           case "parts_only": return ShowInTooltips.PARTS_ONLY;
-        };
+        }
       }
       return deduplicate(ShowInTooltips.LOADABLE.convert(element, key, context));
     }
 
     @Override
-    public JsonElement serialize(ShowInTooltips tooltips) {
+    public JsonElement serialize(ShowInTooltips tooltips, TypedMap context) {
       if (tooltips.isNever()) return new JsonPrimitive("never");
       if (tooltips.isAlways()) return new JsonPrimitive("always");
       // other presets
       if (ShowInTooltips.ADVANCED.matches(tooltips)) return new JsonPrimitive("advanced");
       if (ShowInTooltips.BONUS_SLOT.matches(tooltips)) return new JsonPrimitive("bonus_slot");
       if (ShowInTooltips.PARTS_ONLY.matches(tooltips)) return new JsonPrimitive("parts_only");
-      return ShowInTooltips.LOADABLE.serialize(tooltips);
+      return ShowInTooltips.LOADABLE.serialize(tooltips, context);
     }
 
     @Override
-    public ShowInTooltips decode(FriendlyByteBuf buffer, TypedMap context) {
+    public ShowInTooltips decode(RegistryFriendlyByteBuf buffer, TypedMap context) {
       return deduplicate(ShowInTooltips.LOADABLE.decode(buffer, context));
     }
 
     @Override
-    public void encode(FriendlyByteBuf buffer, ShowInTooltips value) {
-      ShowInTooltips.LOADABLE.encode(buffer, value);
+    public void encode(RegistryFriendlyByteBuf buffer, ShowInTooltips value, TypedMap context) {
+      ShowInTooltips.LOADABLE.encode(buffer, value, context);
     }
   }
 }

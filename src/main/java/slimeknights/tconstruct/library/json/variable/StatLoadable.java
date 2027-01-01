@@ -4,12 +4,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSyntaxException;
-import io.netty.handler.codec.DecoderException;
 import net.minecraft.Util;
-import net.minecraft.core.IdMap;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.stats.Stat;
@@ -19,7 +17,6 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import slimeknights.mantle.data.loadable.Loadable;
@@ -67,16 +64,16 @@ public enum StatLoadable implements Loadable<Stat<?>> {
   }
 
   @Override
-  public JsonElement serialize(Stat<?> stat) {
+  public JsonElement serialize(Stat<?> stat, TypedMap context) {
     // serialize custom stats to just a single key
     if (stat.getType() == Stats.CUSTOM) {
       return new JsonPrimitive(stat.getValue().toString());
     }
-    return serializeGeneric(stat);
+    return serializeGeneric(stat, context);
   }
 
   /** Serializes the given stat to a JSON array containing the two IDs */
-  private static <T> JsonElement serializeGeneric(Stat<T> stat) {
+  private static <T> JsonElement serializeGeneric(Stat<T> stat, TypedMap context) {
     // ensure the value is registered
     StatType<T> type = stat.getType();
     Registry<T> registry = type.getRegistry();
@@ -86,7 +83,7 @@ public enum StatLoadable implements Loadable<Stat<?>> {
       throw new RuntimeException("Registry " + registry.key().location() + " does not contain object " + value);
     }
     JsonArray array = new JsonArray();
-    array.add(TinkerLoadables.STAT_TYPE.serialize(type));
+    array.add(TinkerLoadables.STAT_TYPE.serialize(type, context));
     array.add(location.toString());
     return array;
   }
@@ -94,38 +91,21 @@ public enum StatLoadable implements Loadable<Stat<?>> {
 
   /* Buffer */
 
-  /** Reads a value, throwing if missing instead of returning null like {@link FriendlyByteBuf#readById(IdMap)} */
-  private static <T> T decodeRegistry(FriendlyByteBuf buffer, Registry<T> registry) {
-    int id = buffer.readVarInt();
-    T value = registry.byId(id);
-    if (value != null) {
-      return value;
-    }
-    throw new DecoderException("Unknown " + registry.key().location() + " id " + id);
-  }
-
-  @SuppressWarnings("deprecation")
   @Override
-  public Stat<?> decode(FriendlyByteBuf buffer, TypedMap context) {
-    return decodeValue(buffer, decodeRegistry(buffer, BuiltInRegistries.STAT_TYPE));
-  }
-
-  /** Helper to decode the value using the type generics */
-  private static <T> Stat<T> decodeValue(FriendlyByteBuf buffer, StatType<T> statType) {
-    return statType.get(decodeRegistry(buffer, statType.getRegistry()));
+  public Stat<?> decode(RegistryFriendlyByteBuf buffer, TypedMap context) {
+    return TinkerLoadables.STAT_TYPE.decode(buffer).streamCodec().decode(buffer);
   }
 
   @Override
-  public void encode(FriendlyByteBuf buffer, Stat<?> value) {
-    encodeGeneric(buffer, value);
+  public void encode(RegistryFriendlyByteBuf buffer, Stat<?> value, TypedMap context) {
+    encodeGeneric(buffer, value, context);
   }
 
   /** Encodes the value to the registry using the type generics */
-  @SuppressWarnings("deprecation")
-  private <T> void encodeGeneric(FriendlyByteBuf buffer, Stat<T> value) {
+  private <T> void encodeGeneric(RegistryFriendlyByteBuf buffer, Stat<T> value, TypedMap context) {
     StatType<T> type = value.getType();
-    buffer.writeId(BuiltInRegistries.STAT_TYPE, type);
-    buffer.writeId(type.getRegistry(), value.getValue());
+    TinkerLoadables.STAT_TYPE.encode(buffer, type, context);
+    type.streamCodec().encode(buffer, value);
   }
 
 
@@ -138,7 +118,6 @@ public enum StatLoadable implements Loadable<Stat<?>> {
   private static final String KEY_KILLED_BY = TConstruct.makeTranslationKey("stat_type", "killed_by");
 
   /** Gets the name for the given stat */
-  @SuppressWarnings("deprecation")
   public static Component statName(Stat<?> stat) {
     StatType<?> type = stat.getType();
     Object value = stat.getValue();
@@ -169,8 +148,6 @@ public enum StatLoadable implements Loadable<Stat<?>> {
       name = ((Fluid) value).getFluidType().getDescription();
     } else if (registry == BuiltInRegistries.MOB_EFFECT) {
       name = ((MobEffect) value).getDisplayName();
-    } else if (registry == BuiltInRegistries.ENCHANTMENT) {
-      name = Component.translatable(((Enchantment) value).getDescriptionId());
     } else {
       // if it's not one of the above types we do not know how to translate it, so use the raw key
       name = Component.literal(getKey(stat));

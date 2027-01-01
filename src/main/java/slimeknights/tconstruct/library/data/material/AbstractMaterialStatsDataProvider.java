@@ -118,7 +118,7 @@ public abstract class AbstractMaterialStatsDataProvider extends GenericDataProvi
     @SuppressWarnings("unchecked")
     private static <T extends IMaterialStats> JsonObject encodeStats(IMaterialStats stats, MaterialStatType<T> type) {
       JsonObject json = new JsonObject();
-      type.getLoadable().serialize((T)stats, json);
+      type.getLoadable().serializeInto((T)stats, json);
       return json;
     }
 

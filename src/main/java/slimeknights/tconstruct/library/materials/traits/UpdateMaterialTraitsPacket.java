@@ -1,13 +1,13 @@
 package slimeknights.tconstruct.library.materials.traits;
 
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import slimeknights.mantle.network.ISimplePacket;
 import slimeknights.tconstruct.TConstruct;
-import slimeknights.tconstruct.library.materials.MaterialRegistry;
 import slimeknights.tconstruct.library.materials.MaterialId;
+import slimeknights.tconstruct.library.materials.MaterialRegistry;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -16,9 +16,9 @@ import java.util.Map;
 @Internal
 public record UpdateMaterialTraitsPacket(Map<MaterialId,MaterialTraits> materialToTraits) implements ISimplePacket {
   public static final Type<UpdateMaterialTraitsPacket> TYPE = new Type<>(TConstruct.getResource("update_material_traits"));
-  public static final StreamCodec<FriendlyByteBuf,UpdateMaterialTraitsPacket> CODEC = new StreamCodec<>() {
+  public static final StreamCodec<RegistryFriendlyByteBuf,UpdateMaterialTraitsPacket> CODEC = new StreamCodec<>() {
     @Override
-    public UpdateMaterialTraitsPacket decode(FriendlyByteBuf buffer) {
+    public UpdateMaterialTraitsPacket decode(RegistryFriendlyByteBuf buffer) {
       int materialCount = buffer.readInt();
       Map<MaterialId,MaterialTraits> materialToTraits = new HashMap<>(materialCount);
       for (int i = 0; i < materialCount; i++) {
@@ -30,10 +30,10 @@ public record UpdateMaterialTraitsPacket(Map<MaterialId,MaterialTraits> material
     }
 
     @Override
-    public void encode(FriendlyByteBuf buffer, UpdateMaterialTraitsPacket packet) {
+    public void encode(RegistryFriendlyByteBuf buffer, UpdateMaterialTraitsPacket packet) {
       buffer.writeInt(packet.materialToTraits.size());
       for (Map.Entry<MaterialId,MaterialTraits> entry : packet.materialToTraits.entrySet()) {
-        buffer.writeResourceLocation(entry.getKey());
+        buffer.writeResourceLocation(entry.getKey().id());
         entry.getValue().write(buffer);
       }
     }

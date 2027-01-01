@@ -261,7 +261,7 @@ public final class SlotType {
       public void serializeInto(P parent, JsonObject json, TypedMap context) {
         SlotCount count = getter.apply(parent);
         if (count != null) {
-          json.add(key, LOADABLE.serialize(count));
+          json.add(key, LOADABLE.serialize(count, context));
         }
       }
 

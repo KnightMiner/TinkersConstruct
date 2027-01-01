@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.library.data.tinkering;
 
 import com.google.common.collect.ImmutableList;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.PackOutput;
@@ -8,7 +9,7 @@ import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.level.ItemLike;
-import slimeknights.mantle.data.GenericDataProvider;
+import slimeknights.mantle.data.GenericRegistryDataProvider;
 import slimeknights.tconstruct.library.module.ModuleHook;
 import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.library.tools.definition.ToolDefinition;
@@ -27,21 +28,21 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Base datagenerator to generate tool definition data */
-public abstract class AbstractToolDefinitionDataProvider extends GenericDataProvider {
+/** Base datagenerator to generate tool definition data. */
+public abstract class AbstractToolDefinitionDataProvider extends GenericRegistryDataProvider {
   private final Map<ResourceLocation,ToolDefinitionDataBuilder> allTools = new HashMap<>();
   /** Mod ID to filter definitions we care about */
   private final String modId;
 
-  public AbstractToolDefinitionDataProvider(PackOutput packOutput, String modId) {
-    super(packOutput, Target.DATA_PACK, ToolDefinitionLoader.FOLDER);
+  public AbstractToolDefinitionDataProvider(PackOutput packOutput, String modId, CompletableFuture<HolderLookup.Provider> registries) {
+    super(packOutput, Target.DATA_PACK, ToolDefinitionLoader.FOLDER, registries);
     this.modId = modId;
   }
 
   /**
    * Function to add all relevant tool definitions
    */
-  protected abstract void addToolDefinitions();
+  protected abstract void addToolDefinitions(HolderLookup.Provider registries);
 
   /** Defines the given ID as a tool definition */
   protected ToolDefinitionDataBuilder define(ResourceLocation id) {
@@ -64,8 +65,8 @@ public abstract class AbstractToolDefinitionDataProvider extends GenericDataProv
   }
 
   @Override
-  public CompletableFuture<?> run(CachedOutput cache) {
-    addToolDefinitions();
+  public CompletableFuture<?> run(CachedOutput cache, HolderLookup.Provider registries) {
+    addToolDefinitions(registries);
     Map<ResourceLocation,ToolDefinition> relevantDefinitions = ToolDefinitionLoader.getInstance().getRegisteredToolDefinitions().stream()
       .filter(def -> def.id().getNamespace().equals(modId))
       .collect(Collectors.toMap(ToolDefinition::id, Function.identity()));
@@ -84,7 +85,7 @@ public abstract class AbstractToolDefinitionDataProvider extends GenericDataProv
       if (definition == null) {
         throw new IllegalStateException("Unknown tool definition with ID " + id);
       }
-      tasks.add(saveJson(cache, id, ToolDefinitionData.LOADABLE.serialize(entry.getValue().build())));
+      tasks.add(saveJson(cache, id, ToolDefinitionData.LOADABLE.serialize(entry.getValue().build(), ToolDefinitionLoader.contextBuilder(registries, id).build())));
     }
     return allOf(tasks);
   }

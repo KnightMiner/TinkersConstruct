@@ -50,7 +50,7 @@ public record StatInSetPredicate<T>(IToolStat<T> stat, Set<T> values) implements
 
     @Override
     public void serializeInto(StatInSetPredicate<?> object, JsonObject json, TypedMap context) {
-      json.add("stat", ToolStats.LOADER.serialize(object.stat));
+      json.add("stat", ToolStats.LOADER.serialize(object.stat, context));
       serializeSet(object, json);
     }
 
@@ -76,7 +76,7 @@ public record StatInSetPredicate<T>(IToolStat<T> stat, Set<T> values) implements
 
     @Override
     public void encode(RegistryFriendlyByteBuf buffer, StatInSetPredicate<?> object, TypedMap context) {
-      ToolStats.LOADER.encode(buffer, object.stat);
+      ToolStats.LOADER.encode(buffer, object.stat, context);
       setToNetwork(object, buffer);
     }
 

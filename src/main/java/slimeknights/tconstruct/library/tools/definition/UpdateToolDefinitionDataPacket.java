@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.library.tools.definition;
 
 import com.google.common.collect.ImmutableMap;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
@@ -21,10 +22,11 @@ public record UpdateToolDefinitionDataPacket(Map<ResourceLocation, ToolDefinitio
     public UpdateToolDefinitionDataPacket decode(RegistryFriendlyByteBuf buffer) {
       int size = buffer.readVarInt();
       ImmutableMap.Builder<ResourceLocation, ToolDefinitionData> builder = ImmutableMap.builder();
+      RegistryAccess registryAccess = buffer.registryAccess();
       for (int i = 0; i < size; i++) {
         ResourceLocation name = buffer.readResourceLocation();
         try {
-          ToolDefinitionData data = ToolDefinitionData.LOADABLE.decode(buffer, ToolDefinitionLoader.contextBuilder(name).build());
+          ToolDefinitionData data = ToolDefinitionData.LOADABLE.decode(buffer, ToolDefinitionLoader.contextBuilder(registryAccess, name).build());
           builder.put(name, data);
         } catch (RuntimeException e) {
           TConstruct.LOG.error("Failed to decode Tool Definition for {}", name, e);
@@ -37,11 +39,12 @@ public record UpdateToolDefinitionDataPacket(Map<ResourceLocation, ToolDefinitio
     @Override
     public void encode(RegistryFriendlyByteBuf buffer, UpdateToolDefinitionDataPacket packet) {
       buffer.writeVarInt(packet.dataMap.size());
+      RegistryAccess registryAccess = buffer.registryAccess();
       for (Entry<ResourceLocation, ToolDefinitionData> entry : packet.dataMap.entrySet()) {
         ResourceLocation name = entry.getKey();
         buffer.writeResourceLocation(name);
         try {
-          ToolDefinitionData.LOADABLE.encode(buffer, entry.getValue());
+          ToolDefinitionData.LOADABLE.encode(buffer, entry.getValue(), ToolDefinitionLoader.contextBuilder(registryAccess, name).build());
         } catch (RuntimeException e) {
           TConstruct.LOG.error("Failed to encode Tool Definition for {}", name, e);
           throw e;

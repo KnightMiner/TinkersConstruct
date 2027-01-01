@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.tools.data;
 
 import com.google.common.collect.ImmutableMap;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.ArmorItem;
@@ -74,6 +75,7 @@ import slimeknights.tconstruct.tools.stats.SlimeStats;
 import slimeknights.tconstruct.tools.stats.StatlessMaterialStats;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static slimeknights.tconstruct.tools.TinkerToolParts.adzeHead;
 import static slimeknights.tconstruct.tools.TinkerToolParts.arrowHead;
@@ -95,12 +97,12 @@ import static slimeknights.tconstruct.tools.TinkerToolParts.toughBinding;
 import static slimeknights.tconstruct.tools.TinkerToolParts.toughHandle;
 
 public class ToolDefinitionDataProvider extends AbstractToolDefinitionDataProvider {
-  public ToolDefinitionDataProvider(PackOutput packOutput) {
-    super(packOutput, TConstruct.MOD_ID);
+  public ToolDefinitionDataProvider(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) {
+    super(packOutput, TConstruct.MOD_ID, registries);
   }
 
   @Override
-  protected void addToolDefinitions() {
+  protected void addToolDefinitions(HolderLookup.Provider registries) {
     RandomMaterial tier1Material = RandomMaterial.random().tier(1).build();
     RandomMaterial anyMaterial = RandomMaterial.random().allowHidden().build();
     RandomMaterial nonHiddenMaterial = RandomMaterial.random().build();

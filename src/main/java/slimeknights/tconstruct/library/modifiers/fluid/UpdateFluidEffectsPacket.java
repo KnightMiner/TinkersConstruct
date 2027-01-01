@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.library.modifiers.fluid;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -39,11 +40,12 @@ public record UpdateFluidEffectsPacket(List<FluidEffects.Entry> fluids) implemen
     @Override
     public void encode(RegistryFriendlyByteBuf buffer, UpdateFluidEffectsPacket packet) {
       buffer.writeVarInt(packet.fluids.size());
+      HolderLookup.Provider registries = buffer.registryAccess();
       for (FluidEffects.Entry entry : packet.fluids) {
         ResourceLocation key = entry.name();
         buffer.writeResourceLocation(key);
         try {
-          FluidEffects.LOADABLE.encode(buffer, entry.effects());
+          FluidEffects.LOADABLE.encode(buffer, entry.effects(), FluidEffectManager.contextBuilder(registries, key).build());
         } catch (RuntimeException e) {
           TConstruct.LOG.error("Failed to encode fluid effects with ID {}", key, e);
           throw e;

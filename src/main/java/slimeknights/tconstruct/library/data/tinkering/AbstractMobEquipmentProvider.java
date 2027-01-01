@@ -13,6 +13,7 @@ import net.neoforged.neoforge.common.conditions.ModLoadedCondition;
 import slimeknights.mantle.data.GenericRegistryDataProvider;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.util.JsonHelper;
+import slimeknights.mantle.util.typed.TypedMap;
 import slimeknights.tconstruct.library.loot.equipment.MobEquipment;
 import slimeknights.tconstruct.library.loot.equipment.MobEquipmentManager;
 
@@ -37,7 +38,10 @@ public abstract class AbstractMobEquipmentProvider extends GenericRegistryDataPr
   @Override
   public CompletableFuture<?> run(CachedOutput cache, HolderLookup.Provider registries) {
     addEquipment(registries);
-    return allOf(equipment.entrySet().stream().map(entry -> saveJson(cache, ResourceLocation.fromNamespaceAndPath(modId, entry.getKey()), entry.getValue().serialize())));
+    return allOf(equipment.entrySet().stream().map(entry -> {
+      ResourceLocation key = ResourceLocation.fromNamespaceAndPath(modId, entry.getKey());
+      return saveJson(cache, key, entry.getValue().serialize(MobEquipmentManager.createContext(registries, key)));
+    }));
   }
 
   /** Creates a builder for the given entity */
@@ -98,7 +102,7 @@ public abstract class AbstractMobEquipmentProvider extends GenericRegistryDataPr
   /** JSON entry for the given equipment entry */
   private record EquipmentJson(String[] entity, MobEquipment.Builder equipment, ICondition[] conditions) {
     /** Serializes this to JSON */
-    public JsonObject serialize() {
+    public JsonObject serialize(TypedMap context) {
       JsonObject json = new JsonObject();
       // serialize entity
       if (entity.length == 1) {
@@ -111,7 +115,7 @@ public abstract class AbstractMobEquipmentProvider extends GenericRegistryDataPr
         json.add("entity", array);
       }
       // serialize equipment
-      json.add("equip", MobEquipment.LIST_LOADABLE.serialize(equipment.build()));
+      json.add("equip", MobEquipment.LIST_LOADABLE.serialize(equipment.build(), context));
       // serialize conditions
       if (conditions.length > 0) {
         json.add("neoforge:conditions", JsonHelper.serializeArray(ICondition.CODEC, conditions));

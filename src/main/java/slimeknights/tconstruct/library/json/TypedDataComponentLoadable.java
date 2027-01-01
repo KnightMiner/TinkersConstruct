@@ -52,7 +52,7 @@ public enum TypedDataComponentLoadable implements RecordLoadable<TypedDataCompon
   /** Serializes a component with proper generics */
   private <T> void serializeGeneric(TypedDataComponent<T> object, JsonObject json, TypedMap context) {
     DataComponentType<T> type = object.type();
-    json.add("component", Loadables.DATA_COMPONENT_TYPE.serialize(type));
+    json.add("component", Loadables.DATA_COMPONENT_TYPE.serialize(type, context));
     json.add("value", JsonHelper.serialize(ContextKey.createRegistryOps(context, ErrorFactory.RUNTIME), type.codecOrThrow(), object.value()));
   }
 

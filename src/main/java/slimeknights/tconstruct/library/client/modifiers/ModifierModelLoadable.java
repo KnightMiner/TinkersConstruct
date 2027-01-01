@@ -5,10 +5,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import net.minecraft.client.resources.model.Material;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.util.GsonHelper;
 import slimeknights.mantle.data.loadable.Loadable;
+import slimeknights.mantle.util.JsonHelper;
 import slimeknights.mantle.util.typed.TypedMap;
 import slimeknights.tconstruct.library.client.modifiers.model.ModifierModel;
 import slimeknights.tconstruct.library.client.modifiers.model.NormalModifierModel;
@@ -26,7 +26,6 @@ public enum ModifierModelLoadable implements Loadable<ModifierModel> {
   /** Loadable for a list of {@link #OPTIONAL_TYPE} of size 2 or more. */
   public static final Loadable<List<ModifierModel>> LIST = OPTIONAL_TYPE.list(2);
 
-  @SuppressWarnings("removal")
   @Override
   public ModifierModel convert(JsonElement element, String key, TypedMap context) {
     // array? load as compound
@@ -46,7 +45,7 @@ public enum ModifierModelLoadable implements Loadable<ModifierModel> {
       }
       // primitive? load as the texture for normal
       if (element.isJsonPrimitive()) {
-        return new NormalModifierModel(ModifierModel.blockAtlas(new ResourceLocation(element.getAsString())), null);
+        return new NormalModifierModel(ModifierModel.blockAtlas(JsonHelper.parseResourceLocation(element.getAsString(), key)), null);
       }
     }
     // if the object has no type, default to normal
@@ -58,7 +57,7 @@ public enum ModifierModelLoadable implements Loadable<ModifierModel> {
   }
 
   @Override
-  public JsonElement serialize(ModifierModel model) {
+  public JsonElement serialize(ModifierModel model, TypedMap context) {
     // if it's a compound, serialize as a list
     if (this == COMPACT) {
       // if its empty, serialize as an empty list
@@ -68,7 +67,7 @@ public enum ModifierModelLoadable implements Loadable<ModifierModel> {
       // if it's a compound, serialize as a list with stuff
       // note this will error if the compound has 0 or 1 elements; why use a compound then?
       if (model instanceof CompoundModifierModel compound) {
-        return LIST.serialize(compound.models());
+        return LIST.serialize(compound.models(), context);
       }
     }
     // if normal, leave off the type when serializing. Want exact type match as that is extendable
@@ -81,19 +80,19 @@ public enum ModifierModelLoadable implements Loadable<ModifierModel> {
           return new JsonPrimitive(small.texture().toString());
         }
       }
-      return NormalModifierModel.LOADER.serialize(normal);
+      return NormalModifierModel.LOADER.serialize(normal, context);
     }
     // not compound, not normal, serialize using the full type form
-    return ModifierModel.LOADER.serialize(model);
+    return ModifierModel.LOADER.serialize(model, context);
   }
 
   @Override
-  public ModifierModel decode(FriendlyByteBuf buffer, TypedMap context) {
+  public ModifierModel decode(RegistryFriendlyByteBuf buffer, TypedMap context) {
     return ModifierModel.LOADER.decode(buffer, context);
   }
 
   @Override
-  public void encode(FriendlyByteBuf buffer, ModifierModel value) {
-    ModifierModel.LOADER.encode(buffer, value);
+  public void encode(RegistryFriendlyByteBuf buffer, ModifierModel value, TypedMap context) {
+    ModifierModel.LOADER.encode(buffer, value, context);
   }
 }

@@ -3,6 +3,7 @@ package slimeknights.tconstruct.library.tools.definition;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
 import lombok.extern.log4j.Log4j2;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -71,14 +72,15 @@ public class ToolDefinitionLoader extends SimpleJsonResourceReloadListener {
   }
 
   /** Creates context for modifier parsing */
-  public static TypedMapBuilder contextBuilder(ResourceLocation key) {
-    return TypedMapBuilder.builder().put(ContextKey.ID, key).put(ContextKey.DEBUG, "Tool Definition " + key);
+  public static TypedMapBuilder contextBuilder(HolderLookup.Provider registries, ResourceLocation key) {
+    return ContextKey.lookupContext(registries).put(ContextKey.ID, key).put(ContextKey.DEBUG, "Tool Definition " + key);
   }
 
   @Override
   protected void apply(Map<ResourceLocation,JsonElement> splashList, ResourceManager resourceManagerIn, ProfilerFiller profilerIn) {
     long time = System.nanoTime();
     ImmutableMap.Builder<ResourceLocation, ToolDefinitionData> builder = ImmutableMap.builder();
+    HolderLookup.Provider registries = getRegistryLookup();
     for (Entry<ResourceLocation,ToolDefinition> entry : definitions.entrySet()) {
       ResourceLocation key = entry.getKey();
       ToolDefinition definition = entry.getValue();
@@ -91,7 +93,7 @@ public class ToolDefinitionLoader extends SimpleJsonResourceReloadListener {
       }
       try {
         // TODO: do we want to allow load conditions for tool definitions? might make merging harder should we go that route instead
-        ToolDefinitionData data = ToolDefinitionData.LOADABLE.convert(element, key.toString(), contextBuilder(key).put(ContextKey.CONDITION_CONTEXT, conditionContext).build());
+        ToolDefinitionData data = ToolDefinitionData.LOADABLE.convert(element, key.toString(), contextBuilder(registries, key).put(ContextKey.CONDITION_CONTEXT, conditionContext).build());
         builder.put(key, data);
         definition.setData(data);
       } catch (Exception e) {

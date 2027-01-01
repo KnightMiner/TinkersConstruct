@@ -10,6 +10,7 @@ import lombok.extern.log4j.Log4j2;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.jetbrains.annotations.ApiStatus.Internal;
+import slimeknights.mantle.data.gson.LoadableSerializer;
 import slimeknights.mantle.data.listener.MergingJsonDataLoader;
 import slimeknights.tconstruct.library.exception.TinkerAPIMaterialException;
 import slimeknights.tconstruct.library.materials.MaterialId;
@@ -47,7 +48,7 @@ public class MaterialTraitsManager extends MergingJsonDataLoader<MaterialTraits.
   public static final String FOLDER = "tinkering/materials/traits";
   public static final Gson GSON = (new GsonBuilder())
     .registerTypeAdapter(ResourceLocation.class, new ResourceLocation.Serializer())
-    .registerTypeAdapter(ModifierEntry.class, ModifierEntry.LOADABLE)
+    .registerTypeAdapter(ModifierEntry.class, new LoadableSerializer<>(ModifierEntry.LOADABLE))
     .setPrettyPrinting()
     .disableHtmlEscaping()
     .create();

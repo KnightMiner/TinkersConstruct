@@ -22,6 +22,7 @@ import slimeknights.mantle.data.loadable.Loadable;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.data.loadable.field.ContextKey;
 import slimeknights.mantle.util.JsonHelper;
+import slimeknights.mantle.util.typed.TypedMap;
 import slimeknights.tconstruct.TConstruct;
 
 import java.util.ArrayList;
@@ -55,6 +56,11 @@ public class MobEquipmentManager extends SimpleJsonResourceReloadListener {
     NeoForge.EVENT_BUS.addListener(FinalizeSpawnEvent.class, INSTANCE::finalizeSpawn);
   }
 
+  /** Creates the loadable context for this manager */
+  public static TypedMap createContext(HolderLookup.Provider registries, ResourceLocation id) {
+    return ContextKey.lookupContext(registries).put(ContextKey.ID, id).put(ContextKey.DEBUG, "Mob Equipment " + id).build();
+  }
+
   @Override
   protected void apply(Map<ResourceLocation, JsonElement> jsons, ResourceManager manager, ProfilerFiller profiler) {
     long time = System.nanoTime();
@@ -74,7 +80,7 @@ public class MobEquipmentManager extends SimpleJsonResourceReloadListener {
           continue;
         }
         // parse the object
-        List<MobEquipment> equipment = MobEquipment.LIST_LOADABLE.getIfPresent(json, "equip", ContextKey.lookupContext(registries).put(ContextKey.ID, key).put(ContextKey.DEBUG, "Mob Equipment " + key).build());
+        List<MobEquipment> equipment = MobEquipment.LIST_LOADABLE.getIfPresent(json, "equip", createContext(registries, key));
 
         // determine the entities
         JsonElement entityElement = JsonHelper.getElement(json, "entity");

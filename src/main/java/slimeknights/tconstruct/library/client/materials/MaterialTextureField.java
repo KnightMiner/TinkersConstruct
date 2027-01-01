@@ -2,7 +2,7 @@ package slimeknights.tconstruct.library.client.materials;
 
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
 import slimeknights.mantle.data.loadable.field.RecordField;
@@ -28,14 +28,14 @@ enum MaterialTextureField implements RecordField<ResourceLocation, MaterialRende
     MaterialVariantId material = Objects.requireNonNull(context.get(MaterialVariantId.CONTEXT_KEY), "Unable to fetch material variant from context, this usually implements a broken JSON deserializer");
     // legacy support for old skip unique texture boolean, remove at some point in the future
     if (GsonHelper.getAsBoolean(json, "skipUniqueTexture", false)) {
-      TConstruct.LOG.warn("Using deprecated boolean skipUniqueTexture on material " + material + ", just set 'texture' to 'null'");
+      TConstruct.LOG.warn("Using deprecated boolean skipUniqueTexture on material {}, just set 'texture' to 'null'", material);
       return null;
     }
     return material.getLocation('_');
   }
 
   @Override
-  public void serialize(MaterialRenderInfo parent, JsonObject json) {
+  public void serializeInto(MaterialRenderInfo parent, JsonObject json, TypedMap context) {
     ResourceLocation texture = parent.texture();
     if (texture == null) {
       json.add("texture", JsonNull.INSTANCE);
@@ -56,7 +56,7 @@ enum MaterialTextureField implements RecordField<ResourceLocation, MaterialRende
 
   @Nullable
   @Override
-  public ResourceLocation decode(FriendlyByteBuf buffer, TypedMap context) {
+  public ResourceLocation decode(RegistryFriendlyByteBuf buffer, TypedMap context) {
     return switch (buffer.readEnum(TextureType.class)) {
       case NONE -> null;
       case DEFAULT -> Objects.requireNonNull(context.get(MaterialVariantId.CONTEXT_KEY)).getLocation('_');
@@ -65,7 +65,7 @@ enum MaterialTextureField implements RecordField<ResourceLocation, MaterialRende
   }
 
   @Override
-  public void encode(FriendlyByteBuf buffer, MaterialRenderInfo parent) {
+  public void encode(RegistryFriendlyByteBuf buffer, MaterialRenderInfo parent, TypedMap context) {
     ResourceLocation texture = parent.texture();
     // save some network traffic if the texture is the ID, since we already need an extra byte to specify null
     if (texture == null) {
