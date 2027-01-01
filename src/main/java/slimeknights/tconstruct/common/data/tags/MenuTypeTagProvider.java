@@ -26,7 +26,7 @@ public class MenuTypeTagProvider extends BuiltinRegistryTagProvider<MenuType<?>>
     tag(MantleTags.MenuTypes.REPLACEABLE).add(
       // tool inventory allows really nice switching behavior
       TinkerTools.toolContainer.get(),
-      TinkerTables.tinkerChestContainer.get(), TinkerSmeltery.singleItemContainer.get(),
+      TinkerTables.tinkerChestContainer.get(), TinkerSmeltery.heaterMenu.get(), TinkerSmeltery.ductMenu.get(),
       // unlike crafting table, our containers have persistent inventory; no progress loss\
       TinkerTables.craftingStationContainer.get(), TinkerTables.partBuilderContainer.get(), TinkerTables.tinkerStationContainer.get(), TinkerTables.modifierWorktableContainer.get(),
       TinkerSmeltery.melterContainer.get(), TinkerSmeltery.alloyerContainer.get(), TinkerSmeltery.smelteryContainer.get()
