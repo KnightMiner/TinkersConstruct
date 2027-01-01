@@ -214,7 +214,7 @@ public class MultiblockStructureData {
 
     // assign master to each servant
     forEachContained(pos -> {
-      if (shouldUpdate.test(pos) && world.hasChunkAt(pos)) {
+      if (shouldUpdate.test(pos) && world.isLoaded(pos)) {
         updateMaster(world, pos, master, true);
       }
     });
@@ -222,7 +222,7 @@ public class MultiblockStructureData {
     // remove master from anything only in the old structure
     if (oldStructure != null) {
       oldStructure.forEachContained(pos -> {
-        if (!contains(pos) && world.hasChunkAt(pos)) {
+        if (!contains(pos) && world.isLoaded(pos)) {
           updateMaster(world, pos, master, false);
         }
       });
@@ -237,7 +237,7 @@ public class MultiblockStructureData {
     Level world = master.getLevel();
     assert world != null;
     forEachContained(pos -> {
-      if (world.hasChunkAt(pos)) {
+      if (world.isLoaded(pos)) {
         updateMaster(world, pos, master, false);
       }
     });

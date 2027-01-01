@@ -7,6 +7,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -105,10 +106,28 @@ public class MelterBlockEntity extends NameableBlockEntity implements ITankInven
    * Melting
    */
 
+  @Override
+  public void onLoad() {
+    super.onLoad();
+    // handle capabilities changing without a block removal serverside
+    // clientside may still not clear cache, but we handle that on UI open
+    if (level instanceof ServerLevel server) {
+      server.registerCapabilityListener(worldPosition.below(), () -> {
+        fuelModule.resetHandlers();
+        return !isRemoved();
+      });
+    }
+  }
+
   /** Checks if the tile entity is active */
   private boolean isFormed() {
     BlockState state = this.getBlockState();
     return state.hasProperty(MelterBlock.IN_STRUCTURE) && state.getValue(MelterBlock.IN_STRUCTURE);
+  }
+
+  /** Called when the block below the melter changes to clear cached capabilities. */
+  public void onFuelChanged() {
+    fuelModule.resetHandlers();
   }
 
   /** Ticks the TE on the server */

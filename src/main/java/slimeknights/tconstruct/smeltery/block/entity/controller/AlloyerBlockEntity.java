@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -77,6 +78,27 @@ public class AlloyerBlockEntity extends NameableBlockEntity implements ITankBloc
    * Alloying
    */
 
+  @Override
+  public void onLoad() {
+    super.onLoad();
+    // handle capabilities changing without a block removal serverside
+    // clientside may still not clear cache, but we handle that on UI open
+    if (level instanceof ServerLevel server) {
+      for (Direction direction : Direction.values()) {
+        server.registerCapabilityListener(worldPosition.relative(direction), direction == Direction.DOWN
+          ? () -> {
+            fuelModule.resetHandlers();
+            return !isRemoved();
+          }
+          : ()-> {
+            alloyTank.refresh(direction, true);
+            return !isRemoved();
+          }
+        );
+      }
+    }
+  }
+
   /** Checks if the tile entity is active */
   private boolean isFormed() {
     BlockState state = this.getBlockState();
@@ -129,7 +151,11 @@ public class AlloyerBlockEntity extends NameableBlockEntity implements ITankBloc
    * @param side  Side changed
    */
   public void neighborChanged(Direction side) {
-    alloyTank.refresh(side, true);
+    if (side == Direction.DOWN) {
+      fuelModule.resetHandlers();
+    } else {
+      alloyTank.refresh(side, true);
+    }
   }
 
   /*

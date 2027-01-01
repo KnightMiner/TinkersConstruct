@@ -1,7 +1,6 @@
 package slimeknights.tconstruct.smeltery.menu;
 
 import lombok.Getter;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -10,10 +9,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.EmptyFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 import slimeknights.mantle.fluid.FluidTransferHelper;
 import slimeknights.mantle.fluid.transfer.IFluidContainerTransfer.TransferDirection;
 import slimeknights.mantle.fluid.transfer.IFluidContainerTransfer.TransferResult;
@@ -24,6 +23,7 @@ import slimeknights.tconstruct.common.TinkerTags;
 import slimeknights.tconstruct.shared.inventory.TriggeringBaseContainerMenu;
 import slimeknights.tconstruct.smeltery.TinkerSmeltery;
 import slimeknights.tconstruct.smeltery.block.entity.controller.AlloyerBlockEntity;
+import slimeknights.tconstruct.smeltery.block.entity.module.SolidFuelModule;
 import slimeknights.tconstruct.smeltery.block.entity.module.alloying.MixerAlloyRecipeInput;
 
 import javax.annotation.Nullable;
@@ -41,21 +41,23 @@ public class AlloyerContainerMenu extends TriggeringBaseContainerMenu<AlloyerBlo
     // create slots
     if (alloyer != null) {
       // refresh cache of neighboring tanks
-      Level world = alloyer.getLevel();
-      if (world != null && world.isClientSide) {
+      Level world = inv.player.level();
+      SolidFuelModule fuel = alloyer.getFuelModule();
+      if (world.isClientSide) {
         MixerAlloyRecipeInput alloyTank = alloyer.getAlloyTank();
         for (Direction direction : Direction.values()) {
           if (direction != Direction.DOWN) {
             alloyTank.refresh(direction, true);
           }
         }
+        // refresh cache of fuel info
+        fuel.resetHandlers();
       }
 
       // add fuel slot if present
-      BlockPos down = alloyer.getBlockPos().below();
-      if (world != null && world.getBlockState(down).is(TinkerTags.Blocks.FUEL_TANKS)) {
-        IItemHandler handler = world.getCapability(Capabilities.ItemHandler.BLOCK, down, null);
-        if (handler != null) {
+      if (world.getBlockState(alloyer.getBlockPos().below()).is(TinkerTags.Blocks.FUEL_TANKS)) {
+        IItemHandler handler = fuel.getItemHandler();
+        if (handler != EmptyItemHandler.INSTANCE) {
           this.addSlot(new SmartItemHandlerSlot(handler, 0, 151, 32));
           hasFuelSlot = true;
         }
@@ -84,7 +86,7 @@ public class AlloyerContainerMenu extends TriggeringBaseContainerMenu<AlloyerBlo
         if (index == 0) {
           handler = blockEntity.getTank();
         } else if (index == 1) {
-          handler = blockEntity.getFuelModule().getTank();
+          handler = blockEntity.getFuelModule().getFluidHandler();
         } else {
           // index 2 and onwards is a handler tank
           handler = blockEntity.getAlloyTank().getFluidHandler(index - 2);
