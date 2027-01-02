@@ -14,7 +14,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock;
-import slimeknights.mantle.inventory.BaseContainerMenu;
+import slimeknights.mantle.inventory.menu.SyncedContainerMenu;
 import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.common.Sounds;
 import slimeknights.tconstruct.common.TinkerTags;
@@ -58,7 +58,7 @@ public class CommonsEvents {
         if (provider != null) {
           if (player instanceof ServerPlayer serverPlayer) {
             serverPlayer.openMenu(provider, pos);
-            if (player.containerMenu instanceof BaseContainerMenu<?> menu) {
+            if (player.containerMenu instanceof SyncedContainerMenu menu) {
               menu.syncOnOpen(serverPlayer);
             }
           }
