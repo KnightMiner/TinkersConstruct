@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -45,6 +46,7 @@ import slimeknights.tconstruct.library.tools.definition.module.material.ToolPart
 import slimeknights.tconstruct.library.tools.helper.ToolBuildHandler;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
 import slimeknights.tconstruct.library.tools.part.IToolPart;
+import slimeknights.tconstruct.library.tools.stack.ToolStackView;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -313,6 +315,11 @@ public class ContentTool extends PageContent {
     @Override
     public ToolDefinition getToolDefinition() {
       return ToolDefinition.EMPTY;
+    }
+
+    @Override
+    public ItemAttributeModifiers getAttributeModifiers(ToolStackView tool) {
+      return ItemAttributeModifiers.EMPTY;
     }
   }
 }
