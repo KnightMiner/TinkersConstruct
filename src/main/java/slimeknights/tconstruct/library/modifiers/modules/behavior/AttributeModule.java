@@ -213,11 +213,14 @@ public record AttributeModule(ResourceLocation unique, Holder<Attribute> attribu
 
   @Accessors(fluent = true)
   public static class Builder extends VariableFormula.Builder<Builder,AttributeModule,ToolVariable> {
+    /** All armor slots excluding {@link EquipmentSlot#BODY} as its just clutter. */
+    public static final EquipmentSlot[] HUMANOID_SLOTS = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST, EquipmentSlot.HEAD};
+
     protected final Holder<Attribute> attribute;
     protected final Operation operation;
     @Setter
     protected ResourceLocation unique = null;
-    private EquipmentSlot[] slots = EquipmentSlot.values();
+    private EquipmentSlot[] slots = HUMANOID_SLOTS;
     /** Tooltip style override. If set, switches from item stack attributes to equipment change attributes and shows modifier style tooltips. */
     @Setter
     private TooltipStyle tooltipStyle = TooltipStyle.ATTRIBUTE;

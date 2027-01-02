@@ -20,6 +20,7 @@ import slimeknights.mantle.data.GenericDataProvider;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.registration.object.EnumObject;
 import slimeknights.tconstruct.library.TinkerData;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 
 import javax.annotation.Nullable;
 import java.io.BufferedReader;
@@ -293,7 +294,7 @@ public abstract class AbstractToolItemModelProvider extends GenericDataProvider 
 
   /** Adds broken and blocking models for the armor set */
   protected void armor(String name, EnumObject<ArmorItem.Type,? extends Item> armor, String... textures) throws IOException {
-    armor(name, armor, ArmorItem.Type.values(), textures);
+    armor(name, armor, ArmorDefinition.HUMANOID_ARMOR, textures);
   }
 
   /** Creates models for fishing rods cast and broken */

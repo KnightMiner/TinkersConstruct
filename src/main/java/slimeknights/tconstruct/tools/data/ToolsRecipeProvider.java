@@ -51,6 +51,7 @@ import slimeknights.tconstruct.library.recipe.tinkerstation.building.ShapedMater
 import slimeknights.tconstruct.library.recipe.tinkerstation.building.ShapelessMaterialsRecipeBuilder;
 import slimeknights.tconstruct.library.recipe.tinkerstation.building.ToolBuildingRecipeBuilder;
 import slimeknights.tconstruct.library.recipe.tinkerstation.swapping.MaterialSwappingRecipeBuilder;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.library.tools.layout.Patterns;
 import slimeknights.tconstruct.library.tools.part.IMaterialItem;
 import slimeknights.tconstruct.plugin.ModIds;
@@ -389,7 +390,7 @@ public class ToolsRecipeProvider extends BaseRecipeProvider implements IMaterial
       .save(output, location(folder + "plate_shield"));
 
     // slimesuit recycling
-    for (ArmorItem.Type type : ArmorItem.Type.values()) {
+    for (ArmorItem.Type type : ArmorDefinition.HUMANOID_ARMOR) {
       PartBuilderToolRecycleBuilder.tool(TinkerTools.slimesuit.get(type))
         // different parts for index 0
         .part(switch (type) {

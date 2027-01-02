@@ -6,6 +6,7 @@ import slimeknights.tconstruct.TConstruct;
 import slimeknights.tconstruct.library.client.modifiers.model.DyedModifierModel;
 import slimeknights.tconstruct.library.client.modifiers.model.material.MaterialHasFallbackModifierModel;
 import slimeknights.tconstruct.library.data.AbstractModifierModelMapProvider;
+import slimeknights.tconstruct.library.tools.definition.ArmorDefinition;
 import slimeknights.tconstruct.tools.TinkerModifiers;
 import slimeknights.tconstruct.tools.TinkerTools;
 import slimeknights.tconstruct.tools.client.SlimeskullModifierModel;
@@ -372,7 +373,7 @@ public class ModifierModelMapProvider extends AbstractModifierModelMapProvider {
       .luminosity(2, ModifierIds.unbreakable);
 
     // shared armor
-    for (ArmorItem.Type type : ArmorItem.Type.values()) {
+    for (ArmorItem.Type type : ArmorDefinition.HUMANOID_ARMOR) {
       String name = type.getName();
       tool("armor/" + name).smallFolder("armor/modifiers/" + name + '/').basic(
           ModifierIds.emerald, ModifierIds.thorns)
@@ -396,7 +397,7 @@ public class ModifierModelMapProvider extends AbstractModifierModelMapProvider {
       .luminosity(15, ModifierIds.lightspeed);
 
     // plate armor
-    for (ArmorItem.Type type : ArmorItem.Type.values()) {
+    for (ArmorItem.Type type : ArmorDefinition.HUMANOID_ARMOR) {
       String item = "plate/" + type.getName();
       String root = "armor/" + item + "/maille";
       tool(item).armor()
@@ -437,7 +438,7 @@ public class ModifierModelMapProvider extends AbstractModifierModelMapProvider {
     tool("travelers/shield").banner("armor/travelers/shield/banner/", null);
 
     // slimesuit
-    for (ArmorItem.Type type : ArmorItem.Type.values()) {
+    for (ArmorItem.Type type : ArmorDefinition.HUMANOID_ARMOR) {
       tool("slime/" + type.getName());
     }
     tool("slime/wings")

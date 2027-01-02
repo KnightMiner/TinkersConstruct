@@ -24,7 +24,7 @@ public class ArmorDefinition implements IdAwareObject {
 
   private ArmorDefinition(ResourceLocation id, ToolDefinition... armorDefinitions) {
     this.id = id;
-    if (armorDefinitions.length != 4) {
+    if (armorDefinitions.length != 5) {
       throw new IllegalArgumentException("Must have an armor definition for each slot. Use null for missing definitions.");
     }
     this.armorDefinitions = armorDefinitions;
@@ -32,7 +32,7 @@ public class ArmorDefinition implements IdAwareObject {
 
   /** Creates a modifiable armor material, creates tool definition for the selected slots */
   public static ArmorDefinition create(ResourceLocation id, ArmorItem.Type... slots) {
-    ToolDefinition[] definitions = new ToolDefinition[4];
+    ToolDefinition[] definitions = new ToolDefinition[5];
     for (ArmorItem.Type slot : slots) {
       definitions[slot.ordinal()] = ToolDefinition.create(id.withSuffix("_" + slot.getName()));
     }
@@ -41,7 +41,7 @@ public class ArmorDefinition implements IdAwareObject {
 
   /** Creates a modifiable armor material, creates tool definition for all four armor slots */
   public static ArmorDefinition create(ResourceLocation id) {
-    return create(id, ArmorItem.Type.values());
+    return create(id, HUMANOID_ARMOR);
   }
 
   /**

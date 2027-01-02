@@ -100,7 +100,7 @@ public abstract class AbstractToolDefinitionDataProvider extends GenericRegistry
       this.name = armorMaterial.id();
       this.builders = new ToolDefinitionDataBuilder[4];
       ImmutableList.Builder<ArmorItem.Type> slotTypes = ImmutableList.builder();
-      for (ArmorItem.Type slotType : ArmorItem.Type.values()) {
+      for (ArmorItem.Type slotType : ArmorDefinition.HUMANOID_ARMOR) {
         ToolDefinition definition = armorMaterial.get(slotType);
         if (definition != null) {
           this.builders[slotType.ordinal()] = define(definition);
