@@ -35,7 +35,7 @@ class MaterialTraitsManagerTest extends BaseMcTest {
   @Test
   void empty() {
     MaterialId empty = MaterialId.create(TConstruct.MOD_ID, "empty");
-    fileLoader.loadAndParseFiles(null, empty);
+    fileLoader.loadAndParseFiles(null, empty.id());
 
     // ensure we got this far and there were no errors
     List<ModifierEntry> defaultTraits = traitsManager.getDefaultTraits(DEFAULT_TRAITS);
@@ -45,7 +45,7 @@ class MaterialTraitsManagerTest extends BaseMcTest {
 
   @Test
   void defaultTraitsOnlyAreLoaded() {
-    fileLoader.loadAndParseFiles(null, DEFAULT_TRAITS);
+    fileLoader.loadAndParseFiles(null, DEFAULT_TRAITS.id());
 
     // ensure the default trait list is correct
     List<ModifierEntry> defaultTraits = traitsManager.getDefaultTraits(DEFAULT_TRAITS);
@@ -68,7 +68,7 @@ class MaterialTraitsManagerTest extends BaseMcTest {
 
   @Test
   void perStatsTraitsOnlyAreLoaded() {
-    fileLoader.loadAndParseFiles(null, PER_STAT_TRAITS);
+    fileLoader.loadAndParseFiles(null, PER_STAT_TRAITS.id());
 
     // ensure the default trait list is correct
     List<ModifierEntry> defaultTraits = traitsManager.getDefaultTraits(PER_STAT_TRAITS);
@@ -92,7 +92,7 @@ class MaterialTraitsManagerTest extends BaseMcTest {
 
   @Test
   void multipleTraitsWithDefault() {
-    fileLoader.loadAndParseFiles(null, MULTIPLE_TRAITS);
+    fileLoader.loadAndParseFiles(null, MULTIPLE_TRAITS.id());
 
     // ensure the default trait list is correct
     List<ModifierEntry> defaultTraits = traitsManager.getDefaultTraits(MULTIPLE_TRAITS);
@@ -138,7 +138,7 @@ class MaterialTraitsManagerTest extends BaseMcTest {
 
   @Test
   void merging_addStatType() {
-    fileLoader.loadAndParseFiles("merge_stat_type", MULTIPLE_TRAITS);
+    fileLoader.loadAndParseFiles("merge_stat_type", MULTIPLE_TRAITS.id());
 
     // ensure the default trait list is unchanged
     List<ModifierEntry> defaultTraits = traitsManager.getDefaultTraits(MULTIPLE_TRAITS);
@@ -177,7 +177,7 @@ class MaterialTraitsManagerTest extends BaseMcTest {
 
   @Test
   void merging_replaceDefault() {
-    fileLoader.loadAndParseFiles("merge_default", MULTIPLE_TRAITS);
+    fileLoader.loadAndParseFiles("merge_default", MULTIPLE_TRAITS.id());
 
     // ensure the default trait list is replaced
     List<ModifierEntry> defaultTraits = traitsManager.getDefaultTraits(MULTIPLE_TRAITS);

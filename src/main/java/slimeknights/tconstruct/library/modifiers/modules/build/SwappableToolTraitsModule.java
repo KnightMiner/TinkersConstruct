@@ -34,7 +34,7 @@ public class SwappableToolTraitsModule implements ModifierModule, ModifierTraitH
     SwappableVariant.LOADER.nullableField("match", m -> m.match),
     ToolHooks.LOADER.mapChecked((hook, error) -> {
       if (!hook.supportsHook(ToolTraitHook.class)) {
-        throw error.create("Hook " + hook.getId() + " is not valid for ToolTraitHook");
+        throw error.create("Hook " + hook.id() + " is not valid for ToolTraitHook");
       }
       return (ModuleHook<ToolTraitHook>) hook;
     }, (hook, error) -> hook).requiredField("hook", m -> m.hook),

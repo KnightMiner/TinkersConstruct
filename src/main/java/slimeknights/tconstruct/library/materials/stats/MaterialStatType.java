@@ -2,9 +2,11 @@ package slimeknights.tconstruct.library.materials.stats;
 
 import lombok.Getter;
 import lombok.experimental.Accessors;
+import net.minecraft.resources.ResourceLocation;
 import slimeknights.mantle.data.loadable.field.ContextKey;
 import slimeknights.mantle.data.loadable.record.RecordLoadable;
 import slimeknights.mantle.data.loadable.record.SingletonLoader;
+import slimeknights.mantle.registration.object.IdAwareObject;
 
 import java.util.function.Function;
 
@@ -16,7 +18,7 @@ import java.util.function.Function;
  * <p>Each instance of this class should be unique. If two instances with the same id exist, internal systems might break.</p>
  */
 @Getter
-public class MaterialStatType<T extends IMaterialStats> {
+public class MaterialStatType<T extends IMaterialStats> implements IdAwareObject {
   /** Context key to use if you want the recipe serializer passed into your recipe */
   public static final ContextKey<MaterialStatType<?>> CONTEXT_KEY = new ContextKey<>("material_stat_type");
 
@@ -47,6 +49,11 @@ public class MaterialStatType<T extends IMaterialStats> {
   /** Creates a stat type that always resolves to the same instance */
   public static <T extends IMaterialStats> MaterialStatType<T> singleton(MaterialStatsId id, T instance) {
     return new MaterialStatType<>(id, instance, new SingletonLoader<>(instance));
+  }
+
+  @Override
+  public ResourceLocation id() {
+    return id.id();
   }
 
   @Override

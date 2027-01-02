@@ -55,10 +55,10 @@ public class ModifierPriorityCommand {
     if (filtered) {
       ModuleHook<?> filter = ModifierHookArgument.getModifier(context, "modifier_hook");
       modifiers = modifiers.filter(m -> m.getHooks().hasHook(filter));
-      builder.append(" for ").append(filter.getId());
+      builder.append(" for ").append(filter.id());
     } else {
       // if not filtered, include a row listing all used hooks
-      table.header("Hooks", m -> m.getHooks().getAllModules().keySet().stream().map(ModuleHook::getId).sorted().map(ResourceLocation::toString).collect(Collectors.joining(", ")));
+      table.header("Hooks", m -> m.getHooks().getAllModules().keySet().stream().map(ModuleHook::id).sorted().map(ResourceLocation::toString).collect(Collectors.joining(", ")));
     }
     builder.append(":").append(System.lineSeparator());
     List<Modifier> list = modifiers.sorted(Comparator.comparingInt(Modifier::getPriority).reversed().thenComparing(Modifier::id)).toList();

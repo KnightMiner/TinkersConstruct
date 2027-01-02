@@ -2,6 +2,7 @@ package slimeknights.tconstruct.library.module;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.Accessors;
 import net.minecraft.resources.ResourceLocation;
 import slimeknights.mantle.registration.object.IdAwareObject;
 
@@ -13,7 +14,7 @@ import java.util.function.Function;
 @RequiredArgsConstructor
 public class ModuleHook<T> implements IdAwareObject {
   /** Unique name of this hook, used for serialization */
-  @Getter
+  @Getter @Accessors(fluent = true)
   private final ResourceLocation id;
   /** Filter to check if an object is valid for this hook */
   private final Class<T> filter;
