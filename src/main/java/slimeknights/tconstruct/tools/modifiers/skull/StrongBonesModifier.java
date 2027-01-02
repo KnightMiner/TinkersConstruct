@@ -30,7 +30,7 @@ public class StrongBonesModifier extends SingleLevelModifier {
   @Override
   protected void registerHooks(Builder hookBuilder) {
     super.registerHooks(hookBuilder);
-    hookBuilder.addModule(CureOnRemovalModule.HELMET);
+    hookBuilder.addModule(new CureOnRemovalModule(EquipmentSlot.HEAD, REMOVE_HELMET));
   }
 
   private static boolean drinkMilk(LivingEntity living, int flat, int eachLevel, FluidAction action) {

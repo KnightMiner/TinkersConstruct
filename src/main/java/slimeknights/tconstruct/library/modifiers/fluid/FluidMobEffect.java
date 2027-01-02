@@ -38,7 +38,7 @@ public record FluidMobEffect(Holder<MobEffect> effect, int time, int level, bool
     IntLoadable.FROM_ONE.defaultField("time", -1, false, e -> e.time),
     IntLoadable.FROM_ONE.defaultField("level", 1, true, e -> e.level),
     BooleanLoadable.INSTANCE.defaultField("replace_cures", false, false, e -> e.replaceCures),
-    TinkerLoadables.EFFECT_CURE.list(0).nullableField("cures", e -> e.cures),
+    TinkerLoadables.EFFECT_CURE.list(0).defaultField("cures", List.of(), false, e -> e.cures),
     FluidMobEffect::new);
 
   public FluidMobEffect(Holder<MobEffect> effect, int time, int level, boolean replaceCures, EffectCure... cures) {
@@ -67,7 +67,7 @@ public record FluidMobEffect(Holder<MobEffect> effect, int time, int level, bool
       cures.clear();
     }
     if (!this.cures.isEmpty()) {
-    cures.addAll(this.cures);
+      cures.addAll(this.cures);
     }
     return instance;
   }
