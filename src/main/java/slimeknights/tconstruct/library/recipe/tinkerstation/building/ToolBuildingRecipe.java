@@ -29,6 +29,7 @@ import slimeknights.tconstruct.library.recipe.material.MaterialRecipeCache;
 import slimeknights.tconstruct.library.recipe.tinkerstation.ITinkerStationRecipe;
 import slimeknights.tconstruct.library.recipe.tinkerstation.TinkerStationRecipeInput;
 import slimeknights.tconstruct.library.recipe.tinkerstation.swapping.MaterialSwappingRecipe;
+import slimeknights.tconstruct.library.tools.component.ToolMaterials;
 import slimeknights.tconstruct.library.tools.definition.module.material.ToolMaterialHook;
 import slimeknights.tconstruct.library.tools.definition.module.material.ToolPartsHook;
 import slimeknights.tconstruct.library.tools.helper.ToolBuildHandler;
@@ -36,12 +37,11 @@ import slimeknights.tconstruct.library.tools.item.IModifiable;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
 import slimeknights.tconstruct.library.tools.layout.LayoutSlot;
 import slimeknights.tconstruct.library.tools.layout.StationSlotLayoutLoader;
-import slimeknights.tconstruct.library.tools.stack.LazyToolStack;
-import slimeknights.tconstruct.library.tools.component.ToolMaterials;
-import slimeknights.tconstruct.library.tools.stack.ToolStack;
 import slimeknights.tconstruct.library.tools.part.IMaterialItem;
 import slimeknights.tconstruct.library.tools.part.IToolPart;
 import slimeknights.tconstruct.library.tools.part.MaterialItemCache;
+import slimeknights.tconstruct.library.tools.stack.LazyToolStack;
+import slimeknights.tconstruct.library.tools.stack.ToolStack;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -258,10 +258,10 @@ public class ToolBuildingRecipe implements ITinkerStationRecipe {
   /** Gets the layout slots so we know where go position item slots for guis */
   public List<LayoutSlot> getLayoutSlots() {
     if (layoutSlots == null) {
-      layoutSlots = StationSlotLayoutLoader.getInstance().get(getLayoutSlotId()).getInputSlots();
+      layoutSlots = StationSlotLayoutLoader.getInstance().get(getLayoutSlotId()).inputSlots();
       if (layoutSlots.isEmpty()) {
         // fallback to tinker station or anvil
-        layoutSlots = StationSlotLayoutLoader.getInstance().get(TConstruct.getResource(requiresAnvil() ? "tinkers_anvil" : "tinker_station")).getInputSlots();
+        layoutSlots = StationSlotLayoutLoader.getInstance().get(TConstruct.getResource(requiresAnvil() ? "tinkers_anvil" : "tinker_station")).inputSlots();
       }
       int missingSlots = getAllToolParts().size() + getExtraRequirements().size() - layoutSlots.size();
       // check layout slots if its too small
@@ -269,7 +269,7 @@ public class ToolBuildingRecipe implements ITinkerStationRecipe {
         TConstruct.LOG.error("Tool part count is greater than layout slot count for " + output.getToolDefinition().id() + '!');
         layoutSlots = new ArrayList<>(layoutSlots);
         for (int additionalSlot = 0; additionalSlot < missingSlots; additionalSlot++) {
-          layoutSlots.add(new LayoutSlot(null, null, additionalSlot * SLOT_SIZE - X_OFFSET, -Y_OFFSET, null));
+          layoutSlots.add(new LayoutSlot(null, "", additionalSlot * SLOT_SIZE - X_OFFSET, -Y_OFFSET, Ingredient.EMPTY));
         }
       }
     }

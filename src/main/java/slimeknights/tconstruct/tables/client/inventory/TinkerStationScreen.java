@@ -145,7 +145,7 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
       this.defaultLayout = StationSlotLayoutLoader.getInstance().get(BuiltInRegistries.BLOCK.getKey(te.getBlockState().getBlock()));
     }
     this.currentLayout = this.defaultLayout;
-    this.activeInputs = Math.min(defaultLayout.getInputCount(), max);
+    this.activeInputs = Math.min(defaultLayout.inputSlots().size(), max);
   }
 
   @Override
@@ -187,7 +187,7 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
     layouts.add(this.defaultLayout);
     // tool layouts
     layouts.addAll(StationSlotLayoutLoader.getInstance().getSortedSlots().stream()
-      .filter(layout -> layout.getInputSlots().size() <= this.maxInputs).toList());
+      .filter(layout -> layout.inputSlots().size() <= this.maxInputs).toList());
 
     // if we have more than 5 rows of buttons, offset armor stand down a bit
     // more than 6 rows causes us to just disable it fully
@@ -224,8 +224,8 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
           tinkerSlot.deactivate();
         }
       } else {
-        slot.x = layoutSlot.getX();
-        slot.y = layoutSlot.getY();
+        slot.x = layoutSlot.x();
+        slot.y = layoutSlot.y();
         if (slot instanceof TinkerStationSlot tinkerSlot) {
           tinkerSlot.activate(layoutSlot);
         }
@@ -280,8 +280,8 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
     }
     // tool build info
     else {
-      this.tinkerInfo.setCaption(this.currentLayout.getDisplayName());
-      this.tinkerInfo.setText(this.currentLayout.getDescription());
+      this.tinkerInfo.setCaption(this.currentLayout.displayName());
+      this.tinkerInfo.setText(this.currentLayout.description());
 
       // for each named slot, color the slot if the slot is filled
       // typically all input slots should be named, or none of them
@@ -289,15 +289,14 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
       boolean hasComponents = false;
       for (int i = 0; i <= activeInputs; i++) {
         LayoutSlot layout = currentLayout.getSlot(i);
-        String key = layout.getTranslationKey();
-        if (!layout.isHidden() && !key.isEmpty()) {
+        if (!layout.isHidden()) {
           hasComponents = true;
           MutableComponent textComponent = Component.literal(" * ");
           ItemStack slotStack = this.getMenu().getSlot(i).getItem();
           if (!layout.isValid(slotStack)) {
             textComponent.withStyle(ChatFormatting.RED);
           }
-          textComponent.append(Component.translatable(key)).append("\n");
+          textComponent.append(layout.displayName()).append("\n");
           fullText.append(textComponent);
         }
       }
@@ -361,7 +360,7 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
 
     // slot backgrounds, are transparent
     RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 0.28f);
-    if (!this.currentLayout.getToolSlot().isHidden()) {
+    if (!this.currentLayout.toolSlot().isHidden()) {
       Slot slot = this.getMenu().getSlot(TINKER_SLOT);
       SLOT_BACKGROUND.draw(graphics, x + this.cornerX + slot.x - 1, y + this.cornerY + slot.y - 1);
     }
@@ -415,7 +414,7 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
     for (int i = 0; i <= maxInputs; i++) {
       Slot slot = this.getMenu().getSlot(i);
       if (!slot.hasItem()) {
-        Pattern icon = currentLayout.getSlot(i).getIcon();
+        Pattern icon = currentLayout.getSlot(i).icon();
         if (icon != null) {
           GuiUtil.renderPattern(graphics, icon, this.cornerX + slot.x, this.cornerY + slot.y);
         }
@@ -600,13 +599,13 @@ public class TinkerStationScreen extends ToolTableScreen<TinkerStationBlockEntit
    * @param layout      Data of the slot selected
    */
   public void onToolSelection(StationSlotLayout layout) {
-    this.activeInputs = Math.min(layout.getInputCount(), maxInputs);
+    this.activeInputs = Math.min(layout.inputSlots().size(), maxInputs);
     this.currentLayout = layout;
     this.updateLayout();
 
     // update the active slots and filter in the container
     // this.container.setToolSelection(layout); TODO: needed?
-    PacketDistributor.sendToServer(new TinkerStationSelectionPacket(layout.getName()));
+    PacketDistributor.sendToServer(new TinkerStationSelectionPacket(layout.id()));
   }
 
   @Override

@@ -1,5 +1,6 @@
 package slimeknights.tconstruct.tools.data;
 
+import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -12,15 +13,16 @@ import slimeknights.tconstruct.tables.TinkerTables;
 import slimeknights.tconstruct.tools.TinkerToolParts;
 import slimeknights.tconstruct.tools.TinkerTools;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 public class StationSlotLayoutProvider extends AbstractStationSlotLayoutProvider {
-  public StationSlotLayoutProvider(PackOutput packOutput) {
-    super(packOutput);
+  public StationSlotLayoutProvider(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) {
+    super(packOutput, registries);
   }
 
   @Override
-  protected void addLayouts() {
+  protected void addLayouts(HolderLookup.Provider registries) {
     // stations
     Ingredient modifiable = Ingredient.of(TinkerTags.Items.MODIFIABLE);
     define(TinkerTables.tinkerStation)

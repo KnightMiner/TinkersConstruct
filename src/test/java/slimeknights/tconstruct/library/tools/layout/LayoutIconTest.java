@@ -1,6 +1,5 @@
 package slimeknights.tconstruct.library.tools.layout;
 
-import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.component.DataComponentPatch;
@@ -13,13 +12,13 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.junit.jupiter.api.Test;
 import slimeknights.mantle.data.loadable.Loadables;
 import slimeknights.mantle.util.RegistryHelper;
+import slimeknights.mantle.util.typed.TypedMap;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 import slimeknights.tconstruct.library.tools.layout.LayoutIcon.ItemStackIcon;
 import slimeknights.tconstruct.library.tools.layout.LayoutIcon.PatternIcon;
 import slimeknights.tconstruct.test.BaseMcTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
 
 class LayoutIconTest extends BaseMcTest {
   /* Empty */
@@ -41,15 +40,8 @@ class LayoutIconTest extends BaseMcTest {
 
   @Test
   void empty_jsonSerialize() {
-    JsonObject json = LayoutIcon.EMPTY.toJson();
+    JsonObject json = LayoutIcon.EMPTY.toJson(TypedMap.EMPTY).getAsJsonObject();
     assertThat(json.entrySet()).isEmpty();
-  }
-
-  @Test
-  void empty_jsonDeserialize() {
-    JsonObject json = new JsonObject();
-    LayoutIcon parsed = LayoutIcon.SERIALIZER.deserialize(json, LayoutIcon.class, mock(JsonDeserializationContext.class));
-    assertThat(parsed).isSameAs(LayoutIcon.EMPTY);
   }
 
 
@@ -83,7 +75,7 @@ class LayoutIconTest extends BaseMcTest {
   void item_jsonSerialize() {
     ItemStack original = new ItemStack(Items.DIAMOND_PICKAXE);
     LayoutIcon itemIcon = LayoutIcon.ofItem(original);
-    JsonObject json = itemIcon.toJson();
+    JsonObject json = itemIcon.toJson(TypedMap.EMPTY).getAsJsonObject();
     assertThat(json.entrySet()).hasSize(2);
     assertThat(GsonHelper.getAsString(json, "item")).isEqualTo(Loadables.ITEM.getKey(Items.DIAMOND_PICKAXE).toString());
   }
@@ -93,7 +85,7 @@ class LayoutIconTest extends BaseMcTest {
     JsonObject json = new JsonObject();
     json.addProperty("item", Loadables.ITEM.getKey(Items.DIAMOND).toString());
     json.add("components", Loadables.DATA_COMPONENTS.serialize(DataComponentPatch.builder().set(DataComponents.DAMAGE, 100).build()));
-    LayoutIcon icon = LayoutIcon.SERIALIZER.deserialize(json, LayoutIcon.class, mock(JsonDeserializationContext.class));
+    LayoutIcon icon = LayoutIcon.LOADABLE.convert(json, "[test]");
     assertThat(icon).isInstanceOf(ItemStackIcon.class);
     ItemStack stack = icon.getValue(ItemStack.class);
     assertThat(stack).isNotNull();
@@ -132,7 +124,7 @@ class LayoutIconTest extends BaseMcTest {
   void pattern_jsonSerialize() {
     Pattern pattern = Pattern.create("test", "the_pattern");
     LayoutIcon icon = LayoutIcon.ofPattern(pattern);
-    JsonObject json = icon.toJson();
+    JsonObject json = icon.toJson(TypedMap.EMPTY).getAsJsonObject();
     assertThat(json.entrySet()).hasSize(1);
     assertThat(GsonHelper.getAsString(json, "pattern")).isEqualTo(pattern.toString());
   }
@@ -141,7 +133,7 @@ class LayoutIconTest extends BaseMcTest {
   void pattern_jsonDeserialize() {
     JsonObject json = new JsonObject();
     json.addProperty("pattern", "test:json_pattern");
-    LayoutIcon parsed = LayoutIcon.SERIALIZER.deserialize(json, LayoutIcon.class, mock(JsonDeserializationContext.class));
+    LayoutIcon parsed = LayoutIcon.LOADABLE.convert(json, "[test]");
     Pattern contained = parsed.getValue(Pattern.class);
     assertThat(contained).isNotNull();
     assertThat(contained).isEqualTo(Pattern.create("test", "json_pattern"));

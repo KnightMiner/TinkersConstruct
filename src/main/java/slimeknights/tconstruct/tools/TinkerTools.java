@@ -411,7 +411,7 @@ public final class TinkerTools extends TinkerModule {
     generator.addProvider(server, new MaterialStatsDataProvider(packOutput, materials));
     generator.addProvider(server, new MaterialTraitsDataProvider(packOutput, materials));
     generator.addProvider(server, new ToolDefinitionDataProvider(packOutput, registries));
-    generator.addProvider(server, new StationSlotLayoutProvider(packOutput));
+    generator.addProvider(server, new StationSlotLayoutProvider(packOutput, registries));
     generator.addProvider(server, new MaterialTagProvider(packOutput, existingFileHelper));
     generator.addProvider(server, new HarvestTierProvider(packOutput));
   }

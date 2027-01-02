@@ -27,7 +27,7 @@ public class SlotButtonItem extends Button {
   private ScreenElement hoverGui = BUTTON_HOVER_GUI;
 
   public SlotButtonItem(int buttonId, int x, int y, StationSlotLayout layout, OnPress onPress) {
-    super(x, y, WIDTH, HEIGHT, layout.getDisplayName(), onPress, DEFAULT_NARRATION);
+    super(x, y, WIDTH, HEIGHT, layout.displayName(), onPress, DEFAULT_NARRATION);
     this.layout = layout;
     this.buttonId = buttonId;
   }

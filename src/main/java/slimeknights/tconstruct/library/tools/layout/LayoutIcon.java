@@ -1,27 +1,48 @@
 package slimeknights.tconstruct.library.tools.layout;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.google.gson.JsonDeserializationContext;
-import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonSerializationContext;
-import com.google.gson.JsonSerializer;
-import com.google.gson.JsonSyntaxException;
 import lombok.RequiredArgsConstructor;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
+import slimeknights.mantle.data.loadable.Loadable;
+import slimeknights.mantle.data.loadable.Streamable;
 import slimeknights.mantle.data.loadable.common.ItemStackLoadable;
+import slimeknights.mantle.data.loadable.mapping.DispatchLoadable;
+import slimeknights.mantle.data.loadable.record.RecordLoadable;
+import slimeknights.mantle.util.typed.TypedMap;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 
 import javax.annotation.Nullable;
 
 /** Data holder for a button icon, currently supports item stack icons and pattern icons */
 public abstract class LayoutIcon {
-  /** JSON serializer for a layout button icon */
-  public static final Serializer SERIALIZER = new Serializer();
+  private static final RecordLoadable<ItemStackIcon> ITEM_LOADABLE = RecordLoadable.create(ItemStackLoadable.REQUIRED_ITEM_DATA.requiredField("item", i -> i.stack), ItemStackIcon::new);
+  private static final RecordLoadable<PatternIcon> PATTERN_LOADABLE = RecordLoadable.create(Pattern.LOADABLE.requiredField("pattern", i -> i.pattern), PatternIcon::new);
+  public static final Loadable<LayoutIcon> LOADABLE = DispatchLoadable.<LayoutIcon>builder().direct(PATTERN_LOADABLE, "pattern").direct(ITEM_LOADABLE, "item").network(new Streamable<>() {
+    @Override
+    public LayoutIcon decode(RegistryFriendlyByteBuf buffer, TypedMap context) {
+      Type type = buffer.readEnum(Type.class);
+      return switch (type) {
+        case EMPTY -> EMPTY;
+        case ITEM -> ITEM_LOADABLE.decode(buffer, context);
+        case PATTERN -> PATTERN_LOADABLE.decode(buffer, context);
+      };
+    }
+
+    @Override
+    public void encode(RegistryFriendlyByteBuf buffer, LayoutIcon icon, TypedMap context) {
+      icon.write(buffer);
+    }
+  }).build(LayoutIcon::toJson);
+
+  /** enum of icon types for serialization */
+  private enum Type {
+    EMPTY,
+    ITEM,
+    PATTERN
+  }
 
   /** Empty icon, used primarily as a fallback */
   public static final LayoutIcon EMPTY = new LayoutIcon() {
@@ -37,7 +58,7 @@ public abstract class LayoutIcon {
     }
 
     @Override
-    public JsonObject toJson() {
+    public JsonObject toJson(TypedMap context) {
       return new JsonObject();
     }
   };
@@ -73,7 +94,7 @@ public abstract class LayoutIcon {
   public abstract void write(RegistryFriendlyByteBuf buffer);
 
   /** Writes this object to json */
-  public abstract JsonObject toJson();
+  public abstract JsonElement toJson(TypedMap context);
 
   /** Icon drawing an item stack */
   @RequiredArgsConstructor @VisibleForTesting
@@ -97,10 +118,8 @@ public abstract class LayoutIcon {
     }
 
     @Override
-    public JsonObject toJson() {
-      JsonObject json = new JsonObject();
-      ItemStackLoadable.REQUIRED_ITEM_DATA.serializeInto(stack, json);
-      return json;
+    public JsonElement toJson(TypedMap context) {
+      return ITEM_LOADABLE.serialize(this, context);
     }
   }
 
@@ -126,42 +145,8 @@ public abstract class LayoutIcon {
     }
 
     @Override
-    public JsonObject toJson() {
-      JsonObject json = new JsonObject();
-      json.addProperty("pattern", pattern.toString());
-      return json;
-    }
-  }
-
-  /** enum of icon types for serialization */
-  private enum Type {
-    EMPTY,
-    ITEM,
-    PATTERN
-  }
-
-  /** Serializer class */
-  protected static class Serializer implements JsonSerializer<LayoutIcon>, JsonDeserializer<LayoutIcon> {
-    @Override
-    public LayoutIcon deserialize(JsonElement json, java.lang.reflect.Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
-      JsonObject object = GsonHelper.convertToJsonObject(json, "button_icon");
-      if (object.has("pattern")) {
-        Pattern pattern = Pattern.LOADABLE.getIfPresent(object, "pattern");
-        return new PatternIcon(pattern);
-      }
-      if (object.has("item")) {
-        return new ItemStackIcon(ItemStackLoadable.REQUIRED_ITEM_DATA.deserialize(object));
-      }
-      // not sure why this would be needed, but might as well
-      if (object.entrySet().isEmpty()) {
-        return EMPTY;
-      }
-      throw new JsonSyntaxException("LayoutButtonIcon must have either pattern or item");
-    }
-
-    @Override
-    public JsonElement serialize(LayoutIcon icon, java.lang.reflect.Type typeOfSrc, JsonSerializationContext context) {
-      return icon.toJson();
+    public JsonElement toJson(TypedMap context) {
+      return PATTERN_LOADABLE.serialize(this, context);
     }
   }
 }

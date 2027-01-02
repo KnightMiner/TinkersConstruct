@@ -18,17 +18,17 @@ class StationSlotLayoutTest extends BaseMcTest {
   void layoutSlot_bufferReadWrite() {
     LayoutSlot slot = new LayoutSlot(Pattern.create("test", "pattern"), "name", 5, 6, Ingredient.of(Items.BOOK));
     RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryHelper.BUILTIN_REGISTRY_ACCESS, ConnectionType.OTHER);
-    slot.write(buffer);
+    LayoutSlot.LOADABLE.encode(buffer, slot);
 
-    LayoutSlot decoded = LayoutSlot.read(buffer);
-    Pattern pattern = decoded.getIcon();
+    LayoutSlot decoded = LayoutSlot.LOADABLE.decode(buffer);
+    Pattern pattern = decoded.icon();
     assertThat(pattern).isNotNull();
     assertThat(pattern.toString()).isEqualTo("test:pattern");
-    assertThat(decoded.getTranslationKey()).isEqualTo("name");
-    assertThat(decoded.getX()).isEqualTo(5);
-    assertThat(decoded.getY()).isEqualTo(6);
-    Ingredient ingredient = decoded.getFilter();
-    assertThat(ingredient).isNotNull();
+    assertThat(decoded.translationKey()).isEqualTo("name");
+    assertThat(decoded.x()).isEqualTo(5);
+    assertThat(decoded.y()).isEqualTo(6);
+    Ingredient ingredient = decoded.filter();
+    assertThat(ingredient).isNotEqualTo(Ingredient.EMPTY);
     ItemStack[] stacks = ingredient.getItems();
     assertThat(stacks).hasSize(1);
     assertThat(stacks[0].getItem()).isEqualTo(Items.BOOK);
@@ -45,20 +45,20 @@ class StationSlotLayoutTest extends BaseMcTest {
       .build();
 
     LayoutSlot slot = layout.getSlot(0);
-    assertThat(slot.getX()).isEqualTo(1);
-    assertThat(slot.getY()).isEqualTo(2);
+    assertThat(slot.x()).isEqualTo(1);
+    assertThat(slot.y()).isEqualTo(2);
     slot = layout.getSlot(1);
-    assertThat(slot.getX()).isEqualTo(3);
-    assertThat(slot.getY()).isEqualTo(4);
+    assertThat(slot.x()).isEqualTo(3);
+    assertThat(slot.y()).isEqualTo(4);
     slot = layout.getSlot(2);
-    assertThat(slot.getX()).isEqualTo(5);
-    assertThat(slot.getY()).isEqualTo(6);
+    assertThat(slot.x()).isEqualTo(5);
+    assertThat(slot.y()).isEqualTo(6);
     slot = layout.getSlot(3);
-    assertThat(slot.getX()).isEqualTo(-1);
-    assertThat(slot.getY()).isEqualTo(-1);
+    assertThat(slot.x()).isEqualTo(-1);
+    assertThat(slot.y()).isEqualTo(-1);
     slot = layout.getSlot(-1);
-    assertThat(slot.getX()).isEqualTo(-1);
-    assertThat(slot.getY()).isEqualTo(-1);
+    assertThat(slot.x()).isEqualTo(-1);
+    assertThat(slot.y()).isEqualTo(-1);
   }
 
   // decoded tested in packet test

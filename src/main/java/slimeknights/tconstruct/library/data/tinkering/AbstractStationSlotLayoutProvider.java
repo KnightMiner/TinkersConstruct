@@ -1,6 +1,7 @@
 package slimeknights.tconstruct.library.data.tinkering;
 
 import com.google.gson.JsonObject;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.PackOutput;
@@ -8,8 +9,9 @@ import net.minecraft.data.PackOutput.Target;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.neoforge.common.conditions.ICondition;
-import slimeknights.mantle.data.GsonDataProvider;
+import slimeknights.mantle.data.GenericRegistryDataProvider;
 import slimeknights.mantle.util.JsonHelper;
+import slimeknights.mantle.util.typed.TypedMap;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 import slimeknights.tconstruct.library.tools.item.IModifiableDisplay;
 import slimeknights.tconstruct.library.tools.layout.StationSlotLayout;
@@ -24,8 +26,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 /** Base data generator to generate station slot layouts */
-public abstract class AbstractStationSlotLayoutProvider extends GsonDataProvider {
-
+public abstract class AbstractStationSlotLayoutProvider extends GenericRegistryDataProvider {
   // TODO 1.21: rework these to have a bit more space between numbers
   /** Sort index for weapons */
   protected static final int SORT_WEAPON = 3;
@@ -42,14 +43,14 @@ public abstract class AbstractStationSlotLayoutProvider extends GsonDataProvider
 
   private final Map<ResourceLocation,SerializeLayout> allLayouts = new HashMap<>();
 
-  public AbstractStationSlotLayoutProvider(PackOutput packOutput) {
-    super(packOutput, Target.DATA_PACK, StationSlotLayoutLoader.FOLDER, StationSlotLayoutLoader.GSON);
+  public AbstractStationSlotLayoutProvider(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) {
+    super(packOutput, Target.DATA_PACK, StationSlotLayoutLoader.FOLDER, registries);
   }
 
   /**
    * Function to add all relevant layouts
    */
-  protected abstract void addLayouts();
+  protected abstract void addLayouts(HolderLookup.Provider registries);
 
   /** Defines the given ID as a general layout */
   protected StationSlotLayout.Builder define(ResourceLocation id) {
@@ -86,9 +87,12 @@ public abstract class AbstractStationSlotLayoutProvider extends GsonDataProvider
   }
 
   @Override
-  public CompletableFuture<?> run(CachedOutput cache) {
-    addLayouts();
-    return allOf(allLayouts.entrySet().stream().map(entry -> saveJson(cache, entry.getKey(), entry.getValue().serialize())));
+  public CompletableFuture<?> run(CachedOutput cache, HolderLookup.Provider registries) {
+    addLayouts(registries);
+    return allOf(allLayouts.entrySet().stream().map(entry -> {
+      ResourceLocation id = entry.getKey();
+      return saveJson(cache, id, entry.getValue().serialize(StationSlotLayoutLoader.createContext(registries, id).build()));
+    }));
   }
 
   /** Stores the pair of conditions and builder. */
@@ -98,11 +102,10 @@ public abstract class AbstractStationSlotLayoutProvider extends GsonDataProvider
     }
 
     /** Serializes the given builder to JSON */
-    public JsonObject serialize() {
-      JsonObject json = StationSlotLayoutLoader.GSON.toJsonTree(builder.build()).getAsJsonObject();
-      if (!conditions.isEmpty()) {
-        json.add("conditions", JsonHelper.serializeList(ICondition.CODEC, conditions));
-      }
+    public JsonObject serialize(TypedMap context) {
+      JsonObject json = new JsonObject();
+      StationSlotLayout.LOADER.serializeInto(builder.build(), json, context);
+      JsonHelper.serializeConditions(json, conditions);
       return json;
     }
   }

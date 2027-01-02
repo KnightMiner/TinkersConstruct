@@ -1,34 +1,25 @@
 package slimeknights.tconstruct.library.tools.layout;
 
 import com.google.common.collect.ImmutableMap;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonDeserializationContext;
-import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonSerializationContext;
-import com.google.gson.JsonSerializer;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.neoforged.neoforge.common.MinecraftForge;
-import net.neoforged.neoforge.common.crafting.CraftingHelper;
-import net.neoforged.neoforge.common.conditions.ICondition.IContext;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import slimeknights.mantle.data.gson.LoadableSerializer;
+import slimeknights.mantle.data.loadable.field.ContextKey;
+import slimeknights.mantle.network.PacketHelper;
+import slimeknights.mantle.util.JsonHelper;
 import slimeknights.mantle.util.typed.TypedMapBuilder;
-import slimeknights.tconstruct.common.network.TinkerNetwork;
-import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 
-import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -45,13 +36,6 @@ import java.util.stream.Collectors;
 @Log4j2
 public class StationSlotLayoutLoader extends SimpleJsonResourceReloadListener {
   public static final String FOLDER = "tinkering/station_layouts";
-  public static final Gson GSON = (new GsonBuilder())
-    .registerTypeHierarchyAdapter(Ingredient.class, new IngredientSerializer())
-    .registerTypeHierarchyAdapter(LayoutIcon.class, LayoutIcon.SERIALIZER)
-    .registerTypeAdapter(Pattern.class, new LoadableSerializer<>(Pattern.LOADABLE, TypedMapBuilder.EMPTY_CONSUMER))
-    .setPrettyPrinting()
-    .disableHtmlEscaping()
-    .create();
   private static final StationSlotLayoutLoader INSTANCE = new StationSlotLayoutLoader();
 
   /** Map of name to slot layout */
@@ -63,16 +47,13 @@ public class StationSlotLayoutLoader extends SimpleJsonResourceReloadListener {
   @Getter
   private List<StationSlotLayout> sortedSlots = Collections.emptyList();
 
-  /** Context for parsing conditions */
-  private IContext conditionContext = IContext.EMPTY;
-
   private StationSlotLayoutLoader() {
-    super(GSON, FOLDER);
+    super(JsonHelper.DEFAULT_GSON, FOLDER);
   }
 
   /** Sets the slots to the given collection from the packet */
   public void setSlots(Collection<StationSlotLayout> slots) {
-    setSlots(slots.stream().collect(Collectors.toMap(StationSlotLayout::getName, Function.identity())));
+    setSlots(slots.stream().collect(Collectors.toMap(StationSlotLayout::id, Function.identity())));
   }
 
   /** Updates the slot layouts */
@@ -84,25 +65,25 @@ public class StationSlotLayoutLoader extends SimpleJsonResourceReloadListener {
                           .collect(Collectors.toList());
   }
 
+  /** Creates a builder for the loadable context */
+  public static TypedMapBuilder createContext(HolderLookup.Provider registries, ResourceLocation key) {
+    return ContextKey.lookupContext(registries).put(ContextKey.ID, key).put(ContextKey.DEBUG, "Station Slot Layout " + key);
+  }
+
   @Override
   protected void apply(Map<ResourceLocation,JsonElement> splashList, ResourceManager resourceManager, ProfilerFiller profiler) {
     long time = System.nanoTime();
     ImmutableMap.Builder<ResourceLocation, StationSlotLayout> builder = ImmutableMap.builder();
+    ICondition.IContext conditionContext = getContext();
+    HolderLookup.Provider registries = getRegistryLookup();
     for (Entry<ResourceLocation,JsonElement> entry : splashList.entrySet()) {
       ResourceLocation key = entry.getKey();
       JsonElement value = entry.getValue();
       try {
-        // skip empty objects, allows disabling a slot at a lower datapack
-        JsonObject object = GsonHelper.convertToJsonObject(value, "station_layout");
-        if (!object.entrySet().isEmpty() && CraftingHelper.processConditions(object, "conditions", conditionContext)) {
-          // just need a valid slot information
-          StationSlotLayout layout = GSON.fromJson(object, StationSlotLayout.class);
-          int size = layout.getInputSlots().size() + (layout.getToolSlot().isHidden() ? 0 : 1);
-          if (size < 2) {
-            throw new JsonParseException("Too few slots for layout " + key + ", must have at least 2");
-          }
-          layout.setName(key);
-          builder.put(key, layout);
+        // skip empty objects, allows disabling a slot at a lower data pack
+        JsonObject object = GsonHelper.convertToJsonObject(value, key.toString());
+        if (!object.entrySet().isEmpty() && JsonHelper.processConditions(object, conditionContext)) {
+          builder.put(key, StationSlotLayout.LOADER.convert(object, key.toString(), createContext(registries, key).put(ContextKey.CONDITION_CONTEXT, conditionContext).build()));
         }
       } catch (Exception e) {
         log.error("Failed to load station slot layout for name {}", key, e);
@@ -131,14 +112,7 @@ public class StationSlotLayoutLoader extends SimpleJsonResourceReloadListener {
 
   /** Called on datapack sync to send the tool data to all players */
   private void onDatapackSync(OnDatapackSyncEvent event) {
-    UpdateTinkerSlotLayoutsPacket packet = new UpdateTinkerSlotLayoutsPacket(layoutMap.values());
-    TinkerNetwork.getInstance().sendToPlayerList(event.getPlayer(), event.getPlayerList(), packet);
-  }
-
-  /** Adds the managers as datapack listeners */
-  private void addDataPackListeners(final AddReloadListenerEvent event) {
-    event.addListener(this);
-    conditionContext = event.getConditionContext();
+    PacketHelper.syncPackets(event, new UpdateTinkerSlotLayoutsPacket(layoutMap.values()));
   }
 
 
@@ -151,20 +125,7 @@ public class StationSlotLayoutLoader extends SimpleJsonResourceReloadListener {
 
   /** Initializes the tool definition loader */
   public static void init() {
-    MinecraftForge.EVENT_BUS.addListener(INSTANCE::addDataPackListeners);
-    MinecraftForge.EVENT_BUS.addListener(INSTANCE::onDatapackSync);
-  }
-
-  /** GSON serializer for ingredients */
-  private static class IngredientSerializer implements JsonSerializer<Ingredient>, JsonDeserializer<Ingredient> {
-    @Override
-    public Ingredient deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
-      return Ingredient.fromJson(json);
-    }
-
-    @Override
-    public JsonElement serialize(Ingredient ingredient, Type typeOfSrc, JsonSerializationContext context) {
-      return ingredient.toJson();
-    }
+    NeoForge.EVENT_BUS.addListener(AddReloadListenerEvent.class, event -> event.addListener(INSTANCE));
+    NeoForge.EVENT_BUS.addListener(INSTANCE::onDatapackSync);
   }
 }

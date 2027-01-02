@@ -1,7 +1,9 @@
 package slimeknights.tconstruct.library.tools.layout;
 
 import io.netty.buffer.Unpooled;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import org.junit.jupiter.api.Test;
 import slimeknights.tconstruct.library.recipe.partbuilder.Pattern;
 import slimeknights.tconstruct.test.BaseMcTest;
@@ -18,6 +20,7 @@ class UpdateTinkerSlotLayoutsPacketTest extends BaseMcTest {
   void packetReadWrite() {
     StationSlotLayout layout = StationSlotLayout
       .builder()
+      .name(TestHelper.id("main_layout"))
       .translationKey("slot_name")
       .icon(Pattern.create("test", "pattern"))
       .sortIndex(3)
@@ -25,9 +28,8 @@ class UpdateTinkerSlotLayoutsPacketTest extends BaseMcTest {
       .addInputSlot(null, 3, 4)
       .addInputSlot(null, 5, 6)
       .build();
-    layout.setName(TestHelper.id("main_layout"));
     UpdateTinkerSlotLayoutsPacket packetToEncode = new UpdateTinkerSlotLayoutsPacket(Arrays.asList(StationSlotLayout.EMPTY, layout));
-    FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
+    RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY, ConnectionType.OTHER);
     UpdateTinkerSlotLayoutsPacket.CODEC.encode(buffer, packetToEncode);
 
     UpdateTinkerSlotLayoutsPacket decoded = UpdateTinkerSlotLayoutsPacket.CODEC.decode(buffer);
@@ -37,34 +39,34 @@ class UpdateTinkerSlotLayoutsPacketTest extends BaseMcTest {
     // first should be empty
     Iterator<StationSlotLayout> iterator = layouts.iterator();
     StationSlotLayout next = iterator.next();
-    assertThat(next.getName().toString()).isEqualTo("tconstruct:empty");
-    assertThat(next.getTranslationKey()).isEqualTo("");
+    assertThat(next.id().toString()).isEqualTo("tconstruct:empty");
+    assertThat(next.translationKey()).isEqualTo("");
     assertThat(next.getIcon()).isEqualTo(LayoutIcon.EMPTY);
     assertThat(next.getSortIndex()).isEqualTo(255);
     assertThat(next.isMain()).isTrue();
-    LayoutSlot slot = next.getToolSlot();
+    LayoutSlot slot = next.toolSlot();
     assertThat(slot.isHidden()).isTrue();
-    assertThat(next.getInputSlots()).isEmpty();
+    assertThat(next.inputSlots()).isEmpty();
 
     // next is filled with the above data
     next = iterator.next();
-    assertThat(next.getName().toString()).isEqualTo("test:main_layout");
-    assertThat(next.getTranslationKey()).isEqualTo("slot_name");
+    assertThat(next.id().toString()).isEqualTo("test:main_layout");
+    assertThat(next.translationKey()).isEqualTo("slot_name");
     Pattern pattern = next.getIcon().getValue(Pattern.class);
     assertThat(pattern).isNotNull();
     assertThat(pattern.toString()).isEqualTo("test:pattern");
     assertThat(next.getSortIndex()).isEqualTo(3);
     assertThat(next.isMain()).isFalse();
     // slots
-    slot = next.getToolSlot();
-    assertThat(slot.getX()).isEqualTo(1);
-    assertThat(slot.getY()).isEqualTo(2);
-    assertThat(next.getInputSlots()).hasSize(2);
-    slot = next.getInputSlots().get(0);
-    assertThat(slot.getX()).isEqualTo(3);
-    assertThat(slot.getY()).isEqualTo(4);
-    slot = next.getInputSlots().get(1);
-    assertThat(slot.getX()).isEqualTo(5);
-    assertThat(slot.getY()).isEqualTo(6);
+    slot = next.toolSlot();
+    assertThat(slot.x()).isEqualTo(1);
+    assertThat(slot.y()).isEqualTo(2);
+    assertThat(next.inputSlots()).hasSize(2);
+    slot = next.inputSlots().get(0);
+    assertThat(slot.x()).isEqualTo(3);
+    assertThat(slot.y()).isEqualTo(4);
+    slot = next.inputSlots().get(1);
+    assertThat(slot.x()).isEqualTo(5);
+    assertThat(slot.y()).isEqualTo(6);
   }
 }

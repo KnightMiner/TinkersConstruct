@@ -2,7 +2,9 @@
   "translation_key": "translation_key",
   "icon": {
     "item": "minecraft:iron_ingot",
-    "nbt": "{test:1}"
+    "components": {
+      "enchantment_glint_override": true
+    }
   },
   "sortIndex": 55,
   "tool_slot": {
